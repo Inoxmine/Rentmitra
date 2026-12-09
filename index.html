@@ -1,0 +1,324 @@
+<title>RentMitra</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one phone-width column (max 480px) centred on larger screens; top bar, scrolling content, bottom nav. */
+:root{--bg:#ffffff;--surface:#f4f6fa;--fg:#14213d;--muted:#5d6b85;--line:#e1e6ef;--navy:#12305a;--navy-fg:#ffffff;--orange:#e8741a;--orange-fg:#ffffff;--ok:#1e8a4c;--warn:#b7791f;--bad:#c53030;--chip:#eaf0fa;
+--f-display:'Space Grotesk','Noto Sans Devanagari',system-ui,sans-serif;--f-body:'Inter','Noto Sans Devanagari',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1626;--surface:#16213a;--fg:#e8edf7;--muted:#9aa8c2;--line:#26324d;--navy:#2c5aa0;--navy-fg:#fff;--orange:#f08a3c;--chip:#1c2b4a;--ok:#4cc27f;--warn:#e0b050;--bad:#f07a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1626;--surface:#16213a;--fg:#e8edf7;--muted:#9aa8c2;--line:#26324d;--navy:#2c5aa0;--navy-fg:#fff;--orange:#f08a3c;--chip:#1c2b4a;--ok:#4cc27f;--warn:#e0b050;--bad:#f07a7a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45;padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);position:relative}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--navy);color:var(--navy-fg);display:flex;align-items:center;gap:10px;padding:12px 16px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--navy)}
+.top h2{font-size:18px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top button{background:rgba(255,255,255,.14);border:0;color:inherit;border-radius:8px;padding:6px 10px;cursor:pointer}
+main{flex:1;padding:16px;display:flex;flex-direction:column;gap:16px;padding-bottom:84px}
+nav.bn{position:sticky;bottom:0;margin-top:auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav.bn button{background:none;border:0;padding:9px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);cursor:pointer;min-width:0}
+nav.bn button svg{width:22px;height:22px}
+nav.bn button.on{color:var(--orange);font-weight:600}
+.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:600;cursor:pointer;background:var(--orange);color:var(--orange-fg)}
+.btn.navy{background:var(--navy);color:var(--navy-fg)}
+.btn.ghost{background:var(--chip);color:var(--fg)}
+.btn.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn.full{width:100%}
+.btn:disabled{opacity:.5}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.pad{padding:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted);font-size:13px}
+.price{font-family:var(--f-display);font-weight:700;font-size:18px;color:var(--navy)}
+:root[data-theme="dark"] .price{color:var(--orange)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .price{color:var(--orange)}}
+.pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600;background:var(--chip)}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}.pill.or{background:var(--orange);color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:7px 13px;cursor:pointer;white-space:nowrap}
+.chips button.on{background:var(--navy);color:var(--navy-fg);border-color:var(--navy)}
+.pc{display:flex;flex-direction:column;cursor:pointer}
+.pc .im{position:relative;aspect-ratio:16/9;background:var(--surface)}
+.pc .im img{width:100%;height:100%;object-fit:cover;display:block}
+.pc .im .pill{position:absolute;left:8px;top:8px}
+.pc .heart{position:absolute;right:8px;top:8px;background:rgba(255,255,255,.92);border:0;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;cursor:pointer;color:#c0392b}
+.grid{display:grid;gap:14px}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;min-width:0}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+textarea{min-height:84px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hero{background:var(--navy);color:var(--navy-fg);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.hero h1{font-size:24px}
+.hero input{border:0}
+.stat{background:var(--surface);border-radius:12px;padding:12px}
+.stat b{display:block;font-family:var(--f-display);font-size:24px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border:0;background:var(--surface);border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tabs button.on{background:var(--orange);color:#fff}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;scrollbar-width:none}
+.gal img{flex:none;width:100%;aspect-ratio:16/10;object-fit:cover;scroll-snap-align:start;border-radius:14px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv div{background:var(--surface);border-radius:10px;padding:8px 10px}
+.kv span{display:block;font-size:12px;color:var(--muted)}
+.splash{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--navy);color:var(--navy-fg);text-align:center;padding:24px}
+.logo{width:76px;height:76px;border-radius:20px;background:var(--orange);display:grid;place-items:center}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:20;max-width:90vw}
+.note{background:var(--chip);border-radius:10px;padding:10px 12px;font-size:13px}
+.empty{text-align:center;color:var(--muted);padding:32px 8px}
+.link{background:none;border:0;color:var(--orange);font-weight:600;cursor:pointer;padding:0}
+a{color:var(--orange)}
+@media (prefers-reduced-motion:no-preference){.pc{transition:transform .15s}.pc:active{transform:scale(.99)}}
+</style>
+<div id="app"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+/* ===== Data layer: Firebase Auth + Firestore (see firestore.rules) ===== */
+const CATS=[
+['room','Single Room','एक खोली'],['1bhk','1 BHK Flat','1 BHK फ्लॅट'],['2bhk','2 BHK Flat','2 BHK फ्लॅट'],['3bhk','3 BHK Flat','3 BHK फ्लॅट'],
+['house','Independent House','स्वतंत्र घर'],['pg','Paying Guest (PG)','पेइंग गेस्ट (PG)'],['hostel','Hostel','हॉस्टेल'],['shop','Shop for Rent','दुकान भाड्याने'],
+['office','Office for Rent','ऑफिस भाड्याने'],['comm','Commercial Property','व्यावसायिक जागा'],['godown','Warehouse / Godown','गोदाम']];
+const CITIES={Jaysingpur:['Jaysingpur','Udgaon','Shirol Naka','Station Road'],Kolhapur:['Rajarampuri','Tarabai Park','Shahupuri','Kasaba Bawda','Rankala']};
+const I18={en:{},mr:{
+home:'मुख्यपृष्ठ',search:'शोधा',favs:'आवडते',enq:'चौकशी',profile:'प्रोफाइल',dash:'डॅशबोर्ड',mine:'माझ्या जाहिराती',add:'जाहिरात टाका',
+tag:'तुमची जागा शोधा. विश्वासाने भाड्याने घ्या.',login:'लॉगिन',register:'नोंदणी',logout:'बाहेर पडा',name:'नाव',mobile:'मोबाइल नंबर',email:'ईमेल',pass:'पासवर्ड',
+role:'तुम्ही कोण आहात?',cust:'भाडेकरू',owner:'मालक',city:'शहर',area:'परिसर',type:'प्रकार',minr:'किमान भाडे',maxr:'कमाल भाडे',all:'सर्व',
+rent:'भाडे/महिना',dep:'डिपॉझिट',call:'कॉल करा',wa:'WhatsApp',send:'चौकशी पाठवा',save:'जतन करा',cancel:'रद्द',edit:'बदला',del:'काढून टाका',
+featured:'फीचर्ड',pending:'तपासणी बाकी',approved:'मंजूर',rejected:'नामंजूर',avail:'उपलब्ध',taken:'भाड्याने गेले',noRes:'काही सापडले नाही',
+title:'शीर्षक',desc:'माहिती',addr:'पूर्ण पत्ता',bath:'बाथरूम',furn:'फर्निचर',pref:'प्राधान्य',park:'पार्किंग',photos:'फोटो',
+latest:'नवीन जाहिराती',feat:'फीचर्ड जागा',notif:'सूचना',help:'मदत',priv:'गोपनीयता आणि अटी',lang:'भाषा',plans:'सबस्क्रिप्शन',
+report:'तक्रार करा',verified:'पडताळलेला मालक',views:'व्ह्यूज',users:'वापरकर्ते',listings:'जाहिराती',reports:'तक्रारी',revenue:'उत्पन्न',notify:'सूचना पाठवा',
+welcome:'स्वागत आहे',guest:'नोंदणीशिवाय पहा',signin:'लॉगिन करा',otp:'OTP ने लॉगिन',approve:'मंजूर करा',reject:'नामंजूर करा',
+msg:'तुमचा संदेश',noEnq:'अजून चौकशी नाही',noFav:'आवडती जागा नाही',freeLim:'मोफत मर्यादा: 3 जाहिराती',pay:'पैसे भरा (डेमो)',history:'पेमेंट इतिहास'}};
+let LANG='en';try{LANG=localStorage.getItem('rm_lang')||'en'}catch(e){}
+const t=k=>(LANG==='mr'&&I18.mr[k])||({home:'Home',search:'Search',favs:'Favourites',enq:'Enquiries',profile:'Profile',dash:'Dashboard',mine:'My Listings',add:'Add Property',
+tag:'Find Your Space. Rent With Confidence.',login:'Log in',register:'Register',logout:'Log out',name:'Full name',mobile:'Mobile number',email:'Email',pass:'Password',role:'I am a',cust:'Tenant',owner:'Owner',
+city:'City',area:'Locality',type:'Property type',minr:'Min rent',maxr:'Max rent',all:'All',rent:'Rent / month',dep:'Deposit',call:'Call',wa:'WhatsApp',send:'Send enquiry',save:'Save',cancel:'Cancel',edit:'Edit',del:'Delete',
+featured:'Featured',pending:'Pending review',approved:'Approved',rejected:'Rejected',avail:'Available',taken:'Rented out',noRes:'No properties found',title:'Title',desc:'Description',addr:'Full address',bath:'Bathrooms',
+furn:'Furnishing',pref:'Preference',park:'Parking',photos:'Photos',latest:'Latest listings',feat:'Featured',notif:'Notifications',help:'Help and support',priv:'Privacy and terms',lang:'Language',plans:'Subscription',
+report:'Report listing',verified:'Verified owner',views:'Views',users:'Users',listings:'Listings',reports:'Reports',revenue:'Revenue',notify:'Send notification',welcome:'Welcome',guest:'Browse without account',
+signin:'Log in',otp:'Login with OTP',approve:'Approve',reject:'Reject',msg:'Your message',noEnq:'No enquiries yet',noFav:'No favourites yet',freeLim:'Free plan: 3 listings',pay:'Pay (demo)',history:'Payment history'})[k]||k;
+const catName=id=>{const c=CATS.find(c=>c[0]===id);return c?(LANG==='mr'?c[2]:c[1]):id};
+const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const now=()=>Date.now();
+const DAY=864e5;
+
+const firebaseConfig={apiKey:"AIzaSyB9-vJWxNM4KB0HgL3dM06-RM1hXuKoOfk",authDomain:"rentmitra-5ec9c.firebaseapp.com",projectId:"rentmitra-5ec9c",storageBucket:"rentmitra-5ec9c.firebasestorage.app",messagingSenderId:"260561197999",appId:"1:260561197999:web:b1075edb4347f150982d5a"};
+const fapp=initializeApp(firebaseConfig),auth=getAuth(fapp),fdb=getFirestore(fapp);
+const COLS=['listings','enquiries','reports','notifs','payments'];
+const onErr=e=>{console.error(e);toast('Could not save. Check internet or permission.')};
+const AE={'auth/invalid-credential':'Wrong email or password','auth/email-already-in-use':'Account already exists','auth/weak-password':'Password must be 6+ characters','auth/invalid-email':'Invalid email','auth/network-request-failed':'No internet','auth/popup-closed-by-user':'Sign-in cancelled'};
+const aerr=e=>{console.error(e);toast(AE[e.code]||'Error: '+(e.code||e.message))};
+/* Local cache kept in sync by Firestore listeners. Screens read the cache; DB.save() writes any changed document back. */
+const DB={last:{},mem:{users:[],listings:[],enquiries:[],reports:[],notifs:[],payments:[],prices:{f7:99,f15:149,f30:199,broker:499}},
+ load(){return this.mem},
+ save(){COLS.forEach(c=>{const cur=new Map(this.mem[c].map(d=>[d.id,JSON.stringify(d)]));
+  cur.forEach((j,id)=>{if(this.last[c+'/'+id]!==j){this.last[c+'/'+id]=j;setDoc(doc(fdb,c,id),JSON.parse(j)).catch(onErr)}});
+  Object.keys(this.last).filter(k=>k.startsWith(c+'/')).forEach(k=>{const id=k.slice(c.length+1);if(!cur.has(id)){delete this.last[k];deleteDoc(doc(fdb,c,id)).catch(onErr)}})})}};
+const SRC={},U={own:null,profiles:[],all:[]};let UNSUBS=[];
+function setSrc(col,key,snap){(SRC[col]=SRC[col]||{})[key]=snap.docs.map(d=>({...d.data(),id:d.id}));rebuild(col)}
+function rebuild(col){const m=new Map();Object.values(SRC[col]||{}).forEach(a=>a.forEach(d=>m.set(d.id,d)));DB.mem[col]=[...m.values()];
+ Object.keys(DB.last).filter(k=>k.startsWith(col+'/')).forEach(k=>delete DB.last[k]);DB.mem[col].forEach(d=>DB.last[col+'/'+d.id]=JSON.stringify(d));refresh()}
+function rebuildUsers(){const m=new Map();U.profiles.forEach(p=>m.set(p.id,{id:p.id,name:p.name,verified:!!p.verified,showPhone:p.showPhone!==false,mobile:p.phone||''}));
+ U.all.forEach(u=>m.set(u.id,{...m.get(u.id),...u}));if(U.own)m.set(U.own.id,{...m.get(U.own.id),...U.own});DB.mem.users=[...m.values()];refresh()}
+function listen(uid,role){UNSUBS.forEach(u=>u());UNSUBS=[];Object.keys(SRC).forEach(k=>delete SRC[k]);U.own=null;U.all=[];
+ const C=n=>collection(fdb,n),on=(q,f)=>UNSUBS.push(onSnapshot(q,f,e=>console.error('listen',e)));
+ on(C('profiles'),s=>{U.profiles=s.docs.map(d=>({...d.data(),id:d.id}));rebuildUsers()});
+ on(doc(fdb,'settings','prices'),s=>{if(s.exists()){DB.mem.prices={...DB.mem.prices,...s.data()};refresh()}});
+ if(role==='admin'){on(C('listings'),s=>setSrc('listings','all',s));on(C('users'),s=>{U.all=s.docs.map(d=>({...d.data(),id:d.id}));rebuildUsers()});
+  on(C('reports'),s=>setSrc('reports','all',s));on(C('payments'),s=>setSrc('payments','all',s))}
+ else{on(query(C('listings'),where('status','==','approved')),s=>setSrc('listings','pub',s))}
+ if(uid){on(doc(fdb,'users',uid),s=>{U.own=s.exists()?{...s.data(),id:uid}:null;rebuildUsers()});
+  on(query(C('notifs'),where('to','in',['all',uid,role])),s=>setSrc('notifs','n',s));
+  if(role==='owner'){on(query(C('listings'),where('ownerId','==',uid)),s=>setSrc('listings','mine',s));on(query(C('enquiries'),where('ownerId','==',uid)),s=>setSrc('enquiries','e',s));on(query(C('payments'),where('ownerId','==',uid)),s=>setSrc('payments','p',s))}
+  if(role==='customer')on(query(C('enquiries'),where('customerId','==',uid)),s=>setSrc('enquiries','e',s))}}
+
+/* ===== State ===== */
+let S={user:null,route:'splash',p:{},f:{city:'',area:'',cat:'',min:'',max:'',bhk:'',furn:'',pref:'',park:'',q:''},tab:'listings',hist:[]};
+const db=()=>DB.load();
+const me=()=>S.user?db().users.find(u=>u.id===S.user.id):null;
+const owner=l=>db().users.find(u=>u.id===l.ownerId);
+const isFeat=l=>l.featuredUntil>now();
+const pub=l=>l.status==='approved'&&l.avail;
+function go(r,p={},push=true){if(push&&S.route!=='splash')S.hist.push([S.route,S.p]);S.route=r;S.p=p;render();scrollTo(0,0)}
+function back(){const h=S.hist.pop();if(h){S.route=h[0];S.p=h[1];render()}else go(S.user?home():'welcome',{},false)}
+const home=()=>!S.user?'welcome':S.user.role==='admin'?'admin':S.user.role==='owner'?'dash':'home';
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function notify(to,text){db().notifs.unshift({id:uid(),to,text,date:now()});DB.save()}
+
+/* ===== Icons ===== */
+const IC={home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16l-4-4',heart:'M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.800-8 11-8 11z',
+chat:'M4 5h16v11H9l-5 4z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0',list:'M5 6h14M5 12h14M5 18h14',plus:'M12 5v14M5 12h14',chart:'M5 20V10m7 10V4m7 16v-7',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zm4 4h4',users:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 9a6 6 0 0 1 12 0m2-8a3 3 0 0 0 0-6m3 14a6 6 0 0 0-4-5.600',flag:'M5 21V4h11l-2 4 2 4H5',rupee:'M7 5h10M7 10h10M7 5c6 0 6 8 0 8l7 7'};
+const ic=(n,f)=>`<svg viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n]}"/></svg>`;
+function ph(l){const h=(parseInt(l.id.replace(/\D/g,''),10)*47+200)%360;
+ const s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},45%,38%)"/><stop offset="1" stop-color="hsl(${h+30},55%,62%)"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="5" stroke-linejoin="round"><path d="M110 105l50-42 50 42v38h-100z"/><path d="M148 143v-24h24v24"/></g></svg>`;
+ return 'data:image/svg+xml;utf8,'+encodeURIComponent(s)}
+const imgs=l=>l.photos&&l.photos.length?l.photos:[ph(l)];
+
+/* ===== Views ===== */
+function topbar(title,opt={}){return `<div class="top">${opt.back?'<button data-act="back" aria-label="Back">←</button>':''}<h2>${esc(title)}</h2>${opt.bell!==false&&S.user?`<button data-act="go" data-r="notifs" aria-label="Notifications">${unread()?'● ':''}🔔</button>`:''}<button data-act="lang">${LANG==='en'?'मराठी':'EN'}</button></div>`}
+const unread=()=>S.user?db().notifs.filter(n=>(n.to==='all'||n.to===S.user.id||n.to===S.user.role)&&n.date>(S.user.seen||0)).length:0;
+function nav(){const u=S.user;if(!u||u.role==='admin')return'';
+ const items=u.role==='owner'?[['dash','chart','dash'],['listings','list','mine'],['add','plus','add'],['oenq','chat','enq'],['profile','user','profile']]:[['home','home','home'],['search','search','search'],['favs','heart','favs'],['enquiries','chat','enq'],['profile','user','profile']];
+ return `<nav class="bn">${items.map(i=>`<button class="${S.route===i[0]?'on':''}" data-act="nav" data-r="${i[0]}">${ic(i[1])}<span>${t(i[2])}</span></button>`).join('')}</nav>`}
+function card(l){const fav=me()?.saved?.includes(l.id);
+ return `<article class="card pc" data-act="open" data-id="${l.id}"><div class="im"><img src="${imgs(l)[0]}" alt="" loading="lazy">${isFeat(l)?`<span class="pill or">${t('featured')}</span>`:''}${S.user?.role==='customer'?`<button class="heart" data-act="fav" data-id="${l.id}" aria-label="Favourite">${ic('heart',fav)}</button>`:''}</div>
+ <div class="pad"><div class="row sp"><span class="price">${inr(l.rent)}<span class="muted"> /mo</span></span><span class="pill">${esc(catName(l.cat))}</span></div>
+ <div style="font-weight:600">${esc(l.title)}</div><div class="muted">${esc(l.area)}, ${esc(l.city)} · ${t('dep')} ${inr(l.deposit)}</div></div></article>`}
+function list(ls){return ls.length?`<div class="grid">${ls.map(card).join('')}</div>`:`<div class="empty">${t('noRes')}</div>`}
+
+const V={};
+V.splash=()=>`<div class="splash"><div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9H3z"/><path d="M10 20v-6h4v6"/></svg></div><h1 style="font-size:32px">RentMitra</h1><p style="opacity:.85;margin:0">${t('tag')}</p></div>`;
+V.welcome=()=>topbar('RentMitra',{bell:false})+`<main><div class="hero"><h1>${t('tag')}</h1><p style="margin:0;opacity:.85">Jaysingpur · Kolhapur</p></div>
+<button class="btn full" data-act="go" data-r="login">${t('login')}</button><button class="btn navy full" data-act="go" data-r="register">${t('register')}</button><button class="btn ghost full" data-act="guest">${t('guest')}</button>
+</main>`;
+V.login=()=>topbar(t('login'),{back:1,bell:false})+`<main><form id="fLogin" class="grid"><label>${t('email')}<input id="lid" autocomplete="username" required></label><label>${t('pass')}<input id="lpw" type="password" autocomplete="current-password"></label>
+<button class="btn full">${t('login')}</button></form><div class="row sp"><button class="link" data-act="otp">${t('otp')}</button><button class="link" data-act="forgot">Forgot password?</button></div>
+<div id="otpBox"></div><button class="btn ghost full" data-act="google">Continue with Google</button><button class="link" data-act="go" data-r="register">${t('register')}</button></main>`;
+V.register=()=>topbar(t('register'),{back:1,bell:false})+`<main><form id="fReg" class="grid"><label>${t('role')}<select id="rrole"><option value="customer">${t('cust')}</option><option value="owner">${t('owner')}</option></select></label>
+<label>${t('name')}<input id="rname" required></label><label>${t('mobile')}<div class="row" style="flex-wrap:nowrap"><span class="pill">+91</span><input id="rmob" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required></div></label>
+<label>${t('email')}<input id="rmail" type="email" required></label><label>${t('pass')}<input id="rpw" type="password" minlength="6" required></label><button class="btn full">${t('register')}</button></form></main>`;
+V.home=()=>{const ap=db().listings.filter(pub);const fe=ap.filter(isFeat);const lt=ap.filter(l=>!isFeat(l)).sort((a,b)=>b.created-a.created);
+ return topbar('RentMitra')+`<main><div class="hero"><h1>${t('tag')}</h1><input id="hq" placeholder="${t('search')}: Jaysingpur, Kolhapur…" value="${esc(S.f.q)}"><div class="chips">${['Jaysingpur','Kolhapur'].map(c=>`<button data-act="hcity" data-v="${c}">${c}</button>`).join('')}</div></div>
+ <div class="chips">${CATS.map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
+ ${fe.length?`<h3>${t('feat')}</h3>${list(fe)}`:''}<h3>${t('latest')}</h3>${list(lt)}</main>`+nav()};
+V.search=()=>{const f=S.f;const areas=f.city?CITIES[f.city]:Object.values(CITIES).flat();
+ const sel=(id,opts,v,all=1)=>`<select id="${id}">${all?`<option value="">${t('all')}</option>`:''}${opts.map(o=>`<option value="${o[0]}" ${String(v)===String(o[0])?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+ return topbar(t('search'))+`<main><div class="grid"><div class="two"><label>${t('city')}${sel('fcity',Object.keys(CITIES).map(c=>[c,c]),f.city)}</label><label>${t('area')}${sel('farea',areas.map(a=>[a,a]),f.area)}</label></div>
+ <label>${t('type')}${sel('fcat',CATS.map(c=>[c[0],catName(c[0])]),f.cat)}</label><div class="two"><label>${t('minr')}<input id="fmin" inputmode="numeric" value="${esc(f.min)}"></label><label>${t('maxr')}<input id="fmax" inputmode="numeric" value="${esc(f.max)}"></label></div>
+ <div class="two"><label>BHK${sel('fbhk',[[1,'1+'],[2,'2+'],[3,'3+']],f.bhk)}</label><label>${t('furn')}${sel('ffurn',[['furnished','Furnished'],['semi','Semi'],['unfurnished','Unfurnished']],f.furn)}</label></div>
+ <div class="two"><label>${t('pref')}${sel('fpref',[['family','Family'],['bachelor','Bachelor']],f.pref)}</label><label>${t('park')}${sel('fpark',[['1','Yes']],f.park)}</label></div></div><div id="res">${list(filtered())}</div></main>`+nav()};
+function filtered(){const f=S.f;const q=f.q.toLowerCase();
+ return db().listings.filter(pub).filter(l=>(!f.city||l.city===f.city)&&(!f.area||l.area===f.area)&&(!f.cat||l.cat===f.cat)&&(!f.min||l.rent>=+f.min)&&(!f.max||l.rent<=+f.max)&&(!f.bhk||l.bhk>=+f.bhk)&&(!f.furn||l.furn===f.furn)&&(!f.pref||l.pref===f.pref||l.pref==='any')&&(!f.park||l.parking)&&(!q||(l.title+l.area+l.city+l.address).toLowerCase().includes(q))).sort((a,b)=>isFeat(b)-isFeat(a)||b.created-a.created)}
+V.favs=()=>{const ls=db().listings.filter(l=>me().saved.includes(l.id)&&l.status==='approved');return topbar(t('favs'))+`<main>${ls.length?list(ls):`<div class="empty">${t('noFav')}</div>`}</main>`+nav()};
+V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('',{back:1})+'<main class="empty">Not found</main>';const o=owner(l)||{};const u=me();
+ const canCall=o.showPhone!==false&&u;const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;
+ return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map(s=>`<img src="${s}" alt="">`).join('')}</div>
+ <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${u?.role==='customer'?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
+ <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('featured')}</span>`:''}${l.status!=='approved'?`<span class="pill warn">${t(l.status)}</span>`:''}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('avail'):t('taken')}</span></div>
+ <div class="muted">${esc(l.address)}</div><div class="kv"><div><span>${t('dep')}</span>${inr(l.deposit)}</div><div><span>BHK / ${t('bath')}</span>${l.bhk||'-'} / ${l.bath}</div><div><span>${t('furn')}</span>${esc(l.furn)}</div><div><span>${t('pref')}</span>${esc(l.pref)}</div><div><span>${t('park')}</span>${l.parking?'Yes':'No'}</div><div><span>${t('views')}</span>${l.views}</div></div>
+ <p style="margin:0">${esc(l.desc)}</p>
+ <div class="card pad row sp"><div><b>${esc(o.name||'Owner')}</b><div class="muted">${o.verified?'✔ '+t('verified'):'Not verified yet'}</div></div></div>
+ ${!u?`<button class="btn full" data-act="go" data-r="login">${t('login')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" style="text-align:center;text-decoration:none" href="tel:+91${esc(o.mobile)}">${t('call')}</a><a class="btn" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on RentMitra.')}">${t('wa')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">Owner contact is private. Send an enquiry below.</div>`}
+ <form id="fEnq" class="grid" data-id="${l.id}"><label>${t('msg')}<textarea id="emsg" required>Hello, is this property still available?</textarea></label><button class="btn full">${t('send')}</button></form><button class="btn bad sm" data-act="report" data-id="${l.id}">${t('report')}</button><div id="repBox"></div>`:mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('edit')}</button>`:''}</main>`};
+V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id);return topbar(t('enq'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId)||{};return `<div class="card pad" data-act="open" data-id="${l.id}"><b>${esc(l.title)}</b><div class="muted">${new Date(e.date).toLocaleDateString('en-IN')}</div><div>${esc(e.msg)}</div></div>`}).join(''):`<div class="empty">${t('noEnq')}</div>`}</main>`+nav()};
+V.oenq=()=>{const es=db().enquiries.filter(e=>e.ownerId===S.user.id);return topbar(t('enq'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId)||{};const c={name:e.customerName,mobile:e.customerMobile};return `<div class="card pad grid" style="gap:6px"><b>${esc(l.title)}</b><div class="muted">${esc(c.name)} · +91 ${esc(c.mobile)} · ${new Date(e.date).toLocaleDateString('en-IN')}</div><div>${esc(e.msg)}</div><div class="row"><a class="btn navy sm" style="text-decoration:none" href="tel:+91${esc(c.mobile)}">${t('call')}</a><a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/91${esc(c.mobile)}">${t('wa')}</a></div></div>`}).join(''):`<div class="empty">${t('noEnq')}</div>`}</main>`+nav()};
+V.dash=()=>{const ls=db().listings.filter(l=>l.ownerId===S.user.id);const es=db().enquiries.filter(e=>e.ownerId===S.user.id);const o=me();
+ return topbar(t('dash'))+`<main><div class="row"><b>${esc(o.name)}</b>${o.verified?`<span class="pill ok">✔ ${t('verified')}</span>`:'<span class="pill">Verification pending</span>'}</div><div class="stats"><div class="stat"><b>${ls.length}</b>${t('listings')}</div><div class="stat"><b>${ls.filter(l=>l.status==='approved').length}</b>${t('approved')}</div><div class="stat"><b>${ls.reduce((a,l)=>a+l.views,0)}</b>${t('views')}</div><div class="stat"><b>${es.length}</b>${t('enq')}</div></div>
+ <button class="btn full" data-act="nav" data-r="add">+ ${t('add')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('plans')}</button><div class="muted">${t('freeLim')}</div></main>`+nav()};
+V.listings=()=>{const ls=db().listings.filter(l=>l.ownerId===S.user.id);return topbar(t('mine'))+`<main>${ls.length?ls.map(l=>`<div class="card pad grid" style="gap:8px"><div class="row sp"><b class="grow">${esc(l.title)}</b><span class="pill ${l.status==='approved'?'ok':l.status==='pending'?'warn':'bad'}">${t(l.status)}</span></div><div class="muted">${inr(l.rent)} · ${t('views')} ${l.views}${isFeat(l)?' · ⭐ till '+new Date(l.featuredUntil).toLocaleDateString('en-IN'):''}</div>
+ <div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button><button class="btn ghost sm" data-act="edit" data-id="${l.id}">${t('edit')}</button><button class="btn ghost sm" data-act="avail" data-id="${l.id}">${l.avail?t('taken'):t('avail')}</button><button class="btn ghost sm" data-act="boost" data-id="${l.id}">⭐</button><button class="btn bad sm" data-act="del" data-id="${l.id}">${t('del')}</button></div></div>`).join(''):`<div class="empty">${t('noRes')}</div>`}</main>`+nav()};
+V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const o=(id,opts,cur)=>`<select id="${id}">${opts.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
+ const city=l.city||'Jaysingpur';
+ return topbar(l.id?t('edit'):t('add'),{back:S.p.id?1:0})+`<main><form id="fAdd" class="grid" data-id="${l.id||''}"><label>${t('title')}<input id="atitle" value="${v('title')}" required maxlength="80"></label><label>${t('type')}${o('acat',CATS.map(c=>[c[0],catName(c[0])]),l.cat)}</label>
+ <div class="two"><label>${t('rent')}<input id="arent" inputmode="numeric" value="${v('rent')}" required></label><label>${t('dep')}<input id="adep" inputmode="numeric" value="${v('deposit')}" required></label></div>
+ <div class="two"><label>${t('city')}${o('acity',Object.keys(CITIES).map(c=>[c,c]),city)}</label><label>${t('area')}<select id="aarea">${CITIES[city].map(a=>`<option ${l.area===a?'selected':''}>${a}</option>`).join('')}</select></label></div>
+ <label>${t('addr')}<input id="aaddr" value="${v('address')}" required></label><div class="two"><label>BHK<input id="abhk" type="number" min="0" max="10" value="${v('bhk',1)}"></label><label>${t('bath')}<input id="abath" type="number" min="0" max="10" value="${v('bath',1)}"></label></div>
+ <div class="two"><label>${t('furn')}${o('afurn',[['furnished','Furnished'],['semi','Semi'],['unfurnished','Unfurnished']],l.furn)}</label><label>${t('pref')}${o('apref',[['any','Any'],['family','Family'],['bachelor','Bachelor']],l.pref)}</label></div>
+ <label>${t('park')}${o('apark',[['1','Yes'],['0','No']],l.parking?'1':'0')}</label><label>${t('desc')}<textarea id="adesc">${v('desc')}</textarea></label>
+ <label>${t('photos')} (max 3)<input id="aphotos" type="file" accept="image/*" multiple></label><div class="note">New and edited listings go to admin review before they appear in search.</div><button class="btn full">${t('save')}</button></form></main>`+(S.p.id?'':nav())};
+V.profile=()=>{const u=me();return topbar(t('profile'))+`<main><div class="card pad"><b style="font-size:18px">${esc(u.name)}</b><div class="muted">+91 ${esc(u.mobile)} · ${esc(u.email)}</div><div class="muted">${t(u.role==='owner'?'owner':'cust')}</div></div>
+ ${u.role==='owner'?`<label class="row" style="flex-direction:row;align-items:center"><input type="checkbox" id="pshow" style="width:auto" ${u.showPhone!==false?'checked':''}> Show my phone number to logged-in tenants</label><button class="btn navy full" data-act="go" data-r="plans">${t('plans')}</button>`:''}
+ <button class="btn ghost full" data-act="lang">${t('lang')}: ${LANG==='en'?'English → मराठी':'मराठी → English'}</button><button class="btn ghost full" data-act="go" data-r="notifs">${t('notif')}</button><button class="btn ghost full" data-act="go" data-r="help">${t('help')}</button><button class="btn ghost full" data-act="go" data-r="privacy">${t('priv')}</button><button class="btn bad full" data-act="logout">${t('logout')}</button></main>`+nav()};
+V.notifs=()=>{const u=S.user;const ns=db().notifs.filter(n=>n.to==='all'||n.to===u.id||n.to===u.role);setTimeout(()=>{const x=db().users.find(y=>y.id===u.id);u.seen=now();},0);
+ return topbar(t('notif'),{back:1,bell:false})+`<main>${ns.map(n=>`<div class="card pad">${esc(n.text)}<div class="muted">${new Date(n.date).toLocaleDateString('en-IN')}</div></div>`).join('')||`<div class="empty">—</div>`}</main>`};
+V.plans=()=>{const P=db().prices;const pays=db().payments.filter(p=>p.ownerId===S.user.id);const mine=db().listings.filter(l=>l.ownerId===S.user.id);
+ return topbar(t('plans'),{back:1})+`<main><div class="note">Free: 3 basic listings in normal search. Pick a listing below, then a plan.</div><label>Listing<select id="plist">${mine.map(l=>`<option value="${l.id}">${esc(l.title)}</option>`).join('')}</select></label>
+ ${[['f7','7-day Featured',7],['f15','15-day Featured',15],['f30','30-day Featured',30]].map(p=>`<div class="card pad row sp"><div><b>${p[1]}</b><div class="price">${inr(P[p[0]])}</div></div><button class="btn sm" data-act="buy" data-k="${p[0]}" data-d="${p[2]}">${t('pay')}</button></div>`).join('')}
+ <div class="card pad row sp"><div><b>Broker plan / month</b><div class="muted">Unlimited listings, premium visibility</div><div class="price">${inr(P.broker)}</div></div><button class="btn sm" data-act="buy" data-k="broker" data-d="30">${t('pay')}</button></div>
+ <h3>${t('history')}</h3>${pays.map(p=>`<div class="card pad row sp"><span>${esc(p.plan)}</span><b>${inr(p.amount)}</b><span class="muted">${new Date(p.date).toLocaleDateString('en-IN')}</span></div>`).join('')||'<div class="muted">—</div>'}<div class="note">Payments here are a demo. Razorpay or UPI is connected when Firebase goes live.</div></main>`};
+V.help=()=>topbar(t('help'),{back:1,bell:false})+`<main><div class="card pad"><b>How do I list a property?</b><p>Register as Owner, tap Add Property, fill the form. Admin reviews it first.</p><b>Is it free for tenants?</b><p>Yes. Tenants never pay.</p><b>Contact</b><p>support@rentmitra.in (sample address)</p></div></main>`;
+V.privacy=()=>topbar(t('priv'),{back:1,bell:false})+`<main><div class="card pad"><p>RentMitra stores your name, mobile number and email to run the service. Owner phone numbers are shown only to logged-in tenants, and only if the owner allows it. We do not sell your data.</p><p>Listings must be genuine. Fake or duplicate listings are removed and accounts may be blocked.</p><p class="muted">Sample text. Replace with your lawyer-approved policy before launch.</p></div></main>`;
+V.admin=()=>{const D=db();const tabs=[['listings','listings'],['users','users'],['reports','reports'],['revenue','revenue'],['notify','notify']];
+ const pend=D.listings.filter(l=>l.status==='pending');let body='';
+ if(S.tab==='listings')body=`<h3>${t('pending')} (${pend.length})</h3>`+(pend.map(l=>admL(l,1)).join('')||'<div class="muted">—</div>')+`<h3>${t('all')}</h3>`+D.listings.filter(l=>l.status!=='pending').map(l=>admL(l)).join('');
+ if(S.tab==='users')body=D.users.filter(u=>u.role!=='admin').map(u=>`<div class="card pad grid" style="gap:6px"><div class="row sp"><b>${esc(u.name)}</b><span class="pill">${t(u.role==='owner'?'owner':'cust')}</span></div><div class="muted">+91 ${esc(u.mobile)} · ${esc(u.email)}</div><div class="row">${u.role==='owner'?`<button class="btn ghost sm" data-act="verify" data-id="${u.id}">${u.verified?'Remove verification':'Verify owner'}</button>`:''}<button class="btn ${u.blocked?'ghost':'bad'} sm" data-act="block" data-id="${u.id}">${u.blocked?'Unblock':'Block'}</button></div></div>`).join('');
+ if(S.tab==='reports')body=D.reports.map(r=>{const l=D.listings.find(x=>x.id===r.listingId)||{};return `<div class="card pad grid" style="gap:6px"><b>${esc(l.title)}</b><div>${esc(r.reason)}</div><div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button><button class="btn bad sm" data-act="del" data-id="${l.id}">Remove listing</button><button class="btn ghost sm" data-act="dismiss" data-id="${r.id}">Dismiss</button></div></div>`}).join('')||'<div class="empty">No reports</div>';
+ if(S.tab==='revenue'){const tot=D.payments.reduce((a,p)=>a+p.amount,0);const P=D.prices;body=`<div class="stats"><div class="stat"><b>${inr(tot)}</b>${t('revenue')}</div><div class="stat"><b>${D.users.length-1}</b>${t('users')}</div><div class="stat"><b>${D.listings.length}</b>${t('listings')}</div><div class="stat"><b>${D.reports.length}</b>${t('reports')}</div></div>
+ <h3>Prices (₹)</h3><form id="fPrice" class="two">${[['f7','7 day'],['f15','15 day'],['f30','30 day'],['broker','Broker / mo']].map(p=>`<label>${p[1]}<input id="pr_${p[0]}" inputmode="numeric" value="${P[p[0]]}"></label>`).join('')}<button class="btn" style="grid-column:1/-1">${t('save')}</button></form><h3>Transactions</h3>`+(D.payments.map(p=>`<div class="card pad row sp"><span>${esc(p.plan)}</span><b>${inr(p.amount)}</b></div>`).join('')||'<div class="muted">—</div>')}
+ if(S.tab==='notify')body=`<form id="fNotify" class="grid"><label>To<select id="nto"><option value="all">Everyone</option><option value="owner">Owners</option><option value="customer">Tenants</option></select></label><label>${t('msg')}<textarea id="ntext" required></textarea></label><button class="btn full">${t('send')}</button></form>`;
+ return topbar('Admin',{bell:false})+`<main><div class="tabs">${tabs.map(x=>`<button class="${S.tab===x[0]?'on':''}" data-act="tab" data-v="${x[0]}">${t(x[1])}</button>`).join('')}</div>${body}<button class="btn bad full" data-act="logout">${t('logout')}</button></main>`};
+function admL(l,p){const o=owner(l)||{};return `<div class="card pad grid" style="gap:6px"><div class="row sp"><b class="grow">${esc(l.title)}</b><span class="pill ${l.status==='approved'?'ok':l.status==='pending'?'warn':'bad'}">${t(l.status)}</span></div><div class="muted">${inr(l.rent)} · ${esc(l.area)}, ${esc(l.city)} · ${esc(o.name)}</div><div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button>${l.status!=='approved'?`<button class="btn sm" data-act="approve" data-id="${l.id}">${t('approve')}</button>`:''}${l.status!=='rejected'?`<button class="btn bad sm" data-act="reject" data-id="${l.id}">${t('reject')}</button>`:''}<button class="btn bad sm" data-act="del" data-id="${l.id}">${t('del')}</button></div></div>`}
+
+function render(){const a=document.getElementById('app');if(S.route==='detail'&&!S._v){}a.innerHTML=(V[S.route]||V.welcome)()}
+
+/* ===== Actions ===== */
+function refresh(){const a=document.activeElement;if(S.route==='search'){const r=document.getElementById('res');if(r)r.innerHTML=list(filtered());return}
+ if(['splash','login','register','add'].includes(S.route))return;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&document.getElementById('app').contains(a))return;render()}
+async function startSession(uid){const s=await getDoc(doc(fdb,'users',uid));if(!s.exists()){await signOut(auth);toast('Account not found. Please register.');return}
+ const u=s.data();if(u.blocked){await signOut(auth);toast('This account is blocked.');return}
+ S.user={id:uid,role:u.role,seen:0};listen(uid,u.role);S.hist=[];go(home(),{},false)}
+async function googleLogin(){S.registering=true;try{const c=await signInWithPopup(auth,new GoogleAuthProvider());const id=c.user.uid;const s=await getDoc(doc(fdb,'users',id));
+ if(!s.exists()){const name=c.user.displayName||'User';await setDoc(doc(fdb,'users',id),{name,mobile:'',email:c.user.email||'',role:'customer',blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false,showPhone:true,phone:''})}
+ S.registering=false;await startSession(id)}catch(err){S.registering=false;aerr(err)}}
+onAuthStateChanged(auth,async u=>{if(S.registering)return;if(u){await startSession(u.uid)}else{S.user=null;S.hist=[];listen(null,null);if(S.route!=='splash'){if(['home','search','detail','welcome','login','register','help','privacy'].includes(S.route))render();else go('welcome',{},false)}}});
+
+function setF(){const g=id=>document.getElementById(id)?.value??'';Object.assign(S.f,{city:g('fcity'),area:g('farea'),cat:g('fcat'),min:g('fmin'),max:g('fmax'),bhk:g('fbhk'),furn:g('ffurn'),pref:g('fpref'),park:g('fpark')})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;const D=db();
+ if(a==='fav'){e.stopPropagation();if(!S.user){go('login');return}const u=me();u.saved=u.saved.includes(id)?u.saved.filter(x=>x!==id):[...u.saved,id];updateDoc(doc(fdb,'users',u.id),{saved:u.saved}).catch(onErr);render();return}
+ if(a==='go')go(b.dataset.r);
+ else if(a==='nav'){S.hist=[];go(b.dataset.r,{},false)}
+ else if(a==='back')back();
+ else if(a==='lang'){LANG=LANG==='en'?'mr':'en';try{localStorage.setItem('rm_lang',LANG)}catch(e){}render()}
+ else if(a==='guest'){go('home')}
+ else if(a==='open'){const l=D.listings.find(x=>x.id===id);if(l&&S.user&&S.user.id!==l.ownerId&&S.user?.role!=='admin'&&l.status==='approved'){l.views++;DB.save()}go('detail',{id})}
+ else if(a==='hcity'){S.f.city=b.dataset.v;go('search')}
+ else if(a==='hcat'){S.f.cat=b.dataset.v;go('search')}
+ else if(a==='logout'){signOut(auth)}
+ else if(a==='google'){googleLogin()}
+ else if(a==='forgot'){const em=document.getElementById('lid')?.value.trim();if(!em){toast('Type your email first');return}sendPasswordResetEmail(auth,em).then(()=>toast('Reset link sent to your email')).catch(()=>toast('Could not send reset link'))}
+ else if(a==='otp'){toast('Mobile OTP login will be added later. Please use your email.')}
+ else if(a==='edit')go('add',{id});
+ else if(a==='avail'){const l=D.listings.find(x=>x.id===id);l.avail=!l.avail;DB.save();render()}
+ else if(a==='boost')go('plans');
+ else if(a==='del'){D.listings=D.listings.filter(x=>x.id!==id);D.reports=D.reports.filter(r=>r.listingId!==id);DB.save();toast('Removed');render()}
+ else if(a==='tab'){S.tab=b.dataset.v;render()}
+ else if(a==='approve'||a==='reject'){const l=D.listings.find(x=>x.id===id);l.status=a==='approve'?'approved':'rejected';notify(l.ownerId,`"${l.title}" was ${l.status}.`);render()}
+ else if(a==='verify'){const u=D.users.find(x=>x.id===id);u.verified=!u.verified;updateDoc(doc(fdb,'profiles',id),{verified:u.verified}).catch(onErr);render()}
+ else if(a==='block'){const u=D.users.find(x=>x.id===id);u.blocked=!u.blocked;updateDoc(doc(fdb,'users',id),{blocked:u.blocked}).catch(onErr);render()}
+ else if(a==='dismiss'){D.reports=D.reports.filter(r=>r.id!==id);DB.save();render()}
+ else if(a==='report'){document.getElementById('repBox').innerHTML=`<form id="fRep" class="grid" data-id="${id}"><label>Reason<select id="rrs"><option>Fake listing</option><option>Duplicate listing</option><option>Wrong price or details</option><option>Already rented</option></select></label><button class="btn full">${t('report')}</button></form>`}
+ else if(a==='buy'){const o=D.users.find(u=>u.id===S.user.id);const k=b.dataset.k,days=+b.dataset.d;let plan=k==='broker'?'Broker plan':days+'-day Featured';
+  if(k==='broker'){D.listings.filter(l=>l.ownerId===o.id&&l.status==='approved').forEach(l=>l.featuredUntil=Math.max(l.featuredUntil,now())+days*DAY)}
+  else{const lid=document.getElementById('plist')?.value;const l=D.listings.find(x=>x.id===lid);if(!l){toast('Add a listing first');return}l.featuredUntil=Math.max(l.featuredUntil,now())+days*DAY;plan+=' · '+l.title}
+  D.payments.unshift({id:uid(),ownerId:o.id,plan,amount:D.prices[k],date:now()});DB.save();toast('Payment recorded (demo)');render()}
+});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target.id,D=db(),g=id=>document.getElementById(id)?.value.trim();
+ if(f==='fLogin'){try{await signInWithEmailAndPassword(auth,g('lid').toLowerCase(),document.getElementById('lpw').value)}catch(err){aerr(err)}}
+ 
+ if(f==='fReg'){const m=g('rmob'),em=g('rmail').toLowerCase(),role=g('rrole'),name=g('rname');S.registering=true;try{const c=await createUserWithEmailAndPassword(auth,em,document.getElementById('rpw').value);const id=c.user.uid;
+  await setDoc(doc(fdb,'users',id),{name,mobile:m,email:em,role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false,showPhone:true,phone:m});S.registering=false;toast('Registered');await startSession(id)}catch(err){S.registering=false;aerr(err)}}
+ if(f==='fEnq'){const l=D.listings.find(x=>x.id===e.target.dataset.id);D.enquiries.unshift({id:uid(),listingId:l.id,customerId:S.user.id,customerName:me().name,customerMobile:me().mobile,ownerId:l.ownerId,msg:g('emsg'),date:now()});notify(l.ownerId,`New enquiry on "${l.title}".`);toast('Enquiry sent');go('enquiries',{},false)}
+ if(f==='fRep'){D.reports.unshift({id:uid(),listingId:e.target.dataset.id,by:S.user.id,reason:g('rrs'),date:now()});DB.save();notify('admin','A listing was reported.');toast('Report sent to admin');document.getElementById('repBox').innerHTML=''}
+ if(f==='fAdd'){const id=e.target.dataset.id;const own=S.user.id;const title=g('atitle'),area=document.getElementById('aarea').value;
+  if(!id){if(D.listings.some(l=>l.ownerId===own&&l.title.toLowerCase()===title.toLowerCase()&&l.area===area)){toast('You already have a listing like this');return}
+   const mine=D.listings.filter(l=>l.ownerId===own).length;const paid=D.payments.some(p=>p.ownerId===own&&p.plan==='Broker plan');if(mine>=3&&!paid){toast('Free limit reached. See Subscription.');return}}
+  const lid=id||'l'+uid();const files=[...document.getElementById('aphotos').files].slice(0,3);const photos=await Promise.all(files.map(shrink));
+  const data={title,cat:g('acat'),rent:+g('arent'),deposit:+g('adep'),city:g('acity'),area,address:g('aaddr'),bhk:+g('abhk'),bath:+g('abath'),furn:g('afurn'),pref:g('apref'),parking:g('apark')==='1',desc:g('adesc'),status:'pending'};
+  if(id){const l=D.listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}else D.listings.unshift({id:lid,ownerId:own,avail:true,featuredUntil:0,views:0,photos,created:now(),...data});
+  notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent to admin for review.');S.hist=[];go('listings',{},false)}
+ if(f==='fPrice'){['f7','f15','f30','broker'].forEach(k=>D.prices[k]=+g('pr_'+k)||D.prices[k]);setDoc(doc(fdb,'settings','prices'),D.prices).catch(onErr);toast('Prices updated')}
+ if(f==='fNotify'){notify(g('nto'),g('ntext'));toast('Sent');document.getElementById('ntext').value=''}
+});
+function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const k=Math.min(1,640/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.55))};im.onerror=()=>res(null);im.src=r.result};r.onerror=()=>res(null);r.readAsDataURL(file)}).then(x=>x)}
+document.addEventListener('change',e=>{const id=e.target.id;
+ if(id==='fcity'){setF();S.f.area='';render();return}
+ if(id==='pshow'){const u=me();u.showPhone=e.target.checked;updateDoc(doc(fdb,'profiles',u.id),{showPhone:u.showPhone,phone:u.showPhone?u.mobile:''}).catch(onErr);return}
+ if(id==='acity'){const c=e.target.value;document.getElementById('aarea').innerHTML=CITIES[c].map(a=>`<option>${a}</option>`).join('');return}
+ if(/^f(area|cat|min|max|bhk|furn|pref|park)$/.test(id)){setF();document.getElementById('res').innerHTML=list(filtered())}});
+document.addEventListener('input',e=>{if(/^f(min|max)$/.test(e.target.id)){setF();document.getElementById('res').innerHTML=list(filtered())}
+ if(e.target.id==='hq'){S.f.q=e.target.value}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hq'){S.f.q=e.target.value;go('search')}});
+
+render();listen(null,null);setTimeout(()=>{if(S.route==='splash')go(S.user?home():'welcome',{},false)},1400);
+</script>
