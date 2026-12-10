@@ -138,7 +138,7 @@ async function googleLogin(){S.registering=true;try{const c=await signInWithPopu
 V.splash=()=>`<div class="splash"><div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9H3z"/><path d="M10 20v-6h4v6"/></svg></div><h1 style="font-size:32px">RentMitra</h1><p style="opacity:.85;margin:0">${t('Find Your Space. Rent With Confidence.')}</p></div>`;
 V.welcome=()=>topbar('RentMitra',{bell:false})+`<main><div class="hero"><h1>${t('Find Your Space. Rent With Confidence.')}</h1><p style="margin:0;opacity:.85">Maharashtra</p></div>
 <button class="btn full" data-act="portal" data-p="customer">${t('Customer login')}</button><button class="btn navy full" data-act="portal" data-p="owner">${t('Owner login')}</button>
-<button class="btn ghost full" data-act="guest">${t('Browse without account')}</button><div style="text-align:center"><button class="link" data-act="portal" data-p="admin">${t('Founder / Admin login')}</button></div></main>`;
+<button class="btn ghost full" data-act="guest">${t('Browse without account')}</button>${window.__ip?'<button class="btn navy full" data-act="install">Install RentMitra on this phone</button>':''}<div style="text-align:center"><button class="link" data-act="portal" data-p="admin">${t('Founder / Admin login')}</button></div></main>`;
 V.login=()=>{const p=S.portal;const title={customer:t('Customer login'),owner:t('Owner login'),admin:t('Founder / Admin login')}[p];
  return topbar(title,{back:1,bell:false})+`<main><form id="fLogin" class="grid"><label>${t('Email')}<input id="lid" type="email" autocomplete="username" required></label><label>${t('Password')}<input id="lpw" type="password" autocomplete="current-password" required></label>
 <button class="btn full">${t('Log in')}</button></form><button class="link" data-act="forgot">${t('Forgot password?')}</button>
@@ -149,6 +149,7 @@ V.register=()=>topbar(t('Register'),{back:1,bell:false})+`<main><form id="fReg" 
 
 A.portal=b=>{S.portal=b.dataset.p;go('login')};
 A.guest=()=>go('home');
+A.install=async()=>{const e=window.__ip;if(!e)return;e.prompt();try{await e.userChoice}catch(x){}window.__ip=null;render()};
 A.go=b=>go(b.dataset.r);
 A.nav=b=>{S.hist=[];go(b.dataset.r,{},false)};
 A.back=()=>back();
@@ -179,6 +180,7 @@ V.privacy=()=>topbar(t('Privacy and terms'),{back:1,bell:false})+`<main><div cla
 
 /* ===== Boot ===== */
 export function boot(){
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e;if(S.route==='welcome')render()});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(A[a]){if(a==='fav')e.stopPropagation();A[a](b,e)}});
  document.addEventListener('submit',e=>{e.preventDefault();const f=F[e.target.id];if(f)f(e.target,e)});
  document.addEventListener('change',e=>{const f=CH[e.target.id];if(f)f(e.target,e)});
