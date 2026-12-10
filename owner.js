@@ -1,5 +1,5 @@
 // RentMitra owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
-import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC} from './core.js';
+import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName} from './core.js';
 
 const mine=()=>db().listings.filter(l=>l.ownerId===S.user.id).sort((a,b)=>(b.created||0)-(a.created||0));
 const brokerActive=()=>(me()?.brokerUntil||0)>now();
@@ -52,11 +52,14 @@ F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
  DB.save();notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
 
+const subBoxes=(cat,sel)=>(SUBS[cat]||[]).map(x=>`<label><input type="checkbox" name="ssub" value="${x[0]}" ${sel.includes(x[0])?'checked':''}>${esc(subName(cat,x[0]))}</label>`).join('');
+CH.scat=el=>{document.getElementById('ssubs').innerHTML=subBoxes(el.value,[])};
 const UNITS=['per visit','per day','per hour','per event','per shifting','per month','fixed price'];
 V.addsvc=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
  return topbar(l.id?t('Edit'):t('Add Service'),{back:1})+`<main><form id="fSvc" class="grid" data-id="${l.id||''}"><label>${t('Service name')}<input id="stitle" value="${v('title')}" required maxlength="80" placeholder="e.g. Patil Plumbing Service"></label>
  <label>${t('Service category')}${sel('scat',SVC.map(c=>[c[0],catName(c[0])]),l.cat)}</label>
+ <div><b>${t('Service types')}</b><div id="ssubs" class="subs">${subBoxes(l.cat||SVC[0][0],l.subs||[])}</div></div>
  <div class="two"><label>${t('Price')} (₹)<input id="sprice" inputmode="numeric" value="${v('rent')}" required></label><label>${t('Per')}${sel('sunit',UNITS.map(u=>[u,t(u)]),l.unit||'per visit')}</label></div>
  <div class="note">State: ${STATE}</div><div class="two"><label>${t('District')}${selectHtml('sdist',DISTRICT_NAMES,dist)}</label><label>${t('City')}<select id="scity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <label>${t('Location / area')}<input id="sarea" value="${v('area')}" required placeholder="e.g. Station Road"></label>
@@ -68,8 +71,9 @@ F.fSvc=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
   if(all.length>=(set.maxFree||3)&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
+ const subs=[...document.querySelectorAll('input[name=ssub]:checked')].map(x=>x.value);if(!subs.length){toast(t('Choose at least one service type'));return}
  const files=[...document.getElementById('sphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
- const data={kind:'service',title,cat:g('scat'),rent:+g('sprice'),deposit:0,unit:g('sunit'),state:STATE,district:g('sdist'),city:g('scity'),area,address:'',bhk:0,bath:0,furn:'',pref:'any',parking:false,desc:g('sdesc'),status:'pending',updated:now()};
+ const data={kind:'service',title,cat:g('scat'),rent:+g('sprice'),deposit:0,unit:g('sunit'),subs,state:STATE,district:g('sdist'),city:g('scity'),area,address:'',bhk:0,bath:0,furn:'',pref:'any',parking:false,desc:g('sdesc'),status:'pending',updated:now()};
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
  DB.save();notify('admin','A service is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
