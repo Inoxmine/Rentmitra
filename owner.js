@@ -1,0 +1,69 @@
+// RentMitra owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
+import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat} from './core.js';
+
+const mine=()=>db().listings.filter(l=>l.ownerId===S.user.id).sort((a,b)=>(b.created||0)-(a.created||0));
+const brokerActive=()=>(me()?.brokerUntil||0)>now();
+
+V.dash=()=>{const ls=mine(),es=db().enquiries.filter(e=>e.ownerId===S.user.id),o=me()||{};const set=db().settings;
+ const soon=ls.filter(l=>l.status==='approved'&&daysLeft(l)<=7);
+ return topbar(t('Dashboard'))+`<main><div class="row"><b>${esc(o.name||'')}</b>${o.verified?`<span class="pill ok">✔ ${t('Verified owner')}</span>`:'<span class="pill">Verification pending</span>'}</div>
+ ${soon.map(l=>`<div class="note warn">${daysLeft(l)>0?`"${esc(l.title)}" expires in ${daysLeft(l)} day(s).`:`"${esc(l.title)}" has expired and is hidden.`} <button class="link" data-act="renew" data-id="${l.id}">${t('Renew')}</button></div>`).join('')}
+ <div class="stats"><div class="stat"><b>${ls.length}</b>Total listings</div><div class="stat"><b>${ls.filter(l=>stateOf(l)==='approved').length}</b>${t('Approved')}</div><div class="stat"><b>${ls.filter(l=>l.status==='pending').length}</b>${t('Pending')}</div><div class="stat"><b>${ls.reduce((a,l)=>a+(l.views||0),0)}</b>${t('Views')}</div><div class="stat"><b>${es.length}</b>${t('Enquiries')}</div></div>
+ <button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>
+ <div class="muted">Free plan: up to ${set.maxFree||3} listings${brokerActive()?'. Broker plan active until '+dt(o.brokerUntil)+'.':'.'}</div></main>`+nav()};
+
+const TABS=[['all','All'],['pending','Pending'],['approved','Approved'],['rejected','Rejected'],['suspended','Suspended'],['expired','Expired']];
+V.listings=()=>{const tab=S.tab&&TABS.some(x=>x[0]===S.tab)?S.tab:'all';const ls=mine().filter(l=>tab==='all'||stateOf(l)===tab);
+ return topbar(t('My Listings'))+`<main><div class="tabs">${TABS.map(x=>`<button class="${tab===x[0]?'on':''}" data-act="otab" data-v="${x[0]}">${t(x[1])}</button>`).join('')}</div>
+ ${ls.length?ls.map(l=>`<div class="card pad grid" style="gap:8px"><div class="row sp"><b class="grow">${esc(l.title)}</b>${statusPill(l)}</div>
+ <div class="muted">${inr(l.rent)} · ${esc(placeOf(l))} · ${t('Views')} ${l.views||0}</div>
+ ${l.status==='rejected'&&l.rejectReason?`<div class="note warn">Rejected: ${esc(l.rejectReason)}</div>`:''}${l.status==='suspended'?`<div class="note warn">Suspended by the RentMitra team. Contact support.</div>`:''}
+ <div class="muted">${l.status==='approved'?t('Expires on')+' '+dt(expAt(l))+(isFeat(l)?' · Featured till '+dt(l.featuredUntil):''):'Not live'}</div>
+ <div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button><button class="btn ghost sm" data-act="edit" data-id="${l.id}" ${l.status==='suspended'?'disabled':''}>${t('Edit')}</button><button class="btn ghost sm" data-act="avail" data-id="${l.id}">${l.avail?t('Rented out'):t('Available')}</button><button class="btn sm" data-act="renew" data-id="${l.id}">${t('Renew')}</button><button class="btn bad sm" data-act="del" data-id="${l.id}">${t('Delete')}</button></div></div>`).join(''):'<div class="empty">No listings here.</div>'}</main>`+nav()};
+A.otab=b=>{S.tab=b.dataset.v;render()};
+A.edit=b=>go('add',{id:b.dataset.id});
+A.avail=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);l.avail=!l.avail;DB.save();render()};
+A.del=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);if(!l)return;
+ if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.sure='';b.textContent=t('Delete')},3000);return}
+ db().listings=db().listings.filter(x=>x.id!==id);DB.save();toast('Deleted');render()};
+A.renew=b=>go('plans',{listingId:b.dataset.id});
+
+V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
+ const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
+ return topbar(l.id?t('Edit'):t('Add Property'),{back:S.p.id?1:0})+`<main><form id="fAdd" class="grid" data-id="${l.id||''}"><label>${t('Title')}<input id="atitle" value="${v('title')}" required maxlength="80"></label><label>${t('Property type')}${sel('acat',CATS.map(c=>[c[0],catName(c[0])]),l.cat)}</label>
+ <div class="two"><label>${t('Rent / month')} (₹)<input id="arent" inputmode="numeric" value="${v('rent')}" required></label><label>${t('Deposit')} (₹)<input id="adep" inputmode="numeric" value="${v('deposit')}" required></label></div>
+ <div class="note">State: ${STATE}</div><div class="two"><label>${t('District')}${selectHtml('adist',DISTRICT_NAMES,dist)}</label><label>${t('City')}<select id="acity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
+ <label>${t('Location / area')}<input id="aarea" value="${v('area')}" required placeholder="e.g. Station Road"></label>
+ <label>${t('Full address')}<input id="aaddr" value="${v('address')}" required></label><div class="two"><label>BHK<input id="abhk" type="number" min="0" max="10" value="${v('bhk',1)}"></label><label>${t('Bathrooms')}<input id="abath" type="number" min="0" max="10" value="${v('bath',1)}"></label></div>
+ <div class="two"><label>${t('Furnishing')}${sel('afurn',[['furnished','Furnished'],['semi','Semi'],['unfurnished','Unfurnished']],l.furn)}</label><label>${t('Preference')}${sel('apref',[['any','Any'],['family','Family'],['bachelor','Bachelor']],l.pref)}</label></div>
+ <label>${t('Parking')}${sel('apark',[['1','Yes'],['0','No']],l.parking?'1':'0')}</label><label>${t('Description')}<textarea id="adesc">${v('desc')}</textarea></label>
+ <label>${t('Photos')} (up to 4)<input id="aphotos" type="file" accept="image/*" multiple></label>${l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''}
+ <div class="note">New and edited listings are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`+(S.p.id?'':nav())};
+CH.adist=el=>{document.getElementById('acity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
+function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const k=Math.min(1,560/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))};im.onerror=()=>res(null);im.src=r.result};r.onerror=()=>res(null);r.readAsDataURL(file)})}
+F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElementById(i).value.trim();const title=g('atitle'),area=g('aarea');const set=db().settings;
+ if(!id){const all=db().listings.filter(l=>l.ownerId===own);
+  if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
+  if(all.length>=(set.maxFree||3)&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
+ const files=[...document.getElementById('aphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
+ const data={title,cat:g('acat'),rent:+g('arent'),deposit:+g('adep'),state:STATE,district:g('adist'),city:g('acity'),area,address:g('aaddr'),bhk:+g('abhk'),bath:+g('abath'),furn:g('afurn'),pref:g('apref'),parking:g('apark')==='1',desc:g('adesc'),status:'pending',updated:now()};
+ if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
+ else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
+ DB.save();notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
+
+V.oenq=()=>{const es=db().enquiries.filter(e=>e.ownerId===S.user.id).sort((a,b)=>b.date-a.date);
+ return topbar(t('Enquiries'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId)||{title:e.listingTitle};return `<div class="card pad grid" style="gap:6px"><b>${esc(l.title)}</b><div class="muted">${esc(e.customerName||'Customer')} · +91 ${esc(e.customerMobile||'')} · ${dt(e.date)}</div><div>${esc(e.msg)}</div>${e.customerMobile?`<div class="row"><a class="btn navy sm" href="tel:+91${esc(e.customerMobile)}">${t('Call')}</a><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(e.customerMobile)}">${t('WhatsApp')}</a></div>`:''}</div>`}).join(''):`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
+
+/* ===== Plans and payments: the owner pays by UPI and enters the reference; the Founder/Admin verifies it manually ===== */
+V.plans=()=>{const set=db().settings;const plans=db().plans.filter(p=>p.active!==false).sort((a,b)=>a.price-b.price);const ls=mine().filter(l=>l.status==='approved');const pays=db().payments.filter(p=>p.ownerId===S.user.id).sort((a,b)=>b.createdAt-a.createdAt);
+ const pre=S.p.listingId;
+ return topbar(t('Plans and payments'),{back:1})+`<main>${plans.length?`<div class="note">${set.upi?`Pay by UPI to <b>${esc(set.upi)}</b>, then enter the UPI reference number below. `:'The payment details have not been added yet. Ask the RentMitra team. '}${esc(set.payNote||'')} A payment counts only after the team verifies it.</div>
+ <form id="fPay" class="grid"><label>Plan<select id="payplan">${plans.map(p=>`<option value="${p.id}">${esc(p.name)} · ${p.days} days · ${inr(p.price)}</option>`).join('')}</select></label>
+ <label>Listing (for featured or renewal)<select id="paylist"><option value="">— none (broker plan) —</option>${ls.map(l=>`<option value="${l.id}" ${pre===l.id?'selected':''}>${esc(l.title)}</option>`).join('')}</select></label>
+ <label>UPI reference number<input id="payref" required minlength="6" maxlength="40"></label><button class="btn full">Submit payment for verification</button></form>`:'<div class="note">No plans are available yet.</div>'}
+ <h3>${t('Payment history')}</h3>${pays.map(p=>`<div class="card pad row sp"><div><b>${esc(p.planName)}</b><div class="muted">${esc(p.listingTitle||'')} · ${dt(p.createdAt)}</div></div><div style="text-align:right"><b>${inr(p.amount)}</b><div><span class="pill ${p.status==='verified'?'ok':p.status==='rejected'?'bad':'warn'}">${p.status==='verified'?'Verified':p.status==='rejected'?'Rejected':'Pending'}</span></div></div></div>`).join('')||'<div class="muted">No payments yet.</div>'}</main>`};
+F.fPay=async()=>{const plan=db().plans.find(p=>p.id===document.getElementById('payplan').value);const lid=document.getElementById('paylist').value;const ref=document.getElementById('payref').value.trim();
+ if(!plan)return;if(plan.kind!=='broker'&&!lid){toast('Choose a listing for this plan');return}
+ const l=db().listings.find(x=>x.id===lid);const id=uid();
+ const p={id,ownerId:S.user.id,ownerName:(me()||{}).name||'',planId:plan.id,planName:plan.name,kind:plan.kind,days:plan.days,amount:plan.price,listingId:lid||'',listingTitle:l?l.title:'',ref,status:'pending',createdAt:now()};
+ try{DB.last['payments/'+id]=JSON.stringify(p);await setDoc(doc(fdb,'payments',id),p);db().payments.unshift(p);notify('admin','New payment to verify: '+plan.name+' '+inr(plan.price));toast('Submitted. The team will verify it.');S.p={};render()}catch(e){onErr(e)}};

@@ -1,0 +1,189 @@
+// RentMitra core: Firebase, login, roles, shared screens. Other files add their screens to V (views) and A (actions).
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {DISTRICTS,DISTRICT_NAMES,STATE,districtOfCity} from './maharashtra.js';
+export {DISTRICTS,DISTRICT_NAMES,STATE,doc,setDoc,updateDoc,deleteDoc,getDoc};
+
+const firebaseConfig={apiKey:"AIzaSyB9-vJWxNM4KB0HgL3dM06-RM1hXuKoOfk",authDomain:"rentmitra-5ec9c.firebaseapp.com",projectId:"rentmitra-5ec9c",storageBucket:"rentmitra-5ec9c.firebasestorage.app",messagingSenderId:"260561197999",appId:"1:260561197999:web:b1075edb4347f150982d5a"};
+const fapp=initializeApp(firebaseConfig);
+export const auth=getAuth(fapp),fdb=getFirestore(fapp);
+
+/* ===== Small helpers ===== */
+export const DAY=864e5,now=()=>Date.now();
+export const uid=()=>Math.random().toString(36).slice(2,9);
+export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+export const dt=ms=>ms?new Date(ms).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'-';
+export function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+export const V={},A={},F={},CH={};
+
+/* ===== Language (Marathi / English). Keys are the English text. ===== */
+const MR={'Home':'मुख्यपृष्ठ','Search':'शोधा','Favourites':'आवडते','Enquiries':'चौकशी','Profile':'प्रोफाइल','Dashboard':'डॅशबोर्ड','My Listings':'माझ्या जाहिराती','Add Property':'जाहिरात टाका',
+'Find Your Space. Rent With Confidence.':'तुमची जागा शोधा. विश्वासाने भाड्याने घ्या.','Log in':'लॉगिन','Register':'नोंदणी','Log out':'बाहेर पडा','Full name':'नाव','Mobile number':'मोबाइल नंबर','Email':'ईमेल','Password':'पासवर्ड',
+'Customer login':'ग्राहक लॉगिन','Owner login':'मालक लॉगिन','Founder / Admin login':'संस्थापक / ॲडमिन लॉगिन','District':'जिल्हा','City':'शहर','Location / area':'भाग / परिसर','Property type':'प्रकार','Min rent':'किमान भाडे','Max rent':'कमाल भाडे',
+'Max deposit':'कमाल डिपॉझिट','All':'सर्व','Rent / month':'भाडे/महिना','Deposit':'डिपॉझिट','Call':'कॉल करा','WhatsApp':'WhatsApp','Send enquiry':'चौकशी पाठवा','Save':'जतन करा','Edit':'बदला','Delete':'काढून टाका',
+'Featured':'फीचर्ड','Pending':'तपासणी बाकी','Approved':'मंजूर','Rejected':'नामंजूर','Suspended':'निलंबित','Expired':'मुदत संपली','Available':'उपलब्ध','Rented out':'भाड्याने गेले','No properties found':'काही सापडले नाही',
+'Title':'शीर्षक','Description':'माहिती','Full address':'पूर्ण पत्ता','Bathrooms':'बाथरूम','Furnishing':'फर्निचर','Preference':'प्राधान्य','Parking':'पार्किंग','Photos':'फोटो','Latest listings':'नवीन जाहिराती','Notifications':'सूचना',
+'Help and support':'मदत','Privacy and terms':'गोपनीयता आणि अटी','Language':'भाषा','Plans and payments':'प्लॅन आणि पेमेंट','Report listing':'तक्रार करा','Verified owner':'पडताळलेला मालक','Views':'व्ह्यूज','Renew':'मुदत वाढवा','Expires on':'मुदत संपते',
+'Your message':'तुमचा संदेश','No enquiries yet':'अजून चौकशी नाही','No favourites yet':'आवडती जागा नाही','Payment history':'पेमेंट इतिहास','Browse without account':'नोंदणीशिवाय पहा','Forgot password?':'पासवर्ड विसरलात?'};
+let LANG='en';try{LANG=localStorage.getItem('rm_lang')||'en'}catch(e){}
+export const t=k=>(LANG==='mr'&&MR[k])||k;
+export function toggleLang(){LANG=LANG==='en'?'mr':'en';try{localStorage.setItem('rm_lang',LANG)}catch(e){}render()}
+export const getLang=()=>LANG;
+
+export const CATS=[['room','Single Room','एक खोली'],['1bhk','1 BHK Flat','1 BHK फ्लॅट'],['2bhk','2 BHK Flat','2 BHK फ्लॅट'],['3bhk','3 BHK Flat','3 BHK फ्लॅट'],['house','Independent House','स्वतंत्र घर'],['pg','Paying Guest (PG)','पेइंग गेस्ट (PG)'],['hostel','Hostel','हॉस्टेल'],['shop','Shop for Rent','दुकान भाड्याने'],['office','Office for Rent','ऑफिस भाड्याने'],['comm','Commercial Property','व्यावसायिक जागा'],['godown','Warehouse / Godown','गोदाम']];
+export const catName=id=>{const c=CATS.find(c=>c[0]===id);return c?(LANG==='mr'?c[2]:c[1]):id};
+
+/* ===== State and navigation ===== */
+const freshF=()=>({district:'',city:'',area:'',cat:'',min:'',max:'',dmax:'',bhk:'',furn:'',pref:'',park:'',avail:'1',q:''});
+export const S={user:null,route:'splash',p:{},f:freshF(),tab:'',hist:[],portal:'customer',registering:false,expect:null};
+export const resetF=()=>{S.f=freshF()};
+export const home=()=>!S.user?'welcome':(S.user.role==='admin'||S.user.role==='founder')?'admin':S.user.role==='owner'?'dash':'home';
+export function go(r,p={},push=true){if(push&&S.route!=='splash')S.hist.push([S.route,S.p]);S.route=r;S.p=p;render();scrollTo(0,0)}
+export function back(){const h=S.hist.pop();if(h){S.route=h[0];S.p=h[1];render()}else go(home(),{},false)}
+export function render(){document.getElementById('app').innerHTML=(V[S.route]||V.welcome)()}
+export function refresh(){const a=document.activeElement;if(S.route==='search'){const r=document.getElementById('res');if(r&&V.searchResults)r.innerHTML=V.searchResults();return}
+ if(['splash','login','register','add'].includes(S.route))return;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&document.getElementById('app').contains(a))return;render()}
+
+/* ===== Roles and permissions ===== */
+export const isStaff=()=>S.user&&(S.user.role==='admin'||S.user.role==='founder');
+export const isFounder=()=>S.user&&S.user.role==='founder';
+export function can(p){if(!S.user)return false;if(S.user.role==='founder')return true;return S.user.role==='admin'&&!!(S.user.perms||{})[p]}
+export const PERMS=[['listings','Listings'],['users','Users'],['reports','Reports'],['plans','Plans'],['payments','Payments'],['notify','Notifications']];
+
+/* ===== Data layer: Firestore listeners fill a local cache; DB.save() writes changed documents back ===== */
+const COLS=['listings','enquiries','reports','notifs','payments','plans'];
+export const onErr=e=>{console.error(e);toast('Could not save. Check internet or permission.')};
+const AE={'auth/invalid-credential':'Wrong email or password','auth/email-already-in-use':'Account already exists','auth/weak-password':'Password must be 6+ characters','auth/invalid-email':'Invalid email','auth/network-request-failed':'No internet','auth/popup-closed-by-user':'Sign-in cancelled'};
+export const aerr=e=>{console.error(e);toast(AE[e.code]||'Error: '+(e.code||e.message))};
+export const DB={last:{},mem:{users:[],listings:[],enquiries:[],reports:[],notifs:[],payments:[],plans:[],adminLogs:[],settings:{freeDays:30,maxFree:3,upi:'',payNote:''}},
+ load(){return this.mem},
+ save(){COLS.forEach(c=>{const cur=new Map(this.mem[c].map(d=>[d.id,JSON.stringify(d)]));
+  cur.forEach((j,id)=>{if(this.last[c+'/'+id]!==j){this.last[c+'/'+id]=j;setDoc(doc(fdb,c,id),JSON.parse(j)).catch(onErr)}});
+  Object.keys(this.last).filter(k=>k.startsWith(c+'/')).forEach(k=>{const id=k.slice(c.length+1);if(!cur.has(id)){delete this.last[k];deleteDoc(doc(fdb,c,id)).catch(onErr)}})})}};
+export const db=()=>DB.mem;
+const SRC={},U={own:null,profiles:[],all:[]};let UNSUBS=[];
+function setSrc(col,key,snap){(SRC[col]=SRC[col]||{})[key]=snap.docs.map(d=>({...d.data(),id:d.id}));rebuild(col)}
+function rebuild(col){const m=new Map();Object.values(SRC[col]||{}).forEach(a=>a.forEach(d=>m.set(d.id,d)));DB.mem[col]=[...m.values()];
+ Object.keys(DB.last).filter(k=>k.startsWith(col+'/')).forEach(k=>delete DB.last[k]);DB.mem[col].forEach(d=>DB.last[col+'/'+d.id]=JSON.stringify(d));refresh()}
+function rebuildUsers(){const m=new Map();U.profiles.forEach(p=>m.set(p.id,{id:p.id,name:p.name,verified:!!p.verified,showPhone:p.showPhone!==false,mobile:p.phone||'',brokerUntil:p.brokerUntil||0}));
+ U.all.forEach(u=>m.set(u.id,{...m.get(u.id),...u}));if(U.own)m.set(U.own.id,{...m.get(U.own.id),...U.own});DB.mem.users=[...m.values()];refresh()}
+export const me=()=>S.user?db().users.find(u=>u.id===S.user.id):null;
+export const userById=id=>db().users.find(u=>u.id===id);
+
+function listen(uid,role,perms){UNSUBS.forEach(u=>u());UNSUBS=[];Object.keys(SRC).forEach(k=>delete SRC[k]);U.own=null;U.all=[];
+ const C=n=>collection(fdb,n),on=(q,f)=>UNSUBS.push(onSnapshot(q,f,e=>console.error('listen',e)));
+ const staff=role==='admin'||role==='founder',pm=p=>role==='founder'||(role==='admin'&&!!(perms||{})[p]);
+ on(C('profiles'),s=>{U.profiles=s.docs.map(d=>({...d.data(),id:d.id}));rebuildUsers()});
+ on(doc(fdb,'settings','main'),s=>{if(s.exists()){DB.mem.settings={...DB.mem.settings,...s.data()};refresh()}});
+ on(C('plans'),s=>setSrc('plans','all',s));
+ if(staff&&(pm('listings')||pm('payments')))on(C('listings'),s=>setSrc('listings','all',s));
+ else on(query(C('listings'),where('status','==','approved')),s=>setSrc('listings','pub',s));
+ if(uid){
+  on(doc(fdb,'users',uid),s=>{U.own=s.exists()?{...s.data(),id:uid}:null;rebuildUsers();
+   if(U.own&&S.user&&S.user.id===uid&&(U.own.role!==S.user.role||JSON.stringify(U.own.perms||{})!==JSON.stringify(S.user.perms||{}))){S.user.role=U.own.role;S.user.perms=U.own.perms||{};listen(uid,S.user.role,S.user.perms);render()}});
+  const to=['all',uid,role];if(staff)to.push('admin');
+  on(query(C('notifs'),where('to','in',to)),s=>setSrc('notifs','n',s));
+  if(role==='owner'){on(query(C('listings'),where('ownerId','==',uid)),s=>setSrc('listings','mine',s));on(query(C('enquiries'),where('ownerId','==',uid)),s=>setSrc('enquiries','e',s));on(query(C('payments'),where('ownerId','==',uid)),s=>setSrc('payments','p',s))}
+  if(role==='customer')on(query(C('enquiries'),where('customerId','==',uid)),s=>setSrc('enquiries','e',s));
+  if(staff){if(pm('users'))on(C('users'),s=>{U.all=s.docs.map(d=>({...d.data(),id:d.id}));rebuildUsers()});
+   if(pm('reports'))on(C('reports'),s=>setSrc('reports','all',s));
+   if(pm('payments'))on(C('payments'),s=>setSrc('payments','all',s));
+   if(role==='founder')on(C('adminLogs'),s=>{DB.mem.adminLogs=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);refresh()})}}}
+export function notify(to,text){const id=uid();const n={id,to,text:String(text).slice(0,280),from:S.user?S.user.id:'',date:now()};DB.mem.notifs.unshift(n);DB.last['notifs/'+id]=JSON.stringify(n);setDoc(doc(fdb,'notifs',id),n).catch(onErr)}
+export function logAct(action,target,detail){if(!isStaff())return;const id=uid();setDoc(doc(fdb,'adminLogs',id),{by:S.user.id,byName:(me()||{}).name||'',role:S.user.role,action,target:target||'',detail:String(detail||'').slice(0,200),at:now()}).catch(e=>console.error(e))}
+
+/* ===== Listing helpers ===== */
+export const expAt=l=>l.expiresAt||((l.created||0)+30*DAY);
+export const isLive=l=>l.status==='approved'&&expAt(l)>now();
+export const isFeat=l=>(l.featuredUntil||0)>now()&&isLive(l);
+export const daysLeft=l=>Math.ceil((expAt(l)-now())/DAY);
+export const distOf=l=>l.district||districtOfCity(l.city)||'';
+export const placeOf=l=>[l.area,l.city,distOf(l)!==l.city?distOf(l):''].filter(Boolean).join(', ');
+export function stateOf(l){if(l.status==='approved'&&expAt(l)<=now())return'expired';return l.status||'pending'}
+export const statusPill=l=>{const s=stateOf(l);const m={pending:['warn','Pending'],approved:['ok','Approved'],rejected:['bad','Rejected'],suspended:['bad','Suspended'],expired:['warn','Expired']}[s]||['','?'];return `<span class="pill ${m[0]}">${t(m[1])}</span>`};
+export function ph(l){const h=(parseInt(String(l.id).replace(/\D/g,'')||'7',10)*47+200)%360;
+ const s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},45%,38%)"/><stop offset="1" stop-color="hsl(${h+30},55%,62%)"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="5" stroke-linejoin="round"><path d="M110 105l50-42 50 42v38h-100z"/><path d="M148 143v-24h24v24"/></g></svg>`;
+ return 'data:image/svg+xml;utf8,'+encodeURIComponent(s)}
+export const imgs=l=>l.photos&&l.photos.length?l.photos:[ph(l)];
+
+/* ===== Icons and shared layout pieces ===== */
+const IC={home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16l-4-4',heart:'M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z',chat:'M4 5h16v11H9l-5 4z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0',list:'M5 6h14M5 12h14M5 18h14',plus:'M12 5v14M5 12h14',chart:'M5 20V10m7 10V4m7 16v-7'};
+export const ic=(n,f)=>`<svg viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n]}"/></svg>`;
+const unread=()=>S.user?db().notifs.filter(n=>n.date>(S.user.seen||0)).length:0;
+export function topbar(title,opt={}){return `<div class="top">${opt.back?'<button data-act="back" aria-label="Back">←</button>':''}<h2>${esc(title)}</h2>${opt.bell!==false&&S.user?`<button data-act="go" data-r="notifs" aria-label="Notifications">${unread()?'● ':''}🔔</button>`:''}<button data-act="lang">${LANG==='en'?'मराठी':'EN'}</button></div>`}
+export function nav(){const u=S.user;if(!u||isStaff())return'';
+ const items=u.role==='owner'?[['dash','chart','Dashboard'],['listings','list','My Listings'],['add','plus','Add Property'],['oenq','chat','Enquiries'],['profile','user','Profile']]:[['home','home','Home'],['search','search','Search'],['favs','heart','Favourites'],['enquiries','chat','Enquiries'],['profile','user','Profile']];
+ return `<nav class="bn">${items.map(i=>`<button class="${S.route===i[0]?'on':''}" data-act="nav" data-r="${i[0]}">${ic(i[1])}<span>${t(i[2])}</span></button>`).join('')}</nav>`}
+export function card(l){const fav=me()?.saved?.includes(l.id);
+ return `<article class="card pc" data-act="open" data-id="${l.id}"><div class="im"><img src="${imgs(l)[0]}" alt="" loading="lazy">${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}${S.user?.role==='customer'?`<button class="heart" data-act="fav" data-id="${l.id}" aria-label="Favourite">${ic('heart',fav)}</button>`:''}</div>
+ <div class="pad"><div class="row sp"><span class="price">${inr(l.rent)}<span class="muted"> /mo</span></span><span class="pill">${esc(catName(l.cat))}</span></div>
+ <div style="font-weight:600">${esc(l.title)}</div><div class="muted">${esc(placeOf(l))} · ${t('Deposit')} ${inr(l.deposit)}</div></div></article>`}
+export const list=ls=>ls.length?`<div class="grid">${ls.map(card).join('')}</div>`:`<div class="empty">${t('No properties found')}</div>`;
+export function selectHtml(id,opts,cur,allLabel){return `<select id="${id}">${allLabel!==undefined?`<option value="">${esc(allLabel)}</option>`:''}${opts.map(o=>{const v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return `<option value="${esc(v)}" ${String(cur)===String(v)?'selected':''}>${esc(l)}</option>`}).join('')}</select>`}
+
+/* ===== Login, registration, sessions ===== */
+const portalOk=(role,portal)=>portal==='admin'?(role==='admin'||role==='founder'):role===portal;
+async function startSession(uid){const s=await getDoc(doc(fdb,'users',uid));
+ if(!s.exists()){await signOut(auth);toast('Account not found. Please register.');return}
+ const u=s.data();
+ if(u.blocked){await signOut(auth);toast('This account is blocked.');return}
+ if(S.expect&&!portalOk(u.role,S.expect)){const names={customer:'Customer',owner:'Owner',admin:'Admin'};S.expect=null;await signOut(auth);toast('This account is a '+(u.role==='owner'?'Owner':(u.role==='customer'?'Customer':'Admin'))+' account. Please use the '+(u.role==='owner'?'Owner':(u.role==='customer'?'Customer':'Admin'))+' login.');return}
+ S.expect=null;S.user={id:uid,role:u.role,perms:u.perms||{},seen:0};listen(uid,u.role,S.user.perms);S.hist=[];go(home(),{},false)}
+async function googleLogin(){S.registering=true;try{const c=await signInWithPopup(auth,new GoogleAuthProvider());const id=c.user.uid;const s=await getDoc(doc(fdb,'users',id));
+ if(!s.exists()){const name=c.user.displayName||'User';const role=S.portal==='owner'?'owner':'customer';await setDoc(doc(fdb,'users',id),{name,mobile:'',email:c.user.email||'',role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false,showPhone:true,phone:''})}
+ S.registering=false;await startSession(id)}catch(err){S.registering=false;aerr(err)}}
+
+V.splash=()=>`<div class="splash"><div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9H3z"/><path d="M10 20v-6h4v6"/></svg></div><h1 style="font-size:32px">RentMitra</h1><p style="opacity:.85;margin:0">${t('Find Your Space. Rent With Confidence.')}</p></div>`;
+V.welcome=()=>topbar('RentMitra',{bell:false})+`<main><div class="hero"><h1>${t('Find Your Space. Rent With Confidence.')}</h1><p style="margin:0;opacity:.85">Maharashtra</p></div>
+<button class="btn full" data-act="portal" data-p="customer">${t('Customer login')}</button><button class="btn navy full" data-act="portal" data-p="owner">${t('Owner login')}</button>
+<button class="btn ghost full" data-act="guest">${t('Browse without account')}</button><div style="text-align:center"><button class="link" data-act="portal" data-p="admin">${t('Founder / Admin login')}</button></div></main>`;
+V.login=()=>{const p=S.portal;const title={customer:t('Customer login'),owner:t('Owner login'),admin:t('Founder / Admin login')}[p];
+ return topbar(title,{back:1,bell:false})+`<main><form id="fLogin" class="grid"><label>${t('Email')}<input id="lid" type="email" autocomplete="username" required></label><label>${t('Password')}<input id="lpw" type="password" autocomplete="current-password" required></label>
+<button class="btn full">${t('Log in')}</button></form><button class="link" data-act="forgot">${t('Forgot password?')}</button>
+${p!=='admin'?`<button class="btn ghost full" data-act="google">Continue with Google</button><button class="link" data-act="go" data-r="register">${t('Register')}</button>`:'<div class="note">Admin accounts are created only by the Founder. There is no public admin registration.</div>'}</main>`};
+V.register=()=>topbar(t('Register'),{back:1,bell:false})+`<main><form id="fReg" class="grid"><label>I am a<select id="rrole"><option value="customer" ${S.portal!=='owner'?'selected':''}>Customer (looking for rent)</option><option value="owner" ${S.portal==='owner'?'selected':''}>Property owner (giving on rent)</option></select></label>
+<label>${t('Full name')}<input id="rname" required></label><label>${t('Mobile number')}<div class="row" style="flex-wrap:nowrap"><span class="pill">+91</span><input id="rmob" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required></div></label>
+<label>${t('Email')}<input id="rmail" type="email" required></label><label>${t('Password')}<input id="rpw" type="password" minlength="6" required></label><button class="btn full">${t('Register')}</button></form></main>`;
+
+A.portal=b=>{S.portal=b.dataset.p;go('login')};
+A.guest=()=>go('home');
+A.go=b=>go(b.dataset.r);
+A.nav=b=>{S.hist=[];go(b.dataset.r,{},false)};
+A.back=()=>back();
+A.lang=()=>toggleLang();
+A.logout=()=>signOut(auth);
+A.google=()=>googleLogin();
+A.forgot=()=>{const em=document.getElementById('lid')?.value.trim();if(!em){toast('Type your email first');return}sendPasswordResetEmail(auth,em).then(()=>toast('Reset link sent to your email')).catch(()=>toast('Could not send reset link'))};
+F.fLogin=async()=>{S.expect=S.portal;try{await signInWithEmailAndPassword(auth,document.getElementById('lid').value.trim().toLowerCase(),document.getElementById('lpw').value)}catch(err){S.expect=null;aerr(err)}};
+F.fReg=async()=>{const g=id=>document.getElementById(id).value.trim();const m=g('rmob'),em=g('rmail').toLowerCase(),role=g('rrole'),name=g('rname');S.registering=true;
+ try{const c=await createUserWithEmailAndPassword(auth,em,document.getElementById('rpw').value);const id=c.user.uid;
+  await setDoc(doc(fdb,'users',id),{name,mobile:m,email:em,role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false,showPhone:true,phone:m});
+  S.registering=false;toast('Registered');await startSession(id)}catch(err){S.registering=false;aerr(err)}};
+
+/* ===== Shared screens ===== */
+V.profile=()=>{const u=me();if(!u)return V.welcome();const roleName={customer:'Customer',owner:'Property owner',admin:'Admin',founder:'Founder'}[u.role];
+ return topbar(t('Profile'))+`<main><div class="card pad"><b style="font-size:18px">${esc(u.name)}</b><div class="muted">${roleName}${u.verified?' · ✔ '+t('Verified owner'):''}</div><div class="muted">${esc(u.email)}</div></div>
+ <form id="fProfile" class="grid"><label>${t('Full name')}<input id="pname" value="${esc(u.name)}" required></label><label>${t('Mobile number')}<input id="pmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}"></label>
+ ${u.role==='owner'?`<label class="chk"><input type="checkbox" id="pshow" ${u.showPhone!==false?'checked':''}> Show my phone number to logged-in customers</label>`:''}<button class="btn full">${t('Save')}</button></form>
+ ${u.role==='owner'?`<button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>`:''}
+ <button class="btn ghost full" data-act="lang">${t('Language')}: ${LANG==='en'?'English → मराठी':'मराठी → English'}</button><button class="btn ghost full" data-act="go" data-r="notifs">${t('Notifications')}</button><button class="btn ghost full" data-act="go" data-r="help">${t('Help and support')}</button><button class="btn ghost full" data-act="go" data-r="privacy">${t('Privacy and terms')}</button><button class="btn bad full" data-act="logout">${t('Log out')}</button></main>`+nav()};
+F.fProfile=async()=>{const u=me();const name=document.getElementById('pname').value.trim(),mobile=document.getElementById('pmob').value.trim();const show=document.getElementById('pshow');
+ u.name=name;u.mobile=mobile;
+ try{await updateDoc(doc(fdb,'users',u.id),{name,mobile});if(u.role==='owner'||u.role==='customer'){const sp=show?show.checked:u.showPhone!==false;u.showPhone=sp;await updateDoc(doc(fdb,'profiles',u.id),{name,phone:sp?mobile:'',showPhone:sp})}toast('Saved');render()}catch(e){onErr(e)}};
+V.notifs=()=>{const ns=db().notifs.slice().sort((a,b)=>b.date-a.date);setTimeout(()=>{if(S.user)S.user.seen=now()},0);
+ return topbar(t('Notifications'),{back:1,bell:false})+`<main>${ns.map(n=>`<div class="card pad">${esc(n.text)}<div class="muted">${dt(n.date)}</div></div>`).join('')||'<div class="empty">—</div>'}</main>`};
+V.help=()=>topbar(t('Help and support'),{back:1,bell:false})+`<main><div class="card pad"><b>How do I list a property?</b><p>Register as Property owner, tap Add Property and fill the form. The RentMitra team reviews it before it appears.</p><b>Is it free for customers?</b><p>Yes. Customers never pay to browse or contact owners.</p><b>How long does a listing stay?</b><p>A free listing stays for the number of days shown on your dashboard. You can renew it from Plans and payments.</p><b>Contact</b><p>Add your support email in Admin settings.</p></div></main>`;
+V.privacy=()=>topbar(t('Privacy and terms'),{back:1,bell:false})+`<main><div class="card pad"><p>RentMitra stores your name, mobile number and email to run the service. Owner phone numbers are shown only to logged-in customers, and only if the owner allows it. We do not sell your data.</p><p>Listings must be genuine. Fake or duplicate listings are removed and accounts may be blocked.</p><p class="muted">This is sample text. Replace it with your own approved policy before public launch.</p></div></main>`;
+
+/* ===== Boot ===== */
+export function boot(){
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(A[a]){if(a==='fav')e.stopPropagation();A[a](b,e)}});
+ document.addEventListener('submit',e=>{e.preventDefault();const f=F[e.target.id];if(f)f(e.target,e)});
+ document.addEventListener('change',e=>{const f=CH[e.target.id];if(f)f(e.target,e)});
+ document.addEventListener('input',e=>{const f=CH['input:'+e.target.id];if(f)f(e.target,e)});
+ render();listen(null,null,{});
+ setTimeout(()=>{if(S.route==='splash')go(S.user?home():'welcome',{},false)},1400);
+ onAuthStateChanged(auth,async u=>{if(S.registering)return;
+  if(u){await startSession(u.uid)}else{S.user=null;S.hist=[];const pub=['home','search','detail','welcome','login','register','help','privacy'];if(S.route!=='splash'&&!pub.includes(S.route)){S.route='welcome';S.p={}}listen(null,null,{});if(S.route!=='splash')render()}})}

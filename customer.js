@@ -1,0 +1,64 @@
+// RentMitra customer screens: home, search, favourites, enquiries, property details, reports.
+import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt} from './core.js';
+
+const allCities=()=>[...new Set(DISTRICT_NAMES.flatMap(d=>DISTRICTS[d]))].sort();
+
+function filtered(){const f=S.f;const q=f.q.toLowerCase(),ar=f.area.toLowerCase();
+ return db().listings.filter(isLive).filter(l=>(!f.district||distOf(l)===f.district)&&(!f.city||l.city===f.city)&&(!ar||((l.area||'')+' '+(l.address||'')).toLowerCase().includes(ar))&&(!f.cat||l.cat===f.cat)
+  &&(!f.min||l.rent>=+f.min)&&(!f.max||l.rent<=+f.max)&&(!f.dmax||l.deposit<=+f.dmax)&&(!f.bhk||l.bhk>=+f.bhk)&&(!f.furn||l.furn===f.furn)&&(!f.pref||l.pref===f.pref||l.pref==='any')&&(!f.park||l.parking)&&(f.avail!=='1'||l.avail)
+  &&(!q||((l.title||'')+(l.area||'')+(l.city||'')+(l.address||'')+(l.desc||'')).toLowerCase().includes(q))).sort((a,b)=>isFeat(b)-isFeat(a)||(b.created||0)-(a.created||0))}
+V.searchResults=()=>list(filtered());
+
+V.home=()=>{const ap=filtered();const fe=ap.filter(isFeat);const lt=ap.filter(l=>!isFeat(l));
+ return topbar('RentMitra')+`<main><div class="hero"><h1>${t('Find Your Space. Rent With Confidence.')}</h1><input id="hq" placeholder="${t('Search')}: ${STATE}…" value="${esc(S.f.q)}">
+ ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
+ <div class="chips">${CATS.map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
+ ${fe.length?`<h3>${t('Featured')}</h3>${list(fe)}`:''}<h3>${t('Latest listings')}</h3>${list(lt)}</main>`+nav()};
+V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
+ return topbar(t('Search'))+`<main><div class="grid"><div class="note">${STATE}</div>
+ <div class="two"><label>${t('District')}${selectHtml('fdist',DISTRICT_NAMES,f.district,t('All'))}</label><label>${t('City')}${selectHtml('fcity',cities,f.city,t('All'))}</label></div>
+ <label>${t('Location / area')}<input id="farea" value="${esc(f.area)}" placeholder="e.g. Station Road"></label>
+ <label>${t('Property type')}${selectHtml('fcat',CATS.map(c=>[c[0],catName(c[0])]),f.cat,t('All'))}</label>
+ <div class="two"><label>${t('Min rent')}<input id="fmin" inputmode="numeric" value="${esc(f.min)}"></label><label>${t('Max rent')}<input id="fmax" inputmode="numeric" value="${esc(f.max)}"></label></div>
+ <div class="two"><label>${t('Max deposit')}<input id="fdmax" inputmode="numeric" value="${esc(f.dmax)}"></label><label>BHK${selectHtml('fbhk',[[1,'1+'],[2,'2+'],[3,'3+']],f.bhk,t('All'))}</label></div>
+ <div class="two"><label>${t('Furnishing')}${selectHtml('ffurn',[['furnished','Furnished'],['semi','Semi'],['unfurnished','Unfurnished']],f.furn,t('All'))}</label><label>${t('Preference')}${selectHtml('fpref',[['family','Family'],['bachelor','Bachelor']],f.pref,t('All'))}</label></div>
+ <div class="two"><label>${t('Parking')}${selectHtml('fpark',[['1','Yes']],f.park,t('All'))}</label><label>Availability${selectHtml('favail',[['1','Available only']],f.avail,'Show all')}</label></div>
+ <button class="btn ghost sm" data-act="resetf">Clear filters</button></div><div id="res">${V.searchResults()}</div></main>`+nav()};
+V.favs=()=>{const u=me();const ls=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));return topbar(t('Favourites'))+`<main>${ls.length?list(ls):`<div class="empty">${t('No favourites yet')}</div>`}</main>`+nav()};
+V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sort((a,b)=>b.date-a.date);
+ return topbar(t('Enquiries'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId);return `<div class="card pad" ${l?`data-act="open" data-id="${l.id}"`:''}><b>${esc(l?l.title:(e.listingTitle||'Listing'))}</b><div class="muted">${dt(e.date)}</div><div>${esc(e.msg)}</div></div>`}).join(''):`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
+
+V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('',{back:1})+'<main class="empty">Not found</main>';const o=db().users.find(u=>u.id===l.ownerId)||{};const u=me();
+ const canCall=o.showPhone!==false&&o.mobile&&u;const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;
+ return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map(s=>`<img src="${s}" alt="">`).join('')}</div>
+ <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${u?.role==='customer'?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
+ <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}${statusPill(l)}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Rented out')}</span></div>
+ <div class="muted">${esc(placeOf(l))}${l.address?' · '+esc(l.address):''}</div>
+ <div class="kv"><div><span>${t('Deposit')}</span>${inr(l.deposit)}</div><div><span>BHK / ${t('Bathrooms')}</span>${l.bhk||'-'} / ${l.bath??'-'}</div><div><span>${t('Furnishing')}</span>${esc(l.furn||'-')}</div><div><span>${t('Preference')}</span>${esc(l.pref||'-')}</div><div><span>${t('Parking')}</span>${l.parking?'Yes':'No'}</div><div><span>${t('Expires on')}</span>${dt(expAt(l))}</div></div>
+ <p style="margin:0">${esc(l.desc)}</p>
+ <div class="card pad"><b>${esc(o.name||'Owner')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
+ ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on RentMitra.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The owner keeps the phone number private. Send an enquiry below.</div>`}
+ <form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, is this property still available?</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
+ :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}</main>`};
+
+A.open=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);
+ if(l&&S.user&&S.user.role==='customer'&&isLive(l)&&typeof l.views==='number'){l.views++;DB.save()}go('detail',{id})};
+A.fav=b=>{if(!S.user){go('login');return}const u=me(),id=b.dataset.id;u.saved=(u.saved||[]).includes(id)?u.saved.filter(x=>x!==id):[...(u.saved||[]),id];updateDoc(doc(fdb,'users',u.id),{saved:u.saved}).catch(onErr);render()};
+A.hcat=b=>{resetF();S.f.cat=b.dataset.v;go('search')};
+A.resetf=()=>{resetF();render()};
+A.report=b=>{document.getElementById('repBox').innerHTML=`<form id="fRep" class="grid" data-id="${b.dataset.id}"><label>Reason<select id="rrs"><option>Fake listing</option><option>Duplicate listing</option><option>Wrong price or details</option><option>Already rented</option><option>Suspicious owner</option></select></label><button class="btn full">${t('Report listing')}</button></form>`};
+F.fRep=async form=>{const id=form.dataset.id;const l=db().listings.find(x=>x.id===id)||{};const rid=uid();
+ try{await setDoc(doc(fdb,'reports',rid),{listingId:id,listingTitle:l.title||'',by:S.user.id,byName:(me()||{}).name||'',reason:document.getElementById('rrs').value,date:now()});notify('admin','A listing was reported: '+(l.title||id));toast('Report sent to the RentMitra team');document.getElementById('repBox').innerHTML=''}catch(e){onErr(e)}};
+F.fEnq=form=>{const l=db().listings.find(x=>x.id===form.dataset.id);const u=me();
+ db().enquiries.unshift({id:uid(),listingId:l.id,listingTitle:l.title,customerId:u.id,customerName:u.name,customerMobile:u.mobile||'',ownerId:l.ownerId,msg:document.getElementById('emsg').value.trim(),date:now()});DB.save();
+ notify(l.ownerId,`New enquiry on "${l.title}".`);toast('Enquiry sent');go('enquiries',{},false)};
+
+/* filters */
+const read=()=>{const g=id=>document.getElementById(id)?.value??'';Object.assign(S.f,{district:g('fdist'),city:g('fcity'),area:g('farea'),cat:g('fcat'),min:g('fmin'),max:g('fmax'),dmax:g('fdmax'),bhk:g('fbhk'),furn:g('ffurn'),pref:g('fpref'),park:g('fpark'),avail:g('favail')})};
+const upd=()=>{const r=document.getElementById('res');if(r)r.innerHTML=V.searchResults()};
+CH.fdist=()=>{read();S.f.city='';render()};
+['fcity','fcat','fbhk','ffurn','fpref','fpark','favail'].forEach(id=>CH[id]=()=>{read();upd()});
+['farea','fmin','fmax','fdmax'].forEach(id=>CH['input:'+id]=()=>{read();upd()});
+CH.hdist=el=>{S.f.district=el.value;render()};
+CH['input:hq']=el=>{S.f.q=el.value};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hq'){S.f.q=e.target.value;go('search')}});
