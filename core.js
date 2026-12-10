@@ -185,9 +185,12 @@ export function boot(){
  document.addEventListener('submit',e=>{e.preventDefault();const f=F[e.target.id];if(f)f(e.target,e)});
  document.addEventListener('change',e=>{const f=CH[e.target.id];if(f)f(e.target,e)});
  document.addEventListener('input',e=>{const f=CH['input:'+e.target.id];if(f)f(e.target,e)});
- history.pushState({rm:1},'');
- let lastBack=0;
+ let lastBack=0,armed=false;
+ const arm=()=>{if(armed)return;armed=true;history.pushState({rm:1},'')};
+ document.addEventListener('pointerdown',arm,{once:true,capture:true});
+ document.addEventListener('touchstart',arm,{once:true,capture:true,passive:true});
  window.addEventListener('popstate',()=>{
+  if(!armed)return;
   if(S.hist.length){back();history.pushState({rm:1},'');return}
   if(S.route!==home()&&S.route!=='welcome'&&S.route!=='splash'){go(home(),{},false);history.pushState({rm:1},'');return}
   const n=Date.now();
