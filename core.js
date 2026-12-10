@@ -26,7 +26,7 @@ const MR={'Home':'मुख्यपृष्ठ','Search':'शोधा','Favou
 'Featured':'फीचर्ड','Pending':'तपासणी बाकी','Approved':'मंजूर','Rejected':'नामंजूर','Suspended':'निलंबित','Expired':'मुदत संपली','Available':'उपलब्ध','Rented out':'भाड्याने गेले','No properties found':'काही सापडले नाही',
 'Title':'शीर्षक','Description':'माहिती','Full address':'पूर्ण पत्ता','Bathrooms':'बाथरूम','Furnishing':'फर्निचर','Preference':'प्राधान्य','Parking':'पार्किंग','Photos':'फोटो','Latest listings':'नवीन जाहिराती','Notifications':'सूचना',
 'Help and support':'मदत','Privacy and terms':'गोपनीयता आणि अटी','Language':'भाषा','Plans and payments':'प्लॅन आणि पेमेंट','Report listing':'तक्रार करा','Verified owner':'पडताळलेला मालक','Views':'व्ह्यूज','Renew':'मुदत वाढवा','Expires on':'मुदत संपते',
-'Your message':'तुमचा संदेश','No enquiries yet':'अजून चौकशी नाही','No favourites yet':'आवडती जागा नाही','Payment history':'पेमेंट इतिहास','Browse without account':'नोंदणीशिवाय पहा','Forgot password?':'पासवर्ड विसरलात?'};
+'Your message':'तुमचा संदेश','No enquiries yet':'अजून चौकशी नाही','No favourites yet':'आवडती जागा नाही','Payment history':'पेमेंट इतिहास','Browse without account':'नोंदणीशिवाय पहा','Forgot password?':'पासवर्ड विसरलात?','Press back again to exit':'बाहेर पडण्यासाठी पुन्हा Back दाबा'};
 let LANG='en';try{LANG=localStorage.getItem('rm_lang')||'en'}catch(e){}
 export const t=k=>(LANG==='mr'&&MR[k])||k;
 export function toggleLang(){LANG=LANG==='en'?'mr':'en';try{localStorage.setItem('rm_lang',LANG)}catch(e){}render()}
@@ -185,6 +185,14 @@ export function boot(){
  document.addEventListener('submit',e=>{e.preventDefault();const f=F[e.target.id];if(f)f(e.target,e)});
  document.addEventListener('change',e=>{const f=CH[e.target.id];if(f)f(e.target,e)});
  document.addEventListener('input',e=>{const f=CH['input:'+e.target.id];if(f)f(e.target,e)});
+ history.pushState({rm:1},'');
+ let lastBack=0;
+ window.addEventListener('popstate',()=>{
+  if(S.hist.length){back();history.pushState({rm:1},'');return}
+  if(S.route!==home()&&S.route!=='welcome'&&S.route!=='splash'){go(home(),{},false);history.pushState({rm:1},'');return}
+  const n=Date.now();
+  if(n-lastBack<2000){history.back();return}
+  lastBack=n;history.pushState({rm:1},'');toast(t('Press back again to exit'))});
  render();listen(null,null,{});
  setTimeout(()=>{if(S.route==='splash')go(S.user?home():'welcome',{},false)},1400);
  onAuthStateChanged(auth,async u=>{if(S.registering)return;
