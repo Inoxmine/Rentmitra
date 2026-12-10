@@ -26,7 +26,7 @@ const MR={'Home':'मुख्यपृष्ठ','Search':'शोधा','Favou
 'Featured':'फीचर्ड','Pending':'तपासणी बाकी','Approved':'मंजूर','Rejected':'नामंजूर','Suspended':'निलंबित','Expired':'मुदत संपली','Available':'उपलब्ध','Rented out':'भाड्याने गेले','No properties found':'काही सापडले नाही',
 'Title':'शीर्षक','Description':'माहिती','Full address':'पूर्ण पत्ता','Bathrooms':'बाथरूम','Furnishing':'फर्निचर','Preference':'प्राधान्य','Parking':'पार्किंग','Photos':'फोटो','Latest listings':'नवीन जाहिराती','Notifications':'सूचना',
 'Help and support':'मदत','Privacy and terms':'गोपनीयता आणि अटी','Language':'भाषा','Plans and payments':'प्लॅन आणि पेमेंट','Report listing':'तक्रार करा','Verified owner':'पडताळलेला मालक','Views':'व्ह्यूज','Renew':'मुदत वाढवा','Expires on':'मुदत संपते',
-'Your message':'तुमचा संदेश','No enquiries yet':'अजून चौकशी नाही','No favourites yet':'आवडती जागा नाही','Payment history':'पेमेंट इतिहास','Browse without account':'नोंदणीशिवाय पहा','Forgot password?':'पासवर्ड विसरलात?','Map':'नकाशा','Share':'शेअर करा','Sort by':'क्रम','Newest first':'नवीन आधी','Rent: low to high':'भाडे: कमी ते जास्त','Rent: high to low':'भाडे: जास्त ते कमी','New enquiries':'नवीन चौकशी','View':'पहा','Press back again to exit':'बाहेर पडण्यासाठी पुन्हा Back दाबा'};
+'Your message':'तुमचा संदेश','No enquiries yet':'अजून चौकशी नाही','No favourites yet':'आवडती जागा नाही','Payment history':'पेमेंट इतिहास','Browse without account':'नोंदणीशिवाय पहा','Forgot password?':'पासवर्ड विसरलात?','Map':'नकाशा','Share':'शेअर करा','Sort by':'क्रम','Newest first':'नवीन आधी','Rent: low to high':'भाडे: कमी ते जास्त','Rent: high to low':'भाडे: जास्त ते कमी','New enquiries':'नवीन चौकशी','View':'पहा','Chat':'चॅट','Type a message':'संदेश लिहा','Send':'पाठवा','Request visit':'पाहायला येण्याची विनंती','Visit date':'तारीख','Visit time':'वेळ','Visit request':'पाहण्याची विनंती','Accept':'मान्य','Decline':'नको','Visit accepted':'भेट मान्य','Visit declined':'भेट नाकारली','Girls only':'फक्त मुली','Boys only':'फक्त मुले','Press back again to exit':'बाहेर पडण्यासाठी पुन्हा Back दाबा'};
 let LANG='en';try{LANG=localStorage.getItem('rm_lang')||'en'}catch(e){}
 export const t=k=>(LANG==='mr'&&MR[k])||k;
 export function toggleLang(){LANG=LANG==='en'?'mr':'en';try{localStorage.setItem('rm_lang',LANG)}catch(e){}render()}
@@ -43,7 +43,7 @@ export const home=()=>!S.user?'welcome':(S.user.role==='admin'||S.user.role==='f
 export function go(r,p={},push=true){if(push&&S.route!=='splash')S.hist.push([S.route,S.p]);S.route=r;S.p=p;render();scrollTo(0,0)}
 export function back(){const h=S.hist.pop();if(h){S.route=h[0];S.p=h[1];render()}else go(home(),{},false)}
 export function render(){document.getElementById('app').innerHTML=(V[S.route]||V.welcome)()}
-export function refresh(){const a=document.activeElement;if(S.route==='search'){const r=document.getElementById('res');if(r&&V.searchResults)r.innerHTML=V.searchResults();return}
+export function refresh(){const a=document.activeElement;if(S.route==='chat'){const r=document.getElementById('msgs');if(r&&V.chatMsgs){const nb=r.scrollHeight-r.scrollTop-r.clientHeight<90;r.innerHTML=V.chatMsgs();if(nb)r.scrollTop=r.scrollHeight}return}if(S.route==='search'){const r=document.getElementById('res');if(r&&V.searchResults)r.innerHTML=V.searchResults();return}
  if(['splash','login','register','add'].includes(S.route))return;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&document.getElementById('app').contains(a))return;render()}
 
 /* ===== Roles and permissions ===== */
@@ -57,7 +57,7 @@ const COLS=['listings','enquiries','reports','notifs','payments','plans'];
 export const onErr=e=>{console.error(e);toast('Could not save. Check internet or permission.')};
 const AE={'auth/invalid-credential':'Wrong email or password','auth/email-already-in-use':'Account already exists','auth/weak-password':'Password must be 6+ characters','auth/invalid-email':'Invalid email','auth/network-request-failed':'No internet','auth/popup-closed-by-user':'Sign-in cancelled'};
 export const aerr=e=>{console.error(e);toast(AE[e.code]||'Error: '+(e.code||e.message))};
-export const DB={last:{},mem:{users:[],listings:[],enquiries:[],reports:[],notifs:[],payments:[],plans:[],adminLogs:[],settings:{freeDays:30,maxFree:3,upi:'',payNote:''}},
+export const DB={last:{},mem:{users:[],listings:[],enquiries:[],messages:[],reports:[],notifs:[],payments:[],plans:[],adminLogs:[],settings:{freeDays:30,maxFree:3,upi:'',payNote:''}},
  load(){return this.mem},
  save(){COLS.forEach(c=>{const cur=new Map(this.mem[c].map(d=>[d.id,JSON.stringify(d)]));
   cur.forEach((j,id)=>{if(this.last[c+'/'+id]!==j){this.last[c+'/'+id]=j;setDoc(doc(fdb,c,id),JSON.parse(j)).catch(onErr)}});
@@ -72,7 +72,7 @@ function rebuildUsers(){const m=new Map();U.profiles.forEach(p=>m.set(p.id,{id:p
 export const me=()=>S.user?db().users.find(u=>u.id===S.user.id):null;
 export const userById=id=>db().users.find(u=>u.id===id);
 
-function listen(uid,role,perms){UNSUBS.forEach(u=>u());UNSUBS=[];Object.keys(SRC).forEach(k=>delete SRC[k]);U.own=null;U.all=[];
+function listen(uid,role,perms){UNSUBS.forEach(u=>u());UNSUBS=[];DB.mem.messages=[];Object.keys(SRC).forEach(k=>delete SRC[k]);U.own=null;U.all=[];
  const C=n=>collection(fdb,n),on=(q,f)=>UNSUBS.push(onSnapshot(q,f,e=>console.error('listen',e)));
  const staff=role==='admin'||role==='founder',pm=p=>role==='founder'||(role==='admin'&&!!(perms||{})[p]);
  on(C('profiles'),s=>{U.profiles=s.docs.map(d=>({...d.data(),id:d.id}));rebuildUsers()});
@@ -86,6 +86,7 @@ function listen(uid,role,perms){UNSUBS.forEach(u=>u());UNSUBS=[];Object.keys(SRC
   const to=['all',uid,role];if(staff)to.push('admin');
   on(query(C('notifs'),where('to','in',to)),s=>setSrc('notifs','n',s));
   if(role==='owner'){on(query(C('listings'),where('ownerId','==',uid)),s=>setSrc('listings','mine',s));on(query(C('enquiries'),where('ownerId','==',uid)),s=>setSrc('enquiries','e',s));on(query(C('payments'),where('ownerId','==',uid)),s=>setSrc('payments','p',s))}
+  if(role==='owner'||role==='customer'){on(query(C('messages'),where('to','==',uid)),s=>setSrc('messages','in',s));on(query(C('messages'),where('from','==',uid)),s=>setSrc('messages','out',s))}
   if(role==='customer')on(query(C('enquiries'),where('customerId','==',uid)),s=>setSrc('enquiries','e',s));
   if(staff){if(pm('users'))on(C('users'),s=>{U.all=s.docs.map(d=>({...d.data(),id:d.id}));rebuildUsers()});
    if(pm('reports'))on(C('reports'),s=>setSrc('reports','all',s));
@@ -111,6 +112,12 @@ export const imgs=l=>l.photos&&l.photos.length?l.photos:[ph(l)];
 /* ===== Icons and shared layout pieces ===== */
 const IC={home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16l-4-4',heart:'M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z',chat:'M4 5h16v11H9l-5 4z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0',list:'M5 6h14M5 12h14M5 18h14',plus:'M12 5v14M5 12h14',chart:'M5 20V10m7 10V4m7 16v-7'};
 export const ic=(n,f)=>`<svg viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n]}"/></svg>`;
+const chatKey=()=>'rm_chat_seen_'+(S.user?S.user.id:'');
+const chatSeen=()=>{try{return JSON.parse(localStorage.getItem(chatKey())||'{}')}catch(e){return{}}};
+const inMsgs=()=>S.user?db().messages.filter(m=>m.to===S.user.id):[];
+export const threadUnread=enq=>{const s=chatSeen()[enq]||0;return inMsgs().filter(m=>m.enq===enq&&m.date>s).length};
+export const chatUnread=()=>{const s=chatSeen();return inMsgs().filter(m=>m.date>(s[m.enq]||0)).length};
+export const markChatSeen=enq=>{const mx=Math.max(0,...inMsgs().filter(m=>m.enq===enq).map(m=>m.date));const s=chatSeen();if((s[enq]||0)>=mx)return;s[enq]=mx;try{localStorage.setItem(chatKey(),JSON.stringify(s))}catch(e){}};
 const seenKey=()=>'rm_enq_seen_'+(S.user?S.user.id:'');
 export const newEnq=()=>{if(!S.user||S.user.role!=='owner')return 0;let s=0;try{s=+localStorage.getItem(seenKey())||0}catch(e){}
  return db().enquiries.filter(e=>e.ownerId===S.user.id&&e.date>s).length};
@@ -119,7 +126,7 @@ const unread=()=>S.user?db().notifs.filter(n=>n.date>(S.user.seen||0)).length:0;
 export function topbar(title,opt={}){return `<div class="top">${opt.back?'<button data-act="back" aria-label="Back">←</button>':''}<h2>${esc(title)}</h2>${opt.bell!==false&&S.user?`<button data-act="go" data-r="notifs" aria-label="Notifications">${unread()?'● ':''}🔔</button>`:''}<button data-act="lang">${LANG==='en'?'मराठी':'EN'}</button></div>`}
 export function nav(){const u=S.user;if(!u||isStaff())return'';
  const items=u.role==='owner'?[['dash','chart','Dashboard'],['listings','list','My Listings'],['add','plus','Add Property'],['oenq','chat','Enquiries'],['profile','user','Profile']]:[['home','home','Home'],['search','search','Search'],['favs','heart','Favourites'],['enquiries','chat','Enquiries'],['profile','user','Profile']];
- return `<nav class="bn">${items.map(i=>`<button class="${S.route===i[0]?'on':''}" data-act="nav" data-r="${i[0]}">${ic(i[1])}<span>${t(i[2])}</span>${i[0]==='oenq'&&newEnq()?'<i class="dot"></i>':''}</button>`).join('')}</nav>`}
+ return `<nav class="bn">${items.map(i=>`<button class="${S.route===i[0]?'on':''}" data-act="nav" data-r="${i[0]}">${ic(i[1])}<span>${t(i[2])}</span>${(i[0]==='oenq'&&(newEnq()+chatUnread()))||(i[0]==='enquiries'&&chatUnread())?'<i class="dot"></i>':''}</button>`).join('')}</nav>`}
 export function card(l){const fav=me()?.saved?.includes(l.id);
  return `<article class="card pc" data-act="open" data-id="${l.id}"><div class="im"><img src="${imgs(l)[0]}" alt="" loading="lazy">${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}${S.user?.role==='customer'?`<button class="heart" data-act="fav" data-id="${l.id}" aria-label="Favourite">${ic('heart',fav)}</button>`:''}</div>
  <div class="pad"><div class="row sp"><span class="price">${inr(l.rent)}<span class="muted"> /mo</span></span><span class="pill">${esc(catName(l.cat))}</span></div>

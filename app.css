@@ -84,3 +84,11 @@ a{color:var(--orange)}
 .zoom .zs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;scrollbar-width:none;touch-action:pan-x pinch-zoom}
 .zoom .zs img{flex:none;width:100%;max-height:90vh;object-fit:contain;scroll-snap-align:center}
 .zoom .x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:2;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:20px}
+.chatm{gap:10px}
+.msgs{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:40vh;max-height:calc(100dvh - 300px);padding:4px 0}
+.bub{max-width:82%;padding:8px 12px;border-radius:14px;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:4px}
+.bub small{font-size:11px;opacity:.65}
+.bub.me{align-self:flex-end;background:var(--navy);color:var(--navy-fg);border-bottom-right-radius:4px}
+.bub.ot{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chatf{display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:8px 0}
+.chatf input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}

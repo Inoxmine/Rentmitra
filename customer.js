@@ -1,5 +1,6 @@
 // RentMitra customer screens: home, search, favourites, enquiries, property details, reports.
-import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt} from './core.js';
+import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread} from './core.js';
+import './chat.js';
 
 const allCities=()=>[...new Set(DISTRICT_NAMES.flatMap(d=>DISTRICTS[d]))].sort();
 
@@ -21,13 +22,13 @@ V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCitie
  <label>${t('Property type')}${selectHtml('fcat',CATS.map(c=>[c[0],catName(c[0])]),f.cat,t('All'))}</label>
  <div class="two"><label>${t('Min rent')}<input id="fmin" inputmode="numeric" value="${esc(f.min)}"></label><label>${t('Max rent')}<input id="fmax" inputmode="numeric" value="${esc(f.max)}"></label></div>
  <div class="two"><label>${t('Max deposit')}<input id="fdmax" inputmode="numeric" value="${esc(f.dmax)}"></label><label>BHK${selectHtml('fbhk',[[1,'1+'],[2,'2+'],[3,'3+']],f.bhk,t('All'))}</label></div>
- <div class="two"><label>${t('Furnishing')}${selectHtml('ffurn',[['furnished','Furnished'],['semi','Semi'],['unfurnished','Unfurnished']],f.furn,t('All'))}</label><label>${t('Preference')}${selectHtml('fpref',[['family','Family'],['bachelor','Bachelor']],f.pref,t('All'))}</label></div>
+ <div class="two"><label>${t('Furnishing')}${selectHtml('ffurn',[['furnished','Furnished'],['semi','Semi'],['unfurnished','Unfurnished']],f.furn,t('All'))}</label><label>${t('Preference')}${selectHtml('fpref',[['family','Family'],['bachelor','Bachelor'],['girls','Girls only'],['boys','Boys only']],f.pref,t('All'))}</label></div>
  <div class="two"><label>${t('Parking')}${selectHtml('fpark',[['1','Yes']],f.park,t('All'))}</label><label>Availability${selectHtml('favail',[['1','Available only']],f.avail,'Show all')}</label></div>
  <label>${t('Sort by')}${selectHtml('fsort',[['low',t('Rent: low to high')],['high',t('Rent: high to low')]],f.sort||'',t('Newest first'))}</label>
  <button class="btn ghost sm" data-act="resetf">Clear filters</button></div><div id="res">${V.searchResults()}</div></main>`+nav()};
 V.favs=()=>{const u=me();const ls=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));return topbar(t('Favourites'))+`<main>${ls.length?list(ls):`<div class="empty">${t('No favourites yet')}</div>`}</main>`+nav()};
 V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sort((a,b)=>b.date-a.date);
- return topbar(t('Enquiries'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId);return `<div class="card pad" ${l?`data-act="open" data-id="${l.id}"`:''}><b>${esc(l?l.title:(e.listingTitle||'Listing'))}</b><div class="muted">${dt(e.date)}</div><div>${esc(e.msg)}</div></div>`}).join(''):`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
+ return topbar(t('Enquiries'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId);return `<div class="card pad" ${l?`data-act="open" data-id="${l.id}"`:''}><b>${esc(l?l.title:(e.listingTitle||'Listing'))}</b><div class="muted">${dt(e.date)}</div><div>${esc(e.msg)}</div><div class="row"><button class="btn sm" data-act="chat" data-id="${e.id}">${t('Chat')}${threadUnread(e.id)?' ('+threadUnread(e.id)+')':''}</button></div></div>`}).join(''):`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
 
 V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('',{back:1})+'<main class="empty">Not found</main>';const o=db().users.find(u=>u.id===l.ownerId)||{};const u=me();
  const canCall=o.showPhone!==false&&o.mobile&&u;const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;
