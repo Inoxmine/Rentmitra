@@ -92,3 +92,7 @@ a{color:var(--orange)}
 .bub.ot{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
 .chatf{display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:8px 0}
 .chatf input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:10px 4px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.tile span{font-size:26px;line-height:1.1}

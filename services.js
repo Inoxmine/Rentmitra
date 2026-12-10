@@ -1,0 +1,22 @@
+// RentMitra services: Home Repair, Cleaning, Event Management, Home Shifting, Furniture on Rent.
+// Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
+import {S,V,A,CH,t,esc,inr,db,me,go,render,topbar,nav,card,imgs,userById,catName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml} from './core.js';
+
+A.svc=b=>go('services',{cat:b.dataset.v,dist:''});
+CH.svdist=el=>{S.p.dist=el.value;render()};
+
+V.services=()=>{const cat=S.p.cat,dist=S.p.dist||'';
+ const ls=db().listings.filter(l=>l.kind==='service'&&isLive(l)&&l.cat===cat&&(!dist||distOf(l)===dist)).sort((a,b)=>isFeat(b)-isFeat(a)||(b.created||0)-(a.created||0));
+ return topbar(catName(cat),{back:1})+`<main>${selectHtml('svdist',DISTRICT_NAMES,dist,STATE+' – '+t('All'))}${ls.length?`<div class="grid">${ls.map(card).join('')}</div>`:`<div class="empty">${t('No services found yet')}</div>`}</main>`+nav()};
+
+V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;
+ return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
+ <div class="row sp"><span class="price" style="font-size:22px">${t('From')} ${inr(l.rent)}<span class="muted"> ${esc(t(l.unit||''))}</span></span>${u?.role==='customer'?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
+ <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Not available')}</span></div>
+ <div class="muted">${esc(placeOf(l))}</div>
+ <div class="row"><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
+ <p style="margin:0">${esc(l.desc)}</p>
+ <div class="card pad"><b>${esc(o.name||'Provider')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
+ ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on RentMitra.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The provider keeps the phone number private. Send an enquiry below.</div>`}
+ <form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, I need this service. Please share details and charges.</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
+ :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}</main>`};

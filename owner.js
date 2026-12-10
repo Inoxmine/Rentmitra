@@ -1,5 +1,5 @@
 // RentMitra owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
-import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread} from './core.js';
+import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC} from './core.js';
 
 const mine=()=>db().listings.filter(l=>l.ownerId===S.user.id).sort((a,b)=>(b.created||0)-(a.created||0));
 const brokerActive=()=>(me()?.brokerUntil||0)>now();
@@ -10,7 +10,7 @@ V.dash=()=>{const ls=mine(),es=db().enquiries.filter(e=>e.ownerId===S.user.id),o
  ${newEnq()?`<div class="note"><b>${newEnq()}</b> ${t('New enquiries')} <button class="link" data-act="go" data-r="oenq">${t('View')}</button></div>`:''}
  ${soon.map(l=>`<div class="note warn">${daysLeft(l)>0?`"${esc(l.title)}" expires in ${daysLeft(l)} day(s).`:`"${esc(l.title)}" has expired and is hidden.`} <button class="link" data-act="renew" data-id="${l.id}">${t('Renew')}</button></div>`).join('')}
  <div class="stats"><div class="stat"><b>${ls.length}</b>Total listings</div><div class="stat"><b>${ls.filter(l=>stateOf(l)==='approved').length}</b>${t('Approved')}</div><div class="stat"><b>${ls.filter(l=>l.status==='pending').length}</b>${t('Pending')}</div><div class="stat"><b>${ls.reduce((a,l)=>a+(l.views||0),0)}</b>${t('Views')}</div><div class="stat"><b>${es.length}</b>${t('Enquiries')}</div></div>
- <button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>
+ <button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn ghost full" data-act="go" data-r="addsvc">+ ${t('Add Service')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>
  <div class="muted">Free plan: up to ${set.maxFree||3} listings${brokerActive()?'. Broker plan active until '+dt(o.brokerUntil)+'.':'.'}</div></main>`+nav()};
 
 const TABS=[['all','All'],['pending','Pending'],['approved','Approved'],['rejected','Rejected'],['suspended','Suspended'],['expired','Expired']];
@@ -20,9 +20,9 @@ V.listings=()=>{const tab=S.tab&&TABS.some(x=>x[0]===S.tab)?S.tab:'all';const ls
  <div class="muted">${inr(l.rent)} · ${esc(placeOf(l))} · ${t('Views')} ${l.views||0}</div>
  ${l.status==='rejected'&&l.rejectReason?`<div class="note warn">Rejected: ${esc(l.rejectReason)}</div>`:''}${l.status==='suspended'?`<div class="note warn">Suspended by the RentMitra team. Contact support.</div>`:''}
  <div class="muted">${l.status==='approved'?t('Expires on')+' '+dt(expAt(l))+(isFeat(l)?' · Featured till '+dt(l.featuredUntil):''):'Not live'}</div>
- <div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button><button class="btn ghost sm" data-act="edit" data-id="${l.id}" ${l.status==='suspended'?'disabled':''}>${t('Edit')}</button><button class="btn ghost sm" data-act="avail" data-id="${l.id}">${l.avail?t('Rented out'):t('Available')}</button><button class="btn sm" data-act="renew" data-id="${l.id}">${t('Renew')}</button><button class="btn bad sm" data-act="del" data-id="${l.id}">${t('Delete')}</button></div></div>`).join(''):'<div class="empty">No listings here.</div>'}</main>`+nav()};
+ <div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button><button class="btn ghost sm" data-act="edit" data-id="${l.id}" ${l.status==='suspended'?'disabled':''}>${t('Edit')}</button><button class="btn ghost sm" data-act="avail" data-id="${l.id}">${l.kind==='service'?(l.avail?t('Not available'):t('Available')):(l.avail?t('Rented out'):t('Available'))}</button><button class="btn sm" data-act="renew" data-id="${l.id}">${t('Renew')}</button><button class="btn bad sm" data-act="del" data-id="${l.id}">${t('Delete')}</button></div></div>`).join(''):'<div class="empty">No listings here.</div>'}</main>`+nav()};
 A.otab=b=>{S.tab=b.dataset.v;render()};
-A.edit=b=>go('add',{id:b.dataset.id});
+A.edit=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);go(l&&l.kind==='service'?'addsvc':'add',{id:b.dataset.id})};
 A.avail=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);l.avail=!l.avail;DB.save();render()};
 A.del=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);if(!l)return;
  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.sure='';b.textContent=t('Delete')},3000);return}
@@ -51,6 +51,28 @@ F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
  DB.save();notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
+
+const UNITS=['per visit','per day','per hour','per event','per shifting','per month','fixed price'];
+V.addsvc=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
+ const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
+ return topbar(l.id?t('Edit'):t('Add Service'),{back:1})+`<main><form id="fSvc" class="grid" data-id="${l.id||''}"><label>${t('Service name')}<input id="stitle" value="${v('title')}" required maxlength="80" placeholder="e.g. Patil Plumbing Service"></label>
+ <label>${t('Service category')}${sel('scat',SVC.map(c=>[c[0],catName(c[0])]),l.cat)}</label>
+ <div class="two"><label>${t('Price')} (₹)<input id="sprice" inputmode="numeric" value="${v('rent')}" required></label><label>${t('Per')}${sel('sunit',UNITS.map(u=>[u,t(u)]),l.unit||'per visit')}</label></div>
+ <div class="note">State: ${STATE}</div><div class="two"><label>${t('District')}${selectHtml('sdist',DISTRICT_NAMES,dist)}</label><label>${t('City')}<select id="scity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
+ <label>${t('Location / area')}<input id="sarea" value="${v('area')}" required placeholder="e.g. Station Road"></label>
+ <label>${t('Description')}<textarea id="sdesc" required placeholder="What work do you do? Experience, timings, areas you serve.">${v('desc')}</textarea></label>
+ <label>${t('Photos')} (up to 4)<input id="sphotos" type="file" accept="image/*" multiple></label>${l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''}
+ <div class="note">New and edited services are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`};
+CH.sdist=el=>{document.getElementById('scity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
+F.fSvc=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElementById(i).value.trim();const title=g('stitle'),area=g('sarea');const set=db().settings;
+ if(!id){const all=db().listings.filter(l=>l.ownerId===own);
+  if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
+  if(all.length>=(set.maxFree||3)&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
+ const files=[...document.getElementById('sphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
+ const data={kind:'service',title,cat:g('scat'),rent:+g('sprice'),deposit:0,unit:g('sunit'),state:STATE,district:g('sdist'),city:g('scity'),area,address:'',bhk:0,bath:0,furn:'',pref:'any',parking:false,desc:g('sdesc'),status:'pending',updated:now()};
+ if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
+ else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
+ DB.save();notify('admin','A service is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
 
 V.oenq=()=>{markEnqSeen();const es=db().enquiries.filter(e=>e.ownerId===S.user.id).sort((a,b)=>b.date-a.date);
  return topbar(t('Enquiries'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId)||{title:e.listingTitle};return `<div class="card pad grid" style="gap:6px"><b>${esc(l.title)}</b><div class="muted">${esc(e.customerName||'Customer')} · +91 ${esc(e.customerMobile||'')} · ${dt(e.date)}</div><div>${esc(e.msg)}</div><div class="row"><button class="btn sm" data-act="chat" data-id="${e.id}">${t('Chat')}${threadUnread(e.id)?' ('+threadUnread(e.id)+')':''}</button>${e.customerMobile?`<a class="btn navy sm" href="tel:+91${esc(e.customerMobile)}">${t('Call')}</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(e.customerMobile)}">${t('WhatsApp')}</a>`:''}</div></div>`}).join(''):`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};

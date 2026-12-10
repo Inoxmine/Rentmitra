@@ -1,11 +1,12 @@
 // RentMitra customer screens: home, search, favourites, enquiries, property details, reports.
-import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread} from './core.js';
+import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC} from './core.js';
 import './chat.js';
+import './services.js';
 
 const allCities=()=>[...new Set(DISTRICT_NAMES.flatMap(d=>DISTRICTS[d]))].sort();
 
 function filtered(){const f=S.f;const q=f.q.toLowerCase(),ar=f.area.toLowerCase();
- return db().listings.filter(isLive).filter(l=>(!f.district||distOf(l)===f.district)&&(!f.city||l.city===f.city)&&(!ar||((l.area||'')+' '+(l.address||'')).toLowerCase().includes(ar))&&(!f.cat||l.cat===f.cat)
+ return db().listings.filter(isLive).filter(l=>l.kind!=='service').filter(l=>(!f.district||distOf(l)===f.district)&&(!f.city||l.city===f.city)&&(!ar||((l.area||'')+' '+(l.address||'')).toLowerCase().includes(ar))&&(!f.cat||l.cat===f.cat)
   &&(!f.min||l.rent>=+f.min)&&(!f.max||l.rent<=+f.max)&&(!f.dmax||l.deposit<=+f.dmax)&&(!f.bhk||l.bhk>=+f.bhk)&&(!f.furn||l.furn===f.furn)&&(!f.pref||l.pref===f.pref||l.pref==='any')&&(!f.park||l.parking)&&(f.avail!=='1'||l.avail)
   &&(!q||((l.title||'')+(l.area||'')+(l.city||'')+(l.address||'')+(l.desc||'')).toLowerCase().includes(q))).sort((a,b)=>isFeat(b)-isFeat(a)||(f.sort==='low'?(a.rent||0)-(b.rent||0):f.sort==='high'?(b.rent||0)-(a.rent||0):0)||(b.created||0)-(a.created||0))}
 V.searchResults=()=>list(filtered());
@@ -13,6 +14,7 @@ V.searchResults=()=>list(filtered());
 V.home=()=>{const ap=filtered();const fe=ap.filter(isFeat);const lt=ap.filter(l=>!isFeat(l));
  return topbar('RentMitra')+`<main><div class="hero"><h1>${t('Find Your Space. Rent With Confidence.')}</h1><input id="hq" placeholder="${t('Search')}: ${STATE}…" value="${esc(S.f.q)}">
  ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
+ <div class="tiles"><button class="tile" data-act="go" data-r="search"><span>🏠</span>${t('Home Rent')}</button>${SVC.map(c=>`<button class="tile" data-act="svc" data-v="${c[0]}"><span>${c[3]}</span>${esc(catName(c[0]))}</button>`).join('')}</div>
  <div class="chips">${CATS.map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
  ${fe.length?`<h3>${t('Featured')}</h3>${list(fe)}`:''}<h3>${t('Latest listings')}</h3>${list(lt)}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
@@ -30,7 +32,7 @@ V.favs=()=>{const u=me();const ls=db().listings.filter(l=>(u.saved||[]).includes
 V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sort((a,b)=>b.date-a.date);
  return topbar(t('Enquiries'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId);return `<div class="card pad" ${l?`data-act="open" data-id="${l.id}"`:''}><b>${esc(l?l.title:(e.listingTitle||'Listing'))}</b><div class="muted">${dt(e.date)}</div><div>${esc(e.msg)}</div><div class="row"><button class="btn sm" data-act="chat" data-id="${e.id}">${t('Chat')}${threadUnread(e.id)?' ('+threadUnread(e.id)+')':''}</button></div></div>`}).join(''):`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
 
-V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('',{back:1})+'<main class="empty">Not found</main>';const o=db().users.find(u=>u.id===l.ownerId)||{};const u=me();
+V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('',{back:1})+'<main class="empty">Not found</main>';if(l.kind==='service')return V.sdetail(l);const o=db().users.find(u=>u.id===l.ownerId)||{};const u=me();
  const canCall=o.showPhone!==false&&o.mobile&&u;const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
  <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${u?.role==='customer'?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
@@ -69,7 +71,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hq'){
 /* share, zoom, shared links */
 A.share=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);if(!l)return;
  const url=location.origin+location.pathname+'#l='+l.id;
- const text='RentMitra: '+l.title+' - '+inr(l.rent)+'/mo, '+placeOf(l);
+ const text='RentMitra: '+l.title+' - '+(l.kind==='service'?'from '+inr(l.rent)+' '+(l.unit||''):inr(l.rent)+'/mo')+', '+placeOf(l);
  if(navigator.share){navigator.share({title:l.title,text,url}).catch(()=>{})}
  else window.open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank')};
 A.zoom=b=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return;const i=+b.dataset.i||0;
