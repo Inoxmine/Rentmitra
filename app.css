@@ -76,3 +76,11 @@ textarea{min-height:84px;resize:vertical}
 a{color:var(--orange)}
 .perm{display:flex;flex-wrap:wrap;gap:10px}
 .logline{border-bottom:1px solid var(--line);padding:6px 0;font-size:13px}
+
+.bn button{position:relative}
+.bn .dot{position:absolute;top:6px;left:calc(50% + 6px);width:9px;height:9px;border-radius:50%;background:#e8741a;border:2px solid var(--card,#fff)}
+.gal img{cursor:zoom-in}
+.zoom{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);display:flex;align-items:center}
+.zoom .zs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;scrollbar-width:none;touch-action:pan-x pinch-zoom}
+.zoom .zs img{flex:none;width:100%;max-height:90vh;object-fit:contain;scroll-snap-align:center}
+.zoom .x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:2;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:20px}

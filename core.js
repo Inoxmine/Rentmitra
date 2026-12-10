@@ -26,7 +26,7 @@ const MR={'Home':'मुख्यपृष्ठ','Search':'शोधा','Favou
 'Featured':'फीचर्ड','Pending':'तपासणी बाकी','Approved':'मंजूर','Rejected':'नामंजूर','Suspended':'निलंबित','Expired':'मुदत संपली','Available':'उपलब्ध','Rented out':'भाड्याने गेले','No properties found':'काही सापडले नाही',
 'Title':'शीर्षक','Description':'माहिती','Full address':'पूर्ण पत्ता','Bathrooms':'बाथरूम','Furnishing':'फर्निचर','Preference':'प्राधान्य','Parking':'पार्किंग','Photos':'फोटो','Latest listings':'नवीन जाहिराती','Notifications':'सूचना',
 'Help and support':'मदत','Privacy and terms':'गोपनीयता आणि अटी','Language':'भाषा','Plans and payments':'प्लॅन आणि पेमेंट','Report listing':'तक्रार करा','Verified owner':'पडताळलेला मालक','Views':'व्ह्यूज','Renew':'मुदत वाढवा','Expires on':'मुदत संपते',
-'Your message':'तुमचा संदेश','No enquiries yet':'अजून चौकशी नाही','No favourites yet':'आवडती जागा नाही','Payment history':'पेमेंट इतिहास','Browse without account':'नोंदणीशिवाय पहा','Forgot password?':'पासवर्ड विसरलात?','Press back again to exit':'बाहेर पडण्यासाठी पुन्हा Back दाबा'};
+'Your message':'तुमचा संदेश','No enquiries yet':'अजून चौकशी नाही','No favourites yet':'आवडती जागा नाही','Payment history':'पेमेंट इतिहास','Browse without account':'नोंदणीशिवाय पहा','Forgot password?':'पासवर्ड विसरलात?','Map':'नकाशा','Share':'शेअर करा','Sort by':'क्रम','Newest first':'नवीन आधी','Rent: low to high':'भाडे: कमी ते जास्त','Rent: high to low':'भाडे: जास्त ते कमी','New enquiries':'नवीन चौकशी','View':'पहा','Press back again to exit':'बाहेर पडण्यासाठी पुन्हा Back दाबा'};
 let LANG='en';try{LANG=localStorage.getItem('rm_lang')||'en'}catch(e){}
 export const t=k=>(LANG==='mr'&&MR[k])||k;
 export function toggleLang(){LANG=LANG==='en'?'mr':'en';try{localStorage.setItem('rm_lang',LANG)}catch(e){}render()}
@@ -111,11 +111,15 @@ export const imgs=l=>l.photos&&l.photos.length?l.photos:[ph(l)];
 /* ===== Icons and shared layout pieces ===== */
 const IC={home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16l-4-4',heart:'M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z',chat:'M4 5h16v11H9l-5 4z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0',list:'M5 6h14M5 12h14M5 18h14',plus:'M12 5v14M5 12h14',chart:'M5 20V10m7 10V4m7 16v-7'};
 export const ic=(n,f)=>`<svg viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[n]}"/></svg>`;
+const seenKey=()=>'rm_enq_seen_'+(S.user?S.user.id:'');
+export const newEnq=()=>{if(!S.user||S.user.role!=='owner')return 0;let s=0;try{s=+localStorage.getItem(seenKey())||0}catch(e){}
+ return db().enquiries.filter(e=>e.ownerId===S.user.id&&e.date>s).length};
+export const markEnqSeen=()=>{try{localStorage.setItem(seenKey(),String(Date.now()))}catch(e){}};
 const unread=()=>S.user?db().notifs.filter(n=>n.date>(S.user.seen||0)).length:0;
 export function topbar(title,opt={}){return `<div class="top">${opt.back?'<button data-act="back" aria-label="Back">←</button>':''}<h2>${esc(title)}</h2>${opt.bell!==false&&S.user?`<button data-act="go" data-r="notifs" aria-label="Notifications">${unread()?'● ':''}🔔</button>`:''}<button data-act="lang">${LANG==='en'?'मराठी':'EN'}</button></div>`}
 export function nav(){const u=S.user;if(!u||isStaff())return'';
  const items=u.role==='owner'?[['dash','chart','Dashboard'],['listings','list','My Listings'],['add','plus','Add Property'],['oenq','chat','Enquiries'],['profile','user','Profile']]:[['home','home','Home'],['search','search','Search'],['favs','heart','Favourites'],['enquiries','chat','Enquiries'],['profile','user','Profile']];
- return `<nav class="bn">${items.map(i=>`<button class="${S.route===i[0]?'on':''}" data-act="nav" data-r="${i[0]}">${ic(i[1])}<span>${t(i[2])}</span></button>`).join('')}</nav>`}
+ return `<nav class="bn">${items.map(i=>`<button class="${S.route===i[0]?'on':''}" data-act="nav" data-r="${i[0]}">${ic(i[1])}<span>${t(i[2])}</span>${i[0]==='oenq'&&newEnq()?'<i class="dot"></i>':''}</button>`).join('')}</nav>`}
 export function card(l){const fav=me()?.saved?.includes(l.id);
  return `<article class="card pc" data-act="open" data-id="${l.id}"><div class="im"><img src="${imgs(l)[0]}" alt="" loading="lazy">${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}${S.user?.role==='customer'?`<button class="heart" data-act="fav" data-id="${l.id}" aria-label="Favourite">${ic('heart',fav)}</button>`:''}</div>
  <div class="pad"><div class="row sp"><span class="price">${inr(l.rent)}<span class="muted"> /mo</span></span><span class="pill">${esc(catName(l.cat))}</span></div>
@@ -191,6 +195,7 @@ export function boot(){
  document.addEventListener('touchstart',arm,{once:true,capture:true,passive:true});
  window.addEventListener('popstate',()=>{
   if(!armed)return;
+  const zm=document.querySelector('.zoom');if(zm){zm.remove();history.pushState({rm:1},'');return}
   if(S.hist.length){back();history.pushState({rm:1},'');return}
   if(S.route!==home()&&S.route!=='welcome'&&S.route!=='splash'){go(home(),{},false);history.pushState({rm:1},'');return}
   const n=Date.now();

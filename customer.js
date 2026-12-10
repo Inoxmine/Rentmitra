@@ -6,7 +6,7 @@ const allCities=()=>[...new Set(DISTRICT_NAMES.flatMap(d=>DISTRICTS[d]))].sort()
 function filtered(){const f=S.f;const q=f.q.toLowerCase(),ar=f.area.toLowerCase();
  return db().listings.filter(isLive).filter(l=>(!f.district||distOf(l)===f.district)&&(!f.city||l.city===f.city)&&(!ar||((l.area||'')+' '+(l.address||'')).toLowerCase().includes(ar))&&(!f.cat||l.cat===f.cat)
   &&(!f.min||l.rent>=+f.min)&&(!f.max||l.rent<=+f.max)&&(!f.dmax||l.deposit<=+f.dmax)&&(!f.bhk||l.bhk>=+f.bhk)&&(!f.furn||l.furn===f.furn)&&(!f.pref||l.pref===f.pref||l.pref==='any')&&(!f.park||l.parking)&&(f.avail!=='1'||l.avail)
-  &&(!q||((l.title||'')+(l.area||'')+(l.city||'')+(l.address||'')+(l.desc||'')).toLowerCase().includes(q))).sort((a,b)=>isFeat(b)-isFeat(a)||(b.created||0)-(a.created||0))}
+  &&(!q||((l.title||'')+(l.area||'')+(l.city||'')+(l.address||'')+(l.desc||'')).toLowerCase().includes(q))).sort((a,b)=>isFeat(b)-isFeat(a)||(f.sort==='low'?(a.rent||0)-(b.rent||0):f.sort==='high'?(b.rent||0)-(a.rent||0):0)||(b.created||0)-(a.created||0))}
 V.searchResults=()=>list(filtered());
 
 V.home=()=>{const ap=filtered();const fe=ap.filter(isFeat);const lt=ap.filter(l=>!isFeat(l));
@@ -23,6 +23,7 @@ V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCitie
  <div class="two"><label>${t('Max deposit')}<input id="fdmax" inputmode="numeric" value="${esc(f.dmax)}"></label><label>BHK${selectHtml('fbhk',[[1,'1+'],[2,'2+'],[3,'3+']],f.bhk,t('All'))}</label></div>
  <div class="two"><label>${t('Furnishing')}${selectHtml('ffurn',[['furnished','Furnished'],['semi','Semi'],['unfurnished','Unfurnished']],f.furn,t('All'))}</label><label>${t('Preference')}${selectHtml('fpref',[['family','Family'],['bachelor','Bachelor']],f.pref,t('All'))}</label></div>
  <div class="two"><label>${t('Parking')}${selectHtml('fpark',[['1','Yes']],f.park,t('All'))}</label><label>Availability${selectHtml('favail',[['1','Available only']],f.avail,'Show all')}</label></div>
+ <label>${t('Sort by')}${selectHtml('fsort',[['low',t('Rent: low to high')],['high',t('Rent: high to low')]],f.sort||'',t('Newest first'))}</label>
  <button class="btn ghost sm" data-act="resetf">Clear filters</button></div><div id="res">${V.searchResults()}</div></main>`+nav()};
 V.favs=()=>{const u=me();const ls=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));return topbar(t('Favourites'))+`<main>${ls.length?list(ls):`<div class="empty">${t('No favourites yet')}</div>`}</main>`+nav()};
 V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sort((a,b)=>b.date-a.date);
@@ -30,10 +31,11 @@ V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sor
 
 V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('',{back:1})+'<main class="empty">Not found</main>';const o=db().users.find(u=>u.id===l.ownerId)||{};const u=me();
  const canCall=o.showPhone!==false&&o.mobile&&u;const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;
- return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map(s=>`<img src="${s}" alt="">`).join('')}</div>
+ return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
  <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${u?.role==='customer'?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}${statusPill(l)}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Rented out')}</span></div>
  <div class="muted">${esc(placeOf(l))}${l.address?' · '+esc(l.address):''}</div>
+ <div class="row"><a class="btn ghost sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.address,l.area,l.city,distOf(l),STATE].filter(Boolean).join(', '))}">📍 ${t('Map')}</a><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
  <div class="kv"><div><span>${t('Deposit')}</span>${inr(l.deposit)}</div><div><span>BHK / ${t('Bathrooms')}</span>${l.bhk||'-'} / ${l.bath??'-'}</div><div><span>${t('Furnishing')}</span>${esc(l.furn||'-')}</div><div><span>${t('Preference')}</span>${esc(l.pref||'-')}</div><div><span>${t('Parking')}</span>${l.parking?'Yes':'No'}</div><div><span>${t('Expires on')}</span>${dt(expAt(l))}</div></div>
  <p style="margin:0">${esc(l.desc)}</p>
  <div class="card pad"><b>${esc(o.name||'Owner')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
@@ -54,11 +56,27 @@ F.fEnq=form=>{const l=db().listings.find(x=>x.id===form.dataset.id);const u=me()
  notify(l.ownerId,`New enquiry on "${l.title}".`);toast('Enquiry sent');go('enquiries',{},false)};
 
 /* filters */
-const read=()=>{const g=id=>document.getElementById(id)?.value??'';Object.assign(S.f,{district:g('fdist'),city:g('fcity'),area:g('farea'),cat:g('fcat'),min:g('fmin'),max:g('fmax'),dmax:g('fdmax'),bhk:g('fbhk'),furn:g('ffurn'),pref:g('fpref'),park:g('fpark'),avail:g('favail')})};
+const read=()=>{const g=id=>document.getElementById(id)?.value??'';Object.assign(S.f,{district:g('fdist'),city:g('fcity'),area:g('farea'),cat:g('fcat'),min:g('fmin'),max:g('fmax'),dmax:g('fdmax'),bhk:g('fbhk'),furn:g('ffurn'),pref:g('fpref'),park:g('fpark'),avail:g('favail'),sort:g('fsort')})};
 const upd=()=>{const r=document.getElementById('res');if(r)r.innerHTML=V.searchResults()};
 CH.fdist=()=>{read();S.f.city='';render()};
-['fcity','fcat','fbhk','ffurn','fpref','fpark','favail'].forEach(id=>CH[id]=()=>{read();upd()});
+['fcity','fcat','fbhk','ffurn','fpref','fpark','favail','fsort'].forEach(id=>CH[id]=()=>{read();upd()});
 ['farea','fmin','fmax','fdmax'].forEach(id=>CH['input:'+id]=()=>{read();upd()});
 CH.hdist=el=>{S.f.district=el.value;render()};
 CH['input:hq']=el=>{S.f.q=el.value};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hq'){S.f.q=e.target.value;go('search')}});
+
+/* share, zoom, shared links */
+A.share=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);if(!l)return;
+ const url=location.origin+location.pathname+'#l='+l.id;
+ const text='RentMitra: '+l.title+' - '+inr(l.rent)+'/mo, '+placeOf(l);
+ if(navigator.share){navigator.share({title:l.title,text,url}).catch(()=>{})}
+ else window.open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank')};
+A.zoom=b=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return;const i=+b.dataset.i||0;
+ const o=document.createElement('div');o.className='zoom';o.dataset.act='unzoom';
+ o.innerHTML='<button class="x" data-act="unzoom" aria-label="Close">✕</button><div class="zs">'+imgs(l).map(x=>'<img src="'+x+'" alt="">').join('')+'</div>';
+ document.body.appendChild(o);const z=o.querySelector('.zs');z.scrollLeft=i*z.clientWidth};
+A.unzoom=()=>document.querySelector('.zoom')?.remove();
+(()=>{const m=/^#l=([\w-]+)/.exec(location.hash);if(!m)return;let n=0,done=false;
+ const iv=setInterval(()=>{n++;const l=db().listings.find(x=>x.id===m[1]);
+  if(!done&&n>=5&&l&&S.route!=='splash'){done=true;history.replaceState(history.state,'',location.pathname);go('detail',{id:l.id})}
+  if(n>40||done)clearInterval(iv)},400)})();

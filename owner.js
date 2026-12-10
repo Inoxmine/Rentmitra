@@ -1,5 +1,5 @@
 // RentMitra owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
-import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat} from './core.js';
+import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen} from './core.js';
 
 const mine=()=>db().listings.filter(l=>l.ownerId===S.user.id).sort((a,b)=>(b.created||0)-(a.created||0));
 const brokerActive=()=>(me()?.brokerUntil||0)>now();
@@ -7,6 +7,7 @@ const brokerActive=()=>(me()?.brokerUntil||0)>now();
 V.dash=()=>{const ls=mine(),es=db().enquiries.filter(e=>e.ownerId===S.user.id),o=me()||{};const set=db().settings;
  const soon=ls.filter(l=>l.status==='approved'&&daysLeft(l)<=7);
  return topbar(t('Dashboard'))+`<main><div class="row"><b>${esc(o.name||'')}</b>${o.verified?`<span class="pill ok">✔ ${t('Verified owner')}</span>`:'<span class="pill">Verification pending</span>'}</div>
+ ${newEnq()?`<div class="note"><b>${newEnq()}</b> ${t('New enquiries')} <button class="link" data-act="go" data-r="oenq">${t('View')}</button></div>`:''}
  ${soon.map(l=>`<div class="note warn">${daysLeft(l)>0?`"${esc(l.title)}" expires in ${daysLeft(l)} day(s).`:`"${esc(l.title)}" has expired and is hidden.`} <button class="link" data-act="renew" data-id="${l.id}">${t('Renew')}</button></div>`).join('')}
  <div class="stats"><div class="stat"><b>${ls.length}</b>Total listings</div><div class="stat"><b>${ls.filter(l=>stateOf(l)==='approved').length}</b>${t('Approved')}</div><div class="stat"><b>${ls.filter(l=>l.status==='pending').length}</b>${t('Pending')}</div><div class="stat"><b>${ls.reduce((a,l)=>a+(l.views||0),0)}</b>${t('Views')}</div><div class="stat"><b>${es.length}</b>${t('Enquiries')}</div></div>
  <button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>
@@ -51,7 +52,7 @@ F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
  DB.save();notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
 
-V.oenq=()=>{const es=db().enquiries.filter(e=>e.ownerId===S.user.id).sort((a,b)=>b.date-a.date);
+V.oenq=()=>{markEnqSeen();const es=db().enquiries.filter(e=>e.ownerId===S.user.id).sort((a,b)=>b.date-a.date);
  return topbar(t('Enquiries'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId)||{title:e.listingTitle};return `<div class="card pad grid" style="gap:6px"><b>${esc(l.title)}</b><div class="muted">${esc(e.customerName||'Customer')} · +91 ${esc(e.customerMobile||'')} · ${dt(e.date)}</div><div>${esc(e.msg)}</div>${e.customerMobile?`<div class="row"><a class="btn navy sm" href="tel:+91${esc(e.customerMobile)}">${t('Call')}</a><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(e.customerMobile)}">${t('WhatsApp')}</a></div>`:''}</div>`}).join(''):`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
 
 /* ===== Plans and payments: the owner pays by UPI and enters the reference; the Founder/Admin verifies it manually ===== */
