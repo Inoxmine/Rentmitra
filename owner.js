@@ -1,4 +1,5 @@
 // RentMitra owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
+import {pickerInit} from './geo.js';
 import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName} from './core.js';
 
 const mine=()=>db().listings.filter(l=>l.ownerId===S.user.id).sort((a,b)=>(b.created||0)-(a.created||0));
@@ -29,7 +30,7 @@ A.del=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);if(!l)r
  db().listings=db().listings.filter(x=>x.id!==id);DB.save();toast('Deleted');render()};
 A.renew=b=>go('plans',{listingId:b.dataset.id});
 
-V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
+V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};setTimeout(()=>pickerInit(+l.lat,+l.lng),60);const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
  return topbar(l.id?t('Edit'):t('Add Property'),{back:S.p.id?1:0})+`<main><form id="fAdd" class="grid" data-id="${l.id||''}"><label>${t('Title')}<input id="atitle" value="${v('title')}" required maxlength="80"></label><label>${t('Property type')}${sel('acat',CATS.map(c=>[c[0],catName(c[0])]),l.cat)}</label>
  <div class="two"><label>${t('Rent / month')} (₹)<input id="arent" inputmode="numeric" value="${v('rent')}" required></label><label>${t('Deposit')} (₹)<input id="adep" inputmode="numeric" value="${v('deposit')}" required></label></div>
@@ -38,6 +39,7 @@ V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='
  <label>${t('Full address')}<input id="aaddr" value="${v('address')}" required></label><div class="two"><label>BHK<input id="abhk" type="number" min="0" max="10" value="${v('bhk',1)}"></label><label>${t('Bathrooms')}<input id="abath" type="number" min="0" max="10" value="${v('bath',1)}"></label></div>
  <div class="two"><label>${t('Furnishing')}${sel('afurn',[['furnished','Furnished'],['semi','Semi'],['unfurnished','Unfurnished']],l.furn)}</label><label>${t('Preference')}${sel('apref',[['any','Any'],['family','Family'],['bachelor','Bachelor'],['girls','Girls only'],['boys','Boys only']],l.pref)}</label></div>
  <label>${t('Parking')}${sel('apark',[['1','Yes'],['0','No']],l.parking?'1':'0')}</label><label>${t('Description')}<textarea id="adesc">${v('desc')}</textarea></label>
+ <div><b>${t('Pin on map')}</b> <span class="muted">(${t('optional')})</span></div><div id="pick" class="pick"></div><input type="hidden" id="alat" value="${v('lat')}"><input type="hidden" id="alng" value="${v('lng')}"><div class="muted">${t('Tap the map where the property is. This pin shows on the map and gives nearby places.')}</div>
  <label>${t('Video link')} <span class="muted">(optional)</span><input id="avideo" value="${v('video')}" placeholder="https://youtu.be/..."></label>
  <label>${t('Photos')} (up to 4)<input id="aphotos" type="file" accept="image/*" multiple></label>${l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''}
  <div class="note">New and edited listings are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`+(S.p.id?'':nav())};
@@ -48,7 +50,7 @@ F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
   if(all.length>=(set.maxFree||3)&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
  const files=[...document.getElementById('aphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
- const data={title,cat:g('acat'),rent:+g('arent'),deposit:+g('adep'),state:STATE,district:g('adist'),city:g('acity'),area,address:g('aaddr'),bhk:+g('abhk'),bath:+g('abath'),furn:g('afurn'),pref:g('apref'),parking:g('apark')==='1',video:/^https:\/\//.test(g('avideo'))?g('avideo'):'',desc:g('adesc'),status:'pending',updated:now()};
+ const data={title,cat:g('acat'),rent:+g('arent'),deposit:+g('adep'),state:STATE,district:g('adist'),city:g('acity'),area,address:g('aaddr'),bhk:+g('abhk'),bath:+g('abath'),furn:g('afurn'),pref:g('apref'),parking:g('apark')==='1',lat:parseFloat(g('alat'))||0,lng:parseFloat(g('alng'))||0,video:/^https:\/\//.test(g('avideo'))?g('avideo'):'',desc:g('adesc'),status:'pending',updated:now()};
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
  DB.save();notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};

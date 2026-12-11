@@ -143,3 +143,7 @@ table.cmp{border-collapse:collapse;width:100%;font-size:13px;min-width:320px}
 table.cmp th,table.cmp td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
 table.cmp tr th:first-child{width:28%;color:var(--muted);font-weight:600}
 @media print{body *{visibility:hidden}#rcpt,#rcpt *{visibility:visible}#rcpt{position:absolute;left:0;top:0;width:100%}}
+
+.leaflet-container{z-index:0;font:inherit}
+.dmap,.pick{height:240px;border-radius:14px;overflow:hidden;margin:6px 0 10px}
+.bigmap{height:70vh;min-height:360px;border-radius:14px;overflow:hidden;margin-top:8px}
