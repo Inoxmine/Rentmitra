@@ -150,3 +150,16 @@ table.cmp tr th:first-child{width:28%;color:var(--muted);font-weight:600}
 
 button.stat{border:0;border-left:4px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
 button.stat:active{transform:scale(.98)}
+
+/* ---- D1 Navy classic: final polish ---- */
+.top{background:linear-gradient(135deg,var(--navy) 0%,#1d4f8c 100%);box-shadow:0 2px 12px rgba(18,48,90,.18)}
+.top h2{font-family:var(--f-display);font-weight:700;letter-spacing:-.2px}
+nav.bn{box-shadow:0 -4px 14px rgba(18,48,90,.06)}
+nav.bn button.on{position:relative}
+nav.bn button.on:before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:28px;height:3px;border-radius:0 0 4px 4px;background:var(--orange)}
+h3{font-family:var(--f-display);font-weight:700;letter-spacing:-.2px}
+.card{border-radius:18px}
+.btn{border-radius:14px}
+.btn.navy{background:linear-gradient(135deg,var(--navy),#1d4f8c)}
+.chips button{border-radius:999px}
+input,select,textarea{border-radius:12px}
