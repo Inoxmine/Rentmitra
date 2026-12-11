@@ -6,10 +6,10 @@ const brokerActive=()=>(me()?.brokerUntil||0)>now();
 
 V.dash=()=>{const ls=mine(),es=db().enquiries.filter(e=>e.ownerId===S.user.id),o=me()||{};const set=db().settings;
  const soon=ls.filter(l=>l.status==='approved'&&daysLeft(l)<=7);
- return topbar(t('Dashboard'))+`<main><div class="row"><b>${esc(o.name||'')}</b>${o.verified?`<span class="pill ok">✔ ${t('Verified owner')}</span>`:'<span class="pill">Verification pending</span>'}</div>
+ return topbar(t('Dashboard'))+`<main><div class="dhero"><div class="muted2">${t('Welcome')}</div><h2>${esc(o.name||'')}</h2>${o.verified?`<span class="vbadge">✔ ${t('Verified owner')}</span>`:`<span class="vbadge off">${t('Verification pending')}</span>`}</div>
  ${newEnq()?`<div class="note"><b>${newEnq()}</b> ${t('New enquiries')} <button class="link" data-act="go" data-r="oenq">${t('View')}</button></div>`:''}
  ${soon.map(l=>`<div class="note warn">${daysLeft(l)>0?`"${esc(l.title)}" expires in ${daysLeft(l)} day(s).`:`"${esc(l.title)}" has expired and is hidden.`} <button class="link" data-act="renew" data-id="${l.id}">${t('Renew')}</button></div>`).join('')}
- <div class="stats"><div class="stat"><b>${ls.length}</b>Total listings</div><div class="stat"><b>${ls.filter(l=>stateOf(l)==='approved').length}</b>${t('Approved')}</div><div class="stat"><b>${ls.filter(l=>l.status==='pending').length}</b>${t('Pending')}</div><div class="stat"><b>${ls.reduce((a,l)=>a+(l.views||0),0)}</b>${t('Views')}</div><div class="stat"><b>${es.length}</b>${t('Enquiries')}</div></div>
+ <div class="stats"><div class="stat s-all"><b>${ls.length}</b>${t('Total listings')}</div><div class="stat s-ok"><b>${ls.filter(l=>stateOf(l)==='approved').length}</b>${t('Approved')}</div><div class="stat s-warn"><b>${ls.filter(l=>l.status==='pending').length}</b>${t('Pending')}</div><div class="stat s-nav"><b>${ls.reduce((a,l)=>a+(l.views||0),0)}</b>${t('Views')}</div><div class="stat s-or"><b>${es.length}</b>${t('Enquiries')}</div></div>
  <button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn ghost full" data-act="go" data-r="addsvc">+ ${t('Add Service')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>
  <div class="muted">Free plan: up to ${set.maxFree||3} listings${brokerActive()?'. Broker plan active until '+dt(o.brokerUntil)+'.':'.'}</div></main>`+nav()};
 
