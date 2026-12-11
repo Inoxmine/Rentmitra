@@ -10,7 +10,7 @@ V.dash=()=>{const ls=mine(),es=db().enquiries.filter(e=>e.ownerId===S.user.id),o
  ${newEnq()?`<div class="note"><b>${newEnq()}</b> ${t('New enquiries')} <button class="link" data-act="go" data-r="oenq">${t('View')}</button></div>`:''}
  ${soon.map(l=>`<div class="note warn">${daysLeft(l)>0?`"${esc(l.title)}" expires in ${daysLeft(l)} day(s).`:`"${esc(l.title)}" has expired and is hidden.`} <button class="link" data-act="renew" data-id="${l.id}">${t('Renew')}</button></div>`).join('')}
  <div class="stats"><div class="stat s-all"><b>${ls.length}</b>${t('Total listings')}</div><div class="stat s-ok"><b>${ls.filter(l=>stateOf(l)==='approved').length}</b>${t('Approved')}</div><div class="stat s-warn"><b>${ls.filter(l=>l.status==='pending').length}</b>${t('Pending')}</div><div class="stat s-nav"><b>${ls.reduce((a,l)=>a+(l.views||0),0)}</b>${t('Views')}</div><div class="stat s-or"><b>${es.length}</b>${t('Enquiries')}</div></div>
- <button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn ghost full" data-act="go" data-r="addsvc">+ ${t('Add Service')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>
+ <button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn ghost full" data-act="go" data-r="addsvc">+ ${t('Add Service')}</button><button class="btn ghost full" data-act="go" data-r="receipt">${t('Rent receipt')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>
  <div class="muted">Free plan: up to ${set.maxFree||3} listings${brokerActive()?'. Broker plan active until '+dt(o.brokerUntil)+'.':'.'}</div></main>`+nav()};
 
 const TABS=[['all','All'],['pending','Pending'],['approved','Approved'],['rejected','Rejected'],['suspended','Suspended'],['expired','Expired']];
@@ -38,6 +38,7 @@ V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='
  <label>${t('Full address')}<input id="aaddr" value="${v('address')}" required></label><div class="two"><label>BHK<input id="abhk" type="number" min="0" max="10" value="${v('bhk',1)}"></label><label>${t('Bathrooms')}<input id="abath" type="number" min="0" max="10" value="${v('bath',1)}"></label></div>
  <div class="two"><label>${t('Furnishing')}${sel('afurn',[['furnished','Furnished'],['semi','Semi'],['unfurnished','Unfurnished']],l.furn)}</label><label>${t('Preference')}${sel('apref',[['any','Any'],['family','Family'],['bachelor','Bachelor'],['girls','Girls only'],['boys','Boys only']],l.pref)}</label></div>
  <label>${t('Parking')}${sel('apark',[['1','Yes'],['0','No']],l.parking?'1':'0')}</label><label>${t('Description')}<textarea id="adesc">${v('desc')}</textarea></label>
+ <label>${t('Video link')} <span class="muted">(optional)</span><input id="avideo" value="${v('video')}" placeholder="https://youtu.be/..."></label>
  <label>${t('Photos')} (up to 4)<input id="aphotos" type="file" accept="image/*" multiple></label>${l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''}
  <div class="note">New and edited listings are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`+(S.p.id?'':nav())};
 CH.adist=el=>{document.getElementById('acity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
@@ -47,7 +48,7 @@ F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
   if(all.length>=(set.maxFree||3)&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
  const files=[...document.getElementById('aphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
- const data={title,cat:g('acat'),rent:+g('arent'),deposit:+g('adep'),state:STATE,district:g('adist'),city:g('acity'),area,address:g('aaddr'),bhk:+g('abhk'),bath:+g('abath'),furn:g('afurn'),pref:g('apref'),parking:g('apark')==='1',desc:g('adesc'),status:'pending',updated:now()};
+ const data={title,cat:g('acat'),rent:+g('arent'),deposit:+g('adep'),state:STATE,district:g('adist'),city:g('acity'),area,address:g('aaddr'),bhk:+g('abhk'),bath:+g('abath'),furn:g('afurn'),pref:g('apref'),parking:g('apark')==='1',video:/^https:\/\//.test(g('avideo'))?g('avideo'):'',desc:g('adesc'),status:'pending',updated:now()};
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
  DB.save();notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
@@ -94,3 +95,20 @@ F.fPay=async()=>{const plan=db().plans.find(p=>p.id===document.getElementById('p
  const l=db().listings.find(x=>x.id===lid);const id=uid();
  const p={id,ownerId:S.user.id,ownerName:(me()||{}).name||'',planId:plan.id,planName:plan.name,kind:plan.kind,days:plan.days,amount:plan.price,listingId:lid||'',listingTitle:l?l.title:'',ref,status:'pending',createdAt:now()};
  try{DB.last['payments/'+id]=JSON.stringify(p);await setDoc(doc(fdb,'payments',id),p);db().payments.unshift(p);notify('admin','New payment to verify: '+plan.name+' '+inr(plan.price));toast('Submitted. The team will verify it.');S.p={};render()}catch(e){onErr(e)}};
+
+/* rent receipt: owner writes a receipt for a tenant; it is shown on screen and sent by WhatsApp. RentMitra does not take the money. */
+V.receipt=()=>{const ls=db().listings.filter(l=>l.ownerId===S.user.id&&l.kind!=='service');const m=new Date().toISOString().slice(0,7);
+ if(!ls.length)return topbar(t('Rent receipt'),{back:1})+`<main><div class="empty">${t('Add a property first')}</div></main>`+nav();
+ return topbar(t('Rent receipt'),{back:1})+`<main><form id="fRec" class="grid"><label>${t('Property')}<select id="rprop">${ls.map(l=>`<option value="${l.id}">${esc(l.title)}</option>`).join('')}</select></label>
+ <label>${t('Tenant name')}<input id="rten" required maxlength="60"></label>
+ <div class="two"><label>${t('Month')}<input id="rmon" type="month" value="${m}" required></label><label>${t('Amount')} (₹)<input id="ramt" inputmode="numeric" value="${ls[0].rent}" required></label></div>
+ <label>${t('Paid by')}<select id="rmode"><option>UPI</option><option>Cash</option><option>Bank transfer</option></select></label>
+ <button class="btn full">${t('Make receipt')}</button></form><div id="recOut"></div></main>`+nav()};
+F.fRec=()=>{const g=i=>document.getElementById(i).value.trim();const l=db().listings.find(x=>x.id===g('rprop'));if(!l)return;const o=me();
+ const no='RM-'+Date.now().toString(36).toUpperCase().slice(-6);const mon=new Date(g('rmon')+'-01').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+ const today=new Date().toLocaleDateString('en-IN');const amt='₹'+(+g('ramt')||0);
+ const rows=[[t('Receipt no.'),no],[t('Landlord'),o.name||''],[t('Tenant'),g('rten')],[t('Property'),l.title+', '+placeOf(l)],[t('Month'),mon],[t('Amount'),amt],[t('Paid by'),g('rmode')],[t('Paid on'),today]];
+ const txt=`${t('Rent receipt')} / भाडे पावती\n`+rows.map(r=>r[0]+': '+r[1]).join('\n')+'\n\nRentMitra';
+ document.getElementById('recOut').innerHTML=`<div class="card pad grid" id="rcpt" style="gap:8px"><b style="font-size:17px">${t('Rent receipt')}</b>${rows.map(r=>`<div class="row sp" style="border-bottom:1px dashed var(--line);padding-bottom:6px"><span class="muted">${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}<div class="muted" style="font-size:12px">मालकाने दिलेली पावती. RentMitra कोणतेही पैसे स्वीकारत नाही. · Issued by the landlord. RentMitra does not collect rent.</div></div>
+ <div class="two" style="margin-top:10px"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">${t('Share on WhatsApp')}</a><button class="btn ghost" data-act="printrec">${t('Print or save PDF')}</button></div>`};
+A.printrec=()=>window.print();

@@ -137,3 +137,9 @@ a{color:var(--orange)}
 .hero h1{font-size:26px}
 .hero input,.hero select{border-radius:12px;padding:12px}
 .empty{background:var(--surface);border-radius:16px;padding:36px 16px}
+
+.cmpwrap{overflow-x:auto}
+table.cmp{border-collapse:collapse;width:100%;font-size:13px;min-width:320px}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+table.cmp tr th:first-child{width:28%;color:var(--muted);font-weight:600}
+@media print{body *{visibility:hidden}#rcpt,#rcpt *{visibility:visible}#rcpt{position:absolute;left:0;top:0;width:100%}}

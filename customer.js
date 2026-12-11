@@ -28,7 +28,7 @@ V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCitie
  <div class="two"><label>${t('Parking')}${selectHtml('fpark',[['1','Yes']],f.park,t('All'))}</label><label>Availability${selectHtml('favail',[['1','Available only']],f.avail,'Show all')}</label></div>
  <label>${t('Sort by')}${selectHtml('fsort',[['low',t('Rent: low to high')],['high',t('Rent: high to low')]],f.sort||'',t('Newest first'))}</label>
  <button class="btn ghost sm" data-act="resetf">Clear filters</button></div><div id="res">${V.searchResults()}</div></main>`+nav()};
-V.favs=()=>{const u=me();const ls=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));return topbar(t('Favourites'))+`<main>${ls.length?list(ls):`<div class="empty">${t('No favourites yet')}</div>`}</main>`+nav()};
+V.favs=()=>{const u=me();const ls=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));return topbar(t('Favourites'))+`<main>${S.cmp.length>=2?`<button class="btn navy full" data-act="cmpview">${t('Compare')} (${S.cmp.length})</button>`:''}${ls.length?list(ls):`<div class="empty">${t('No favourites yet')}</div>`}</main>`+nav()};
 V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sort((a,b)=>b.date-a.date);
  return topbar(t('Enquiries'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId);return `<div class="card pad" ${l?`data-act="open" data-id="${l.id}"`:''}><b>${esc(l?l.title:(e.listingTitle||'Listing'))}</b><div class="muted">${dt(e.date)}</div><div>${esc(e.msg)}</div><div class="row"><button class="btn sm" data-act="chat" data-id="${e.id}">${t('Chat')}${threadUnread(e.id)?' ('+threadUnread(e.id)+')':''}</button></div></div>`}).join(''):`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
 
@@ -38,6 +38,7 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('
  <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${u?.role==='customer'?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}${statusPill(l)}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Rented out')}</span></div>
  <div class="muted">${esc(placeOf(l))}${l.address?' · '+esc(l.address):''}</div>
+ <div class="row">${l.video&&/^https:\/\//.test(l.video)?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(l.video)}">▶ ${t('Watch video')}</a>`:''}<button class="btn ghost sm" data-act="cmp" data-id="${l.id}">${S.cmp.includes(l.id)?'✓ ':''}${t('Compare')}</button></div>
  <div class="row"><a class="btn ghost sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.address,l.area,l.city,distOf(l),STATE].filter(Boolean).join(', '))}">📍 ${t('Map')}</a><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
  <div class="kv"><div><span>${t('Deposit')}</span>${inr(l.deposit)}</div><div><span>BHK / ${t('Bathrooms')}</span>${l.bhk||'-'} / ${l.bath??'-'}</div><div><span>${t('Furnishing')}</span>${esc(l.furn||'-')}</div><div><span>${t('Preference')}</span>${esc(l.pref||'-')}</div><div><span>${t('Parking')}</span>${l.parking?'Yes':'No'}</div><div><span>${t('Expires on')}</span>${dt(expAt(l))}</div></div>
  <p style="margin:0">${esc(l.desc)}</p>
@@ -83,3 +84,13 @@ A.unzoom=()=>document.querySelector('.zoom')?.remove();
  const iv=setInterval(()=>{n++;const l=db().listings.find(x=>x.id===m[1]);
   if(!done&&n>=5&&l&&S.route!=='splash'){done=true;history.replaceState(history.state,'',location.pathname);go('detail',{id:l.id})}
   if(n>40||done)clearInterval(iv)},400)})();
+
+/* compare: up to 3 listings side by side (kept per phone in localStorage) */
+const saveCmp=()=>{try{localStorage.setItem('rm_cmp',JSON.stringify(S.cmp))}catch(e){}};
+S.cmp=(()=>{try{const v=JSON.parse(localStorage.getItem('rm_cmp')||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}})();
+A.cmp=b=>{const id=b.dataset.id;if(S.cmp.includes(id))S.cmp=S.cmp.filter(x=>x!==id);else{if(S.cmp.length>=3){toast(t('You can compare up to 3'));return}S.cmp=[...S.cmp,id]}saveCmp();render()};
+A.cmpview=()=>go('compare');
+A.cmpclear=()=>{S.cmp=[];saveCmp();go('favs',{},false)};
+V.compare=()=>{const ls=S.cmp.map(id=>db().listings.find(l=>l.id===id)).filter(l=>l&&isLive(l));
+ const rows=[['Rent',l=>inr(l.rent)+' /'+t('mo')],['Deposit',l=>inr(l.deposit)],['Place',l=>placeOf(l)],['BHK',l=>l.bhk||'-'],['Bathroom',l=>l.bath||'-'],['Furnishing',l=>l.furn||'-'],['Parking',l=>l.parking?'✔':'✘'],['Preference',l=>l.pref||'-']];
+ return topbar(t('Compare'),{back:1})+`<main>${ls.length<2?`<div class="empty">${t('Add at least 2 to compare')}</div>`:`<div class="cmpwrap"><table class="cmp"><tr><th></th>${ls.map(l=>`<td><b>${esc(l.title)}</b></td>`).join('')}</tr>${rows.map(r=>`<tr><th>${t(r[0])}</th>${ls.map(l=>`<td>${esc(String(r[1](l)))}</td>`).join('')}</tr>`).join('')}</table></div><button class="btn ghost full" data-act="cmpclear">${t('Clear')}</button>`}</main>`+nav()};

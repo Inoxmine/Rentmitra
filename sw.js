@@ -1,5 +1,5 @@
 // RentMitra service worker: always tries the network first so new versions show up, and falls back to the saved copy when offline.
-const CACHE = 'rentmitra-v9';
+const CACHE = 'rentmitra-v10';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
