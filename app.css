@@ -147,3 +147,6 @@ table.cmp tr th:first-child{width:28%;color:var(--muted);font-weight:600}
 .leaflet-container{z-index:0;font:inherit}
 .dmap,.pick{height:240px;border-radius:14px;overflow:hidden;margin:6px 0 10px}
 .bigmap{height:70vh;min-height:360px;border-radius:14px;overflow:hidden;margin-top:8px}
+
+button.stat{border:0;border-left:4px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
+button.stat:active{transform:scale(.98)}

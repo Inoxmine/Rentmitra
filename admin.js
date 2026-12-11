@@ -9,14 +9,15 @@ V.admin=()=>{const avail=TABS.filter(x=>x[2]());if(!avail.some(x=>x[0]===S.tab))
  const body=(V['a_'+S.tab]||V.a_overview)();
  return topbar(isFounder()?'Founder dashboard':'Admin dashboard')+`<main><div class="tabs">${avail.map(x=>`<button class="${S.tab===x[0]?'on':''}" data-act="atab" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>${body}<button class="btn bad full" data-act="logout">${t('Log out')}</button></main>`};
 A.atab=b=>{S.tab=b.dataset.v;render()};
+A.astat=b=>{const d=b.dataset;S.tab=d.tab;if(d.l)S.ltab=d.l;if(d.u)S.utab=d.u;if(d.p)S.ptab=d.p;render()};
 
 /* ----- Overview: only real records. Revenue counts only payments with status "verified". ----- */
 V.a_overview=()=>{const D=db();const ls=D.listings,us=D.users.filter(u=>u.role);const ver=D.payments.filter(p=>p.status==='verified');const rev=ver.reduce((a,p)=>a+(+p.amount||0),0);
  const c=s=>ls.filter(l=>stateOf(l)===s).length;
- return `<div class="stats">${can('listings')?`<div class="stat"><b>${c('pending')}</b>Listings pending</div><div class="stat"><b>${c('approved')}</b>Live listings</div>`:''}
- ${can('users')?`<div class="stat"><b>${us.filter(u=>u.role==='customer').length}</b>Customers</div><div class="stat"><b>${us.filter(u=>u.role==='owner').length}</b>Owners</div>`:''}
- ${can('reports')?`<div class="stat"><b>${D.reports.length}</b>Open reports</div>`:''}
- ${can('payments')?`<div class="stat"><b>${D.payments.filter(p=>p.status==='pending').length}</b>Payments to verify</div><div class="stat"><b>${inr(rev)}</b>Verified revenue (${ver.length} payments)</div>`:''}</div>
+ return `<div class="stats">${can('listings')?`<button class="stat" data-act="astat" data-tab="listings" data-l="pending"><b>${c('pending')}</b>Listings pending</button><button class="stat" data-act="astat" data-tab="listings" data-l="approved"><b>${c('approved')}</b>Live listings</button>`:''}
+ ${can('users')?`<button class="stat" data-act="astat" data-tab="users" data-u="customer"><b>${us.filter(u=>u.role==='customer').length}</b>Customers</button><button class="stat" data-act="astat" data-tab="users" data-u="owner"><b>${us.filter(u=>u.role==='owner').length}</b>Owners</button>`:''}
+ ${can('reports')?`<button class="stat" data-act="astat" data-tab="reports"><b>${D.reports.length}</b>Open reports</button>`:''}
+ ${can('payments')?`<button class="stat" data-act="astat" data-tab="payments" data-p="pending"><b>${D.payments.filter(p=>p.status==='pending').length}</b>Payments to verify</button><button class="stat" data-act="astat" data-tab="payments" data-p="verified"><b>${inr(rev)}</b>Verified revenue (${ver.length} payments)</button>`:''}</div>
  <div class="note">Revenue shows only payments you have marked as verified. Nothing here is estimated.</div>
  ${can('payments')&&ver.length?`<h3>Recent verified payments</h3>${ver.sort((a,b)=>(b.verifiedAt||0)-(a.verifiedAt||0)).slice(0,10).map(p=>`<div class="card pad row sp"><div><b>${esc(p.planName)}</b><div class="muted">${esc(p.ownerName)} · ${dt(p.verifiedAt)}</div></div><b>${inr(p.amount)}</b></div>`).join('')}`:''}`};
 
