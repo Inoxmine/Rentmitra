@@ -52,7 +52,7 @@ export function go(r,p={},push=true){if(push&&S.route!=='splash')S.hist.push([S.
 export function back(){const h=S.hist.pop();if(h){S.route=h[0];S.p=h[1];render()}else go(home(),{},false)}
 export function render(){document.getElementById('app').innerHTML=(V[S.route]||V.welcome)()}
 export function refresh(){const a=document.activeElement;if(S.route==='chat'){const r=document.getElementById('msgs');if(r&&V.chatMsgs){const nb=r.scrollHeight-r.scrollTop-r.clientHeight<90;r.innerHTML=V.chatMsgs();if(nb)r.scrollTop=r.scrollHeight}return}if(S.route==='search'){const r=document.getElementById('res');if(r&&V.searchResults)r.innerHTML=V.searchResults();return}
- if(['splash','login','register','add'].includes(S.route))return;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&document.getElementById('app').contains(a))return;render()}
+ if(['splash','login','register','add','terms'].includes(S.route))return;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&document.getElementById('app').contains(a))return;render()}
 
 /* ===== Roles and permissions ===== */
 export const isStaff=()=>S.user&&(S.user.role==='admin'||S.user.role==='founder');
@@ -148,12 +148,15 @@ export function selectHtml(id,opts,cur,allLabel){return `<select id="${id}">${al
 
 /* ===== Login, registration, sessions ===== */
 const portalOk=(role,portal)=>portal==='admin'?(role==='admin'||role==='founder'):role===portal;
+export const TERMS_VERSION='2026-12-11';
 async function startSession(uid){const s=await getDoc(doc(fdb,'users',uid));
  if(!s.exists()){await signOut(auth);toast('Account not found. Please register.');return}
  const u=s.data();
  if(u.blocked){await signOut(auth);toast('This account is blocked.');return}
  if(S.expect&&!portalOk(u.role,S.expect)){const names={customer:'Customer',owner:'Owner',admin:'Admin'};S.expect=null;await signOut(auth);toast('This account is a '+(u.role==='owner'?'Owner':(u.role==='customer'?'Customer':'Admin'))+' account. Please use the '+(u.role==='owner'?'Owner':(u.role==='customer'?'Customer':'Admin'))+' login.');return}
- S.expect=null;S.user={id:uid,role:u.role,perms:u.perms||{},seen:0};listen(uid,u.role,S.user.perms);S.hist=[];go(home(),{},false)}
+ S.expect=null;S.user={id:uid,role:u.role,perms:u.perms||{},seen:0,termsVersion:u.termsVersion||''};listen(uid,u.role,S.user.perms);S.hist=[];
+ if(needsTerms())go('terms',{},false);else go(home(),{},false)}
+export const needsTerms=()=>!!S.user&&(S.user.role==='customer'||S.user.role==='owner')&&S.user.termsVersion!==TERMS_VERSION;
 async function googleLogin(){S.registering=true;try{const c=await signInWithPopup(auth,new GoogleAuthProvider());const id=c.user.uid;const s=await getDoc(doc(fdb,'users',id));
  if(!s.exists()){const name=c.user.displayName||'User';const role=S.portal==='owner'?'owner':'customer';await setDoc(doc(fdb,'users',id),{name,mobile:'',email:c.user.email||'',role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false,showPhone:true,phone:''})}
  S.registering=false;await startSession(id)}catch(err){S.registering=false;aerr(err)}}
@@ -199,6 +202,32 @@ F.fProfile=async()=>{const u=me();const name=document.getElementById('pname').va
 V.notifs=()=>{const ns=db().notifs.slice().sort((a,b)=>b.date-a.date);setTimeout(()=>{if(S.user)S.user.seen=now()},0);
  return topbar(t('Notifications'),{back:1,bell:false})+`<main>${ns.map(n=>`<div class="card pad">${esc(n.text)}<div class="muted">${dt(n.date)}</div></div>`).join('')||'<div class="empty">—</div>'}</main>`};
 V.help=()=>topbar(t('Help and support'),{back:1,bell:false})+`<main><div class="card pad"><b>How do I list a property?</b><p>Register as Property owner, tap Add Property and fill the form. The RentMitra team reviews it before it appears.</p><b>Is it free for customers?</b><p>Yes. Customers never pay to browse or contact owners.</p><b>How long does a listing stay?</b><p>A free listing stays for the number of days shown on your dashboard. You can renew it from Plans and payments.</p><b>Contact</b><p>Email: <a href="mailto:vk2340151@gmail.com">vk2340151@gmail.com</a></p></div></main>`;
+V.terms=()=>topbar('RentMitra',{bell:false})+`<main class="grid">
+ <div class="dhero"><h2>अटी आणि गोपनीयता</h2><div class="muted2">Terms and Privacy</div></div>
+ <div class="card pad grid" style="gap:10px;font-size:14px">
+ <div><b>मराठी सारांश</b></div>
+ <div>• RentMitra फक्त जाहिरात आणि संपर्कासाठी माध्यम आहे. भाडे करार, पैसे आणि घराची पाहणी तुम्ही स्वतः करा.</div>
+ <div>• जाहिरातीतील फोटो आणि माहिती खरी असावी. खोटी किंवा फसवी जाहिरात दिल्यास ती काढली जाईल.</div>
+ <div>• तुमचा मोबाईल नंबर फक्त समोरच्या व्यक्तीशी संपर्कासाठी दाखवला जातो.</div>
+ <div>• RentMitra टीम कोणतीही जाहिरात मंजूर, नाकारू किंवा काढू शकते.</div>
+ <div>• पैसे UPI ने भरले जातात आणि टीम पडताळल्यावरच प्लॅन लागू होतो.</div>
+ <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
+ <div><b>English summary</b></div>
+ <div>• RentMitra is only a platform to list and contact. Sign rent agreements and inspect property yourself.</div>
+ <div>• Listings and photos must be genuine. Fake listings will be removed.</div>
+ <div>• Your mobile number is shown only to the person you deal with.</div>
+ <div>• The RentMitra team may approve, reject or remove any listing.</div>
+ <div>• Payments are by UPI and plans start only after the team verifies them.</div>
+ <div class="muted" style="font-size:13px">पूर्ण धोरण: <a href="privacy.html" target="_blank" rel="noopener">Privacy and terms</a> · मदत: vk2340151@gmail.com</div>
+ </div>
+ <form id="fTerms" class="card pad grid" style="gap:12px">
+ <label class="row" style="flex-wrap:nowrap;align-items:flex-start;font-size:14px"><input id="tAgree" type="checkbox" style="width:20px;height:20px;margin-top:2px;flex:none"><span>मी वरील अटी आणि गोपनीयता धोरण वाचले आहे आणि मान्य करतो. <span class="muted">I have read and accept the Terms and Privacy Policy.</span></span></label>
+ <button id="tBtn" class="btn full" disabled>पुढे जा · Continue</button>
+ </form></main>`;
+CH.tAgree=el=>{const b=document.getElementById('tBtn');if(b)b.disabled=!el.checked};
+F.fTerms=async()=>{if(!document.getElementById('tAgree')?.checked)return;
+ try{await updateDoc(doc(fdb,'users',S.user.id),{termsVersion:TERMS_VERSION,termsAt:now()});S.user.termsVersion=TERMS_VERSION;S.hist=[];go(home(),{},false);toast('धन्यवाद · Thank you')}catch(e){onErr(e)}};
+
 V.privacy=()=>topbar(t('Privacy and terms'),{back:1,bell:false})+`<main><div class="card pad"><p>RentMitra uses your name, mobile number, email and listing details only to run the service. Owner phone numbers are shown only to signed-in customers, and only if the owner allows it. We do not sell your data.</p><p>Listings must be genuine. Fake or duplicate listings are removed and accounts may be blocked.</p><a class="btn navy full" target="_blank" rel="noopener" href="privacy.html">Read the full Privacy Policy</a></div></main>`;
 
 /* ===== Boot ===== */
@@ -215,6 +244,7 @@ export function boot(){
  document.addEventListener('touchstart',arm,{once:true,capture:true,passive:true});
  window.addEventListener('popstate',()=>{
   if(!armed)return;
+  if(needsTerms()&&S.route==='terms'){history.pushState({rm:1},'');return}
   const zm=document.querySelector('.zoom');if(zm){zm.remove();history.pushState({rm:1},'');return}
   if(S.hist.length){back();history.pushState({rm:1},'');return}
   if(S.route!==home()&&S.route!=='welcome'&&S.route!=='splash'){go(home(),{},false);history.pushState({rm:1},'');return}
