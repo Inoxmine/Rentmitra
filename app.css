@@ -163,3 +163,7 @@ h3{font-family:var(--f-display);font-weight:700;letter-spacing:-.2px}
 .btn.navy{background:linear-gradient(135deg,var(--navy),#1d4f8c)}
 .chips button{border-radius:999px}
 input,select,textarea{border-radius:12px}
+
+.hero select{background:#fff;color:#14213d;border-radius:12px;padding:12px;width:100%}
+.hero input{width:100%;margin-bottom:10px}
+.hero h1{font-size:24px;line-height:1.3}
