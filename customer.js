@@ -1,5 +1,5 @@
 // RentMitra customer screens: home, search, favourites, enquiries, property details, reports.
-import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser,AMEN,revsFor,saveRev} from './core.js';
+import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser,AMEN,revsFor,saveRev,needMobile} from './core.js';
 import './chat.js';
 import './services.js';
 import {areaBox,mapInit} from './geo.js';
@@ -13,7 +13,7 @@ function filtered(){const f=S.f;const q=f.q.toLowerCase(),ar=f.area.toLowerCase(
 V.searchResults=()=>list(filtered());
 
 V.home=()=>{const ap=filtered();const fe=ap.filter(isFeat);const lt=ap.filter(l=>!isFeat(l));
- return topbar('RentMitra')+`<main><div class="hero"><h1>${t('Find Your Space. Rent With Confidence.')}</h1><input id="hq" placeholder="${t('Search place, city or area')}" value="${esc(S.f.q)}">
+ return topbar('RentMitra')+`<main><div class="hero"><h1>${t('Everything You Need, All in One Place.')}</h1><p>${t('Your city, every need, your trusted digital place.')}</p><input id="hq" placeholder="${t('Search place, city or area')}" value="${esc(S.f.q)}">
  <button class="btn full" data-act="hsearch" style="margin-bottom:10px">🔍 ${t('Search')}</button>
  ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
  <button class="btn full" data-act="postany" style="margin-bottom:10px">+ ${t('Post your ad')}</button><button class="btn ghost full" data-act="go" data-r="calc" style="margin-bottom:10px">🧮 ${t('How much rent can I afford?')}</button><button class="btn ghost full" data-act="go" data-r="map" style="margin-bottom:10px">📍 ${t('View on map')}</button><div class="tiles"><button class="tile" data-act="go" data-r="search"><span>🏠</span>${t('Home Rent')}</button>${SVC.map(c=>`<button class="tile" data-act="svc" data-v="${c[0]}"><span>${c[3]}</span>${esc(catName(c[0]))}</button>`).join('')}</div>
@@ -47,7 +47,7 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('
  <p style="margin:0">${esc(l.desc)}</p>
  <div class="card pad"><b>${esc(o.name||'Owner')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
  ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on RentMitra.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The owner keeps the phone number private. Send an enquiry below.</div>`}
- <form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, is this property still available?</textarea></label><button class="btn full">${t('Send enquiry')}</button></form>${amenHtml(l)}${revPlace(l)}<button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
+ ${needMobile(u)}<form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, is this property still available?</textarea></label><button class="btn full">${t('Send enquiry')}</button></form>${amenHtml(l)}${revPlace(l)}<button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}</main>`};
 
 A.open=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);
@@ -58,7 +58,7 @@ A.resetf=()=>{resetF();render()};
 A.report=b=>{document.getElementById('repBox').innerHTML=`<form id="fRep" class="grid" data-id="${b.dataset.id}"><label>Reason<select id="rrs"><option>Fake listing</option><option>Duplicate listing</option><option>Wrong price or details</option><option>Already rented</option><option>Suspicious owner</option></select></label><button class="btn full">${t('Report listing')}</button></form>`};
 F.fRep=async form=>{const id=form.dataset.id;const l=db().listings.find(x=>x.id===id)||{};const rid=uid();
  try{await setDoc(doc(fdb,'reports',rid),{listingId:id,listingTitle:l.title||'',by:S.user.id,byName:(me()||{}).name||'',reason:document.getElementById('rrs').value,date:now()});notify('admin','A listing was reported: '+(l.title||id));toast('Report sent to the RentMitra team');document.getElementById('repBox').innerHTML=''}catch(e){onErr(e)}};
-F.fEnq=form=>{const l=db().listings.find(x=>x.id===form.dataset.id);const u=me();
+F.fEnq=form=>{const l=db().listings.find(x=>x.id===form.dataset.id);const u=me();if(!u.mobile){toast(t('Add your mobile number first'));go('profile');return}
  db().enquiries.unshift({id:uid(),listingId:l.id,listingTitle:l.title,customerId:u.id,customerName:u.name,customerMobile:u.mobile||'',ownerId:l.ownerId,msg:document.getElementById('emsg').value.trim(),date:now()});DB.save();
  notify(l.ownerId,`New enquiry on "${l.title}".`);toast('Enquiry sent');go('enquiries',{},false)};
 

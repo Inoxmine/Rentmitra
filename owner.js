@@ -1,18 +1,18 @@
 // RentMitra owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
 import {pickerInit} from './geo.js';
-import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName,AMEN} from './core.js';
+import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName,AMEN,needMobile} from './core.js';
 
 const mine=()=>db().listings.filter(l=>l.ownerId===S.user.id).sort((a,b)=>(b.created||0)-(a.created||0));
 const brokerActive=()=>(me()?.brokerUntil||0)>now();
 
 V.dash=()=>{const ls=mine(),es=db().enquiries.filter(e=>e.ownerId===S.user.id),o=me()||{};const set=db().settings;
  const soon=ls.filter(l=>l.status==='approved'&&daysLeft(l)<=7);
- return topbar(t('Dashboard'))+`<main><div class="dhero"><div class="muted2">${t('Welcome')}</div><h2>${esc(o.name||'')}</h2>${o.verified?`<span class="vbadge">✔ ${t('Verified owner')}</span>`:`<span class="vbadge off">${t('Verification pending')}</span>`}</div>
+ return topbar(t('Dashboard'))+`<main>${needMobile(me())}<div class="dhero"><div class="muted2">${t('Welcome')}</div><h2>${esc(o.name||'')}</h2>${o.verified?`<span class="vbadge">✔ ${t('Verified owner')}</span>`:`<span class="vbadge off">${t('Verification pending')}</span>`}</div>
  ${newEnq()?`<div class="note"><b>${newEnq()}</b> ${t('New enquiries')} <button class="link" data-act="go" data-r="oenq">${t('View')}</button></div>`:''}
  ${soon.map(l=>`<div class="note warn">${daysLeft(l)>0?`"${esc(l.title)}" expires in ${daysLeft(l)} day(s).`:`"${esc(l.title)}" has expired and is hidden.`} <button class="link" data-act="renew" data-id="${l.id}">${t('Renew')}</button></div>`).join('')}
  <div class="stats"><button class="stat s-all" data-act="stat" data-v="all"><b>${ls.length}</b>${t('Total listings')}</button><button class="stat s-ok" data-act="stat" data-v="approved"><b>${ls.filter(l=>stateOf(l)==='approved').length}</b>${t('Approved')}</button><button class="stat s-warn" data-act="stat" data-v="pending"><b>${ls.filter(l=>l.status==='pending').length}</b>${t('Pending')}</button><button class="stat s-nav" data-act="stat" data-v="all"><b>${ls.reduce((a,l)=>a+(l.views||0),0)}</b>${t('Views')}</button><button class="stat s-or" data-act="stat" data-v="oenq"><b>${es.length}</b>${t('Enquiries')}</button></div>
  <button class="btn ghost full" data-act="go" data-r="oenq">💬 ${t('Enquiries on my listings')}${newEnq()?' <b>•</b>':''}</button><button class="btn ghost full" data-act="go" data-r="enquiries">${t('My enquiries')}</button><button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn ghost full" data-act="go" data-r="addsvc">+ ${t('Add Service')}</button><button class="btn ghost full" data-act="go" data-r="receipt">${t('Rent receipt')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>
- <div class="muted">Free plan: up to ${set.maxFree||3} listings${brokerActive()?'. Broker plan active until '+dt(o.brokerUntil)+'.':'.'}</div></main>`+nav()};
+ <div class="muted">${set.maxFree>0?'Free plan: up to '+set.maxFree+' listings':t('Free launch period: no listing limit')}${brokerActive()?'. Broker plan active until '+dt(o.brokerUntil)+'.':'.'}</div></main>`+nav()};
 
 const TABS=[['all','All'],['pending','Pending'],['approved','Approved'],['rejected','Rejected'],['suspended','Suspended'],['expired','Expired']];
 V.listings=()=>{const tab=S.tab&&TABS.some(x=>x[0]===S.tab)?S.tab:'all';const ls=mine().filter(l=>tab==='all'||stateOf(l)===tab);
@@ -49,7 +49,7 @@ function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload
 F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElementById(i).value.trim();const title=g('atitle'),area=g('aarea');const set=db().settings;
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
-  if(all.length>=(set.maxFree||3)&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
+  if(set.maxFree>0&&all.length>=set.maxFree&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
  const files=[...document.getElementById('aphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
  const data={title,cat:g('acat'),rent:+g('arent'),deposit:+g('adep'),state:STATE,district:g('adist'),city:g('acity'),area,address:g('aaddr'),bhk:+g('abhk'),bath:+g('abath'),furn:g('afurn'),pref:g('apref'),parking:g('apark')==='1',amen:[...document.querySelectorAll('input[name=amen]:checked')].map(x=>x.value),lat:parseFloat(g('alat'))||0,lng:parseFloat(g('alng'))||0,video:/^https:\/\//.test(g('avideo'))?g('avideo'):'',desc:g('adesc'),status:'pending',updated:now()};
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
@@ -74,7 +74,7 @@ CH.sdist=el=>{document.getElementById('scity').innerHTML=(DISTRICTS[el.value]||[
 F.fSvc=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElementById(i).value.trim();const title=g('stitle'),area=g('sarea');const set=db().settings;
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
-  if(all.length>=(set.maxFree||3)&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
+  if(set.maxFree>0&&all.length>=set.maxFree&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
  const subs=[...document.querySelectorAll('input[name=ssub]:checked')].map(x=>x.value);if(!subs.length){toast(t('Choose at least one service type'));return}
  const files=[...document.getElementById('sphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
  const data={kind:'service',title,cat:g('scat'),rent:+g('sprice'),deposit:0,unit:g('sunit'),subs,state:STATE,district:g('sdist'),city:g('scity'),area,address:'',bhk:0,bath:0,furn:'',pref:'any',parking:false,desc:g('sdesc'),status:'pending',updated:now()};
