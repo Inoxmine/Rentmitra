@@ -1,5 +1,5 @@
 // RentMitra customer screens: home, search, favourites, enquiries, property details, reports.
-import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser} from './core.js';
+import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser,AMEN,revsFor,saveRev} from './core.js';
 import './chat.js';
 import './services.js';
 import {areaBox,mapInit} from './geo.js';
@@ -8,7 +8,7 @@ const allCities=()=>[...new Set(DISTRICT_NAMES.flatMap(d=>DISTRICTS[d]))].sort()
 
 function filtered(){const f=S.f;const q=f.q.toLowerCase(),ar=f.area.toLowerCase();
  return db().listings.filter(isLive).filter(l=>l.kind!=='service').filter(l=>(!f.district||distOf(l)===f.district)&&(!f.city||l.city===f.city)&&(!ar||((l.area||'')+' '+(l.address||'')).toLowerCase().includes(ar))&&(!f.cat||l.cat===f.cat)
-  &&(!f.min||l.rent>=+f.min)&&(!f.max||l.rent<=+f.max)&&(!f.dmax||l.deposit<=+f.dmax)&&(!f.bhk||l.bhk>=+f.bhk)&&(!f.furn||l.furn===f.furn)&&(!f.pref||l.pref===f.pref||l.pref==='any')&&(!f.park||l.parking)&&(f.avail!=='1'||l.avail)
+  &&(!f.min||l.rent>=+f.min)&&(!f.max||l.rent<=+f.max)&&(!f.dmax||l.deposit<=+f.dmax)&&(!f.bhk||l.bhk>=+f.bhk)&&(!f.furn||l.furn===f.furn)&&(!f.pref||l.pref===f.pref||l.pref==='any')&&(!f.park||l.parking)&&(f.avail!=='1'||l.avail)&&(!(f.amen&&f.amen.length)||f.amen.every(a=>(l.amen||[]).includes(a)))
   &&(!q||((l.title||'')+(l.area||'')+(l.city||'')+(l.address||'')+(l.desc||'')).toLowerCase().includes(q))).sort((a,b)=>isFeat(b)-isFeat(a)||(f.sort==='low'?(a.rent||0)-(b.rent||0):f.sort==='high'?(b.rent||0)-(a.rent||0):0)||(b.created||0)-(a.created||0))}
 V.searchResults=()=>list(filtered());
 
@@ -16,7 +16,7 @@ V.home=()=>{const ap=filtered();const fe=ap.filter(isFeat);const lt=ap.filter(l=
  return topbar('RentMitra')+`<main><div class="hero"><h1>${t('Find Your Space. Rent With Confidence.')}</h1><input id="hq" placeholder="${t('Search place, city or area')}" value="${esc(S.f.q)}">
  <button class="btn full" data-act="hsearch" style="margin-bottom:10px">🔍 ${t('Search')}</button>
  ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
- <button class="btn full" data-act="postany" style="margin-bottom:10px">+ ${t('Post your ad')}</button><button class="btn ghost full" data-act="go" data-r="map" style="margin-bottom:10px">📍 ${t('View on map')}</button><div class="tiles"><button class="tile" data-act="go" data-r="search"><span>🏠</span>${t('Home Rent')}</button>${SVC.map(c=>`<button class="tile" data-act="svc" data-v="${c[0]}"><span>${c[3]}</span>${esc(catName(c[0]))}</button>`).join('')}</div>
+ <button class="btn full" data-act="postany" style="margin-bottom:10px">+ ${t('Post your ad')}</button><button class="btn ghost full" data-act="go" data-r="calc" style="margin-bottom:10px">🧮 ${t('How much rent can I afford?')}</button><button class="btn ghost full" data-act="go" data-r="map" style="margin-bottom:10px">📍 ${t('View on map')}</button><div class="tiles"><button class="tile" data-act="go" data-r="search"><span>🏠</span>${t('Home Rent')}</button>${SVC.map(c=>`<button class="tile" data-act="svc" data-v="${c[0]}"><span>${c[3]}</span>${esc(catName(c[0]))}</button>`).join('')}</div>
  <div class="chips">${CATS.map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
  ${fe.length?`<h3>${t('Featured')}</h3>${list(fe)}`:''}<h3>${t('Latest listings')}</h3>${list(lt)}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
@@ -29,7 +29,7 @@ V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCitie
  <div class="two"><label>${t('Furnishing')}${selectHtml('ffurn',[['furnished','Furnished'],['semi','Semi'],['unfurnished','Unfurnished']],f.furn,t('All'))}</label><label>${t('Preference')}${selectHtml('fpref',[['family','Family'],['bachelor','Bachelor'],['girls','Girls only'],['boys','Boys only']],f.pref,t('All'))}</label></div>
  <div class="two"><label>${t('Parking')}${selectHtml('fpark',[['1','Yes']],f.park,t('All'))}</label><label>Availability${selectHtml('favail',[['1','Available only']],f.avail,'Show all')}</label></div>
  <label>${t('Sort by')}${selectHtml('fsort',[['low',t('Rent: low to high')],['high',t('Rent: high to low')]],f.sort||'',t('Newest first'))}</label>
- <button class="btn ghost sm" data-act="resetf">Clear filters</button></div><div id="res">${V.searchResults()}</div></main>`+nav()};
+ <button class="btn ghost sm" data-act="resetf">Clear filters</button></div><div class="chips" style="margin:6px 0">${AMEN.map(a=>`<button class="${(S.f.amen||[]).includes(a[0])?'on':''}" data-act="amen" data-v="${a[0]}">${t(a[1])}</button>`).join('')}</div><div id="res">${V.searchResults()}</div></main>`+nav()};
 V.favs=()=>{const u=me();const ls=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));return topbar(t('Favourites'))+`<main>${S.cmp.length>=2?`<button class="btn navy full" data-act="cmpview">${t('Compare')} (${S.cmp.length})</button>`:''}${ls.length?list(ls):`<div class="empty">${t('No favourites yet')}</div>`}</main>`+nav()};
 V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sort((a,b)=>b.date-a.date);
  return topbar(t('Enquiries'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId);return `<div class="card pad" ${l?`data-act="open" data-id="${l.id}"`:''}><b>${esc(l?l.title:(e.listingTitle||'Listing'))}</b><div class="muted">${dt(e.date)}</div><div>${esc(e.msg)}</div><div class="row"><button class="btn sm" data-act="chat" data-id="${e.id}">${t('Chat')}${threadUnread(e.id)?' ('+threadUnread(e.id)+')':''}</button></div></div>`}).join(''):`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
@@ -47,7 +47,7 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('
  <p style="margin:0">${esc(l.desc)}</p>
  <div class="card pad"><b>${esc(o.name||'Owner')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
  ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on RentMitra.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The owner keeps the phone number private. Send an enquiry below.</div>`}
- <form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, is this property still available?</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
+ <form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, is this property still available?</textarea></label><button class="btn full">${t('Send enquiry')}</button></form>${amenHtml(l)}${revPlace(l)}<button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}</main>`};
 
 A.open=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);
@@ -111,3 +111,28 @@ V.post=()=>{const card=(act,r,ic,ttl,sub)=>`<button class="mcard" data-act="${ac
  ${card('go','addsvc','🔧','Service ad','Repair, cleaning, shifting, events')}
  ${card('go','dash','📋','Your ads and enquiries','My Space')}
 </main>`+nav()};
+
+/* amenities */
+A.amen=b=>{const v=b.dataset.v;const a=S.f.amen||[];S.f.amen=a.includes(v)?a.filter(x=>x!==v):[...a,v];render()};
+const amenHtml=l=>{const xs=(l.amen||[]).map(k=>{const x=AMEN.find(a=>a[0]===k);return x?`<span class="chip on">${t(x[1])}</span>`:''}).join('');return xs?`<div class="chips" style="margin:10px 0">${xs}</div>`:''};
+
+/* reviews: one per customer per listing, only after an enquiry */
+const revPlace=l=>{setTimeout(()=>loadRevs(l.id),0);return '<section class="card pad" id="revs" style="margin:10px 0"><b>'+t('Reviews')+'</b></section>'};
+async function loadRevs(id){const box=document.getElementById('revs');if(!box)return;
+ let rs=[];try{rs=await revsFor(id)}catch(e){box.innerHTML='<b>'+t('Reviews')+'</b><div class="muted">'+t('Reviews are not available right now')+'</div>';return}
+ const avg=rs.length?(rs.reduce((s,r)=>s+(+r.rating||0),0)/rs.length).toFixed(1):'';
+ const l=db().listings.find(x=>x.id===id);const u=me();
+ const enq=u&&l?db().enquiries.find(e=>e.listingId===id&&e.customerId===u.id):null;
+ const mine=u&&rs.find(r=>r.customerId===u.id);
+ const canWrite=isUser()&&u&&l&&u.id!==l.ownerId&&enq&&!mine;
+ box.innerHTML=`<div class="row sp"><b>${t('Reviews')}</b><span>${rs.length?'★ '+avg+' ('+rs.length+')':t('No reviews yet')}</span></div>
+ ${rs.map(r=>`<div style="margin-top:8px"><b>${esc(r.customerName||'')}</b> <span>${'★'.repeat(+r.rating||0)}</span><div class="muted">${esc(r.text||'')}</div></div>`).join('')}
+ ${canWrite?`<form id="fRev" class="grid" data-id="${id}" data-enq="${enq.id}" style="margin-top:10px"><label>${t('Your rating')}<select id="rrate">${[5,4,3,2,1].map(n=>`<option value="${n}">${n} ★</option>`).join('')}</select></label><label>${t('Your review')}<textarea id="rtext" maxlength="300" required></textarea></label><button class="btn full">${t('Submit review')}</button></form>`:''}`}
+F.fRev=async form=>{const u=me();const id=form.dataset.id;const l=db().listings.find(x=>x.id===id)||{};
+ try{await saveRev({id:id+'_'+u.id,listingId:id,ownerId:l.ownerId||'',customerId:u.id,customerName:u.name||'',enqId:form.dataset.enq,rating:+document.getElementById('rrate').value,text:document.getElementById('rtext').value.trim(),date:now()});toast(t('Review saved'));loadRevs(id)}
+ catch(e){toast(t('Could not save review. Try again later.'))}};
+
+/* rent calculator */
+V.calc=()=>topbar(t('Rent calculator'),{back:1})+`<main><form id="fCalc" class="grid"><label>${t('Monthly take-home salary')} (₹)<input id="csal" type="number" min="0" required></label><label>${t('Existing EMI per month')} (₹)<input id="cemi" type="number" min="0" value="0"></label><button class="btn full">${t('Calculate')}</button></form><div id="cres" style="margin-top:12px"></div><div class="note">${t('This is only an estimate. Check your own budget before you sign.')}</div></main>`+nav();
+F.fCalc=()=>{const sal=+document.getElementById('csal').value||0,emi=+document.getElementById('cemi').value||0;const left=Math.max(0,sal-emi);const maxRent=Math.round(left*0.3);const dep=maxRent*2;
+ document.getElementById('cres').innerHTML=`<div class="card pad"><b>${t('Suggested maximum rent')}</b><div class="price">₹${maxRent.toLocaleString('en-IN')} / ${t('mo')}</div><div class="muted">${t('About 30% of money left after EMI')}</div><div>${t('Deposit to plan for')}: ~₹${dep.toLocaleString('en-IN')}</div></div>`};
