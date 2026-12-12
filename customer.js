@@ -96,3 +96,6 @@ A.cmpclear=()=>{S.cmp=[];saveCmp();go('favs',{},false)};
 V.compare=()=>{const ls=S.cmp.map(id=>db().listings.find(l=>l.id===id)).filter(l=>l&&isLive(l));
  const rows=[['Rent',l=>inr(l.rent)+' /'+t('mo')],['Deposit',l=>inr(l.deposit)],['Place',l=>placeOf(l)],['BHK',l=>l.bhk||'-'],['Bathroom',l=>l.bath||'-'],['Furnishing',l=>l.furn||'-'],['Parking',l=>l.parking?'✔':'✘'],['Preference',l=>l.pref||'-']];
  return topbar(t('Compare'),{back:1})+`<main>${ls.length<2?`<div class="empty">${t('Add at least 2 to compare')}</div>`:`<div class="cmpwrap"><table class="cmp"><tr><th></th>${ls.map(l=>`<td><b>${esc(l.title)}</b></td>`).join('')}</tr>${rows.map(r=>`<tr><th>${t(r[0])}</th>${ls.map(l=>`<td>${esc(String(r[1](l)))}</td>`).join('')}</tr>`).join('')}</table></div><button class="btn ghost full" data-act="cmpclear">${t('Clear')}</button>`}</main>`+nav()};
+
+/* welcome search bar */
+F.wsearch=f=>{const q=(f.querySelector('input')||{}).value||'';resetF();S.f.q=q.trim();go('search')};
