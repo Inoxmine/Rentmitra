@@ -1,6 +1,6 @@
 // RentMitra owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
 import {pickerInit} from './geo.js';
-import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName} from './core.js';
+import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName} from './core.js';
 
 const mine=()=>db().listings.filter(l=>l.ownerId===S.user.id).sort((a,b)=>(b.created||0)-(a.created||0));
 const brokerActive=()=>(me()?.brokerUntil||0)>now();
@@ -11,7 +11,7 @@ V.dash=()=>{const ls=mine(),es=db().enquiries.filter(e=>e.ownerId===S.user.id),o
  ${newEnq()?`<div class="note"><b>${newEnq()}</b> ${t('New enquiries')} <button class="link" data-act="go" data-r="oenq">${t('View')}</button></div>`:''}
  ${soon.map(l=>`<div class="note warn">${daysLeft(l)>0?`"${esc(l.title)}" expires in ${daysLeft(l)} day(s).`:`"${esc(l.title)}" has expired and is hidden.`} <button class="link" data-act="renew" data-id="${l.id}">${t('Renew')}</button></div>`).join('')}
  <div class="stats"><button class="stat s-all" data-act="stat" data-v="all"><b>${ls.length}</b>${t('Total listings')}</button><button class="stat s-ok" data-act="stat" data-v="approved"><b>${ls.filter(l=>stateOf(l)==='approved').length}</b>${t('Approved')}</button><button class="stat s-warn" data-act="stat" data-v="pending"><b>${ls.filter(l=>l.status==='pending').length}</b>${t('Pending')}</button><button class="stat s-nav" data-act="stat" data-v="all"><b>${ls.reduce((a,l)=>a+(l.views||0),0)}</b>${t('Views')}</button><button class="stat s-or" data-act="stat" data-v="oenq"><b>${es.length}</b>${t('Enquiries')}</button></div>
- <button class="btn ghost full" data-act="go" data-r="${S.user&&S.user.role==='owner'?'oenq':'enquiries'}">💬 ${t('Enquiries')}${newEnq()?' <b>•</b>':''}</button><button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn ghost full" data-act="go" data-r="addsvc">+ ${t('Add Service')}</button><button class="btn ghost full" data-act="go" data-r="receipt">${t('Rent receipt')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>
+ <button class="btn ghost full" data-act="go" data-r="oenq">💬 ${t('Enquiries on my listings')}${newEnq()?' <b>•</b>':''}</button><button class="btn ghost full" data-act="go" data-r="enquiries">${t('My enquiries')}</button><button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn ghost full" data-act="go" data-r="addsvc">+ ${t('Add Service')}</button><button class="btn ghost full" data-act="go" data-r="receipt">${t('Rent receipt')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>
  <div class="muted">Free plan: up to ${set.maxFree||3} listings${brokerActive()?'. Broker plan active until '+dt(o.brokerUntil)+'.':'.'}</div></main>`+nav()};
 
 const TABS=[['all','All'],['pending','Pending'],['approved','Approved'],['rejected','Rejected'],['suspended','Suspended'],['expired','Expired']];
@@ -33,7 +33,7 @@ A.renew=b=>go('plans',{listingId:b.dataset.id});
 
 V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};setTimeout(()=>pickerInit(+l.lat,+l.lng),60);const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
- return topbar(l.id?t('Edit'):t('Add Property'),{back:S.p.id?1:0})+`<main><form id="fAdd" class="grid" data-id="${l.id||''}"><label>${t('Title')}<input id="atitle" value="${v('title')}" required maxlength="80"></label><label>${t('Property type')}${sel('acat',CATS.map(c=>[c[0],catName(c[0])]),l.cat)}</label>
+ return topbar(l.id?t('Edit'):t('Add Property'),{back:S.p.id?1:0})+`<main>${verifyBadge()}<form id="fAdd" class="grid" data-id="${l.id||''}"><label>${t('Title')}<input id="atitle" value="${v('title')}" required maxlength="80"></label><label>${t('Property type')}${sel('acat',CATS.map(c=>[c[0],catName(c[0])]),l.cat)}</label>
  <div class="two"><label>${t('Rent / month')} (₹)<input id="arent" inputmode="numeric" value="${v('rent')}" required></label><label>${t('Deposit')} (₹)<input id="adep" inputmode="numeric" value="${v('deposit')}" required></label></div>
  <div class="note">State: ${STATE}</div><div class="two"><label>${t('District')}${selectHtml('adist',DISTRICT_NAMES,dist)}</label><label>${t('City')}<select id="acity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <label>${t('Location / area')}<input id="aarea" value="${v('area')}" required placeholder="e.g. Station Road"></label>
@@ -61,7 +61,7 @@ CH.scat=el=>{document.getElementById('ssubs').innerHTML=subBoxes(el.value,[])};
 const UNITS=['per visit','per day','per hour','per event','per shifting','per month','fixed price'];
 V.addsvc=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
- const pc=l.cat||S.p.cat||'';return topbar(l.id?t('Edit'):(pc==='svc_biz'?t('Post business ad'):t('Add Service')),{back:1})+`<main><form id="fSvc" class="grid" data-id="${l.id||''}"><label>${t('Service name')}<input id="stitle" value="${v('title')}" required maxlength="80" placeholder="e.g. Patil Plumbing Service"></label>
+ const pc=l.cat||S.p.cat||'';return topbar(l.id?t('Edit'):(pc==='svc_biz'?t('Post business ad'):t('Add Service')),{back:1})+`<main>${verifyBadge()}<form id="fSvc" class="grid" data-id="${l.id||''}"><label>${t('Service name')}<input id="stitle" value="${v('title')}" required maxlength="80" placeholder="e.g. Patil Plumbing Service"></label>
  <label>${t('Service category')}${sel('scat',SVC.map(c=>[c[0],catName(c[0])]),pc)}</label>
  <div><b>${t('Service types')}</b><div id="ssubs" class="subs">${subBoxes(pc||SVC[0][0],l.subs||[])}</div></div>
  <div class="two"><label>${t('Price')} (₹)<input id="sprice" inputmode="numeric" value="${v('rent')}" required></label><label>${t('Per')}${sel('sunit',UNITS.map(u=>[u,t(u)]),l.unit||'per visit')}</label></div>

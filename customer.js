@@ -1,5 +1,5 @@
 // RentMitra customer screens: home, search, favourites, enquiries, property details, reports.
-import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC} from './core.js';
+import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser} from './core.js';
 import './chat.js';
 import './services.js';
 import {areaBox,mapInit} from './geo.js';
@@ -16,7 +16,7 @@ V.home=()=>{const ap=filtered();const fe=ap.filter(isFeat);const lt=ap.filter(l=
  return topbar('RentMitra')+`<main><div class="hero"><h1>${t('Find Your Space. Rent With Confidence.')}</h1><input id="hq" placeholder="${t('Search place, city or area')}" value="${esc(S.f.q)}">
  <button class="btn full" data-act="hsearch" style="margin-bottom:10px">🔍 ${t('Search')}</button>
  ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
- <button class="btn ghost full" data-act="go" data-r="map" style="margin-bottom:10px">📍 ${t('View on map')}</button><div class="tiles"><button class="tile" data-act="go" data-r="search"><span>🏠</span>${t('Home Rent')}</button>${SVC.map(c=>`<button class="tile" data-act="svc" data-v="${c[0]}"><span>${c[3]}</span>${esc(catName(c[0]))}</button>`).join('')}</div>
+ <button class="btn full" data-act="postany" style="margin-bottom:10px">+ ${t('Post your ad')}</button><button class="btn ghost full" data-act="go" data-r="map" style="margin-bottom:10px">📍 ${t('View on map')}</button><div class="tiles"><button class="tile" data-act="go" data-r="search"><span>🏠</span>${t('Home Rent')}</button>${SVC.map(c=>`<button class="tile" data-act="svc" data-v="${c[0]}"><span>${c[3]}</span>${esc(catName(c[0]))}</button>`).join('')}</div>
  <div class="chips">${CATS.map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
  ${fe.length?`<h3>${t('Featured')}</h3>${list(fe)}`:''}<h3>${t('Latest listings')}</h3>${list(lt)}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
@@ -37,7 +37,7 @@ V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sor
 V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('',{back:1})+'<main class="empty">Not found</main>';if(l.kind==='service')return V.sdetail(l);setTimeout(()=>mapInit(l),60);const o=db().users.find(u=>u.id===l.ownerId)||{};const u=me();
  const canCall=o.showPhone!==false&&o.mobile&&u;const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
- <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${u?.role==='customer'?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
+ <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}${statusPill(l)}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Rented out')}</span></div>
  <div class="muted">${esc(placeOf(l))}${l.address?' · '+esc(l.address):''}</div>
  <div id="dmap" class="dmap" ${l.lat&&l.lng?'':'hidden'}></div>${areaBox(l)}
@@ -51,7 +51,7 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}</main>`};
 
 A.open=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);
- if(l&&S.user&&S.user.role==='customer'&&isLive(l)&&typeof l.views==='number'){l.views++;DB.save()}go('detail',{id})};
+ if(l&&S.user&&isUser()&&isLive(l)&&typeof l.views==='number'){l.views++;DB.save()}go('detail',{id})};
 A.fav=b=>{if(!S.user){go('login');return}const u=me(),id=b.dataset.id;u.saved=(u.saved||[]).includes(id)?u.saved.filter(x=>x!==id):[...(u.saved||[]),id];updateDoc(doc(fdb,'users',u.id),{saved:u.saved}).catch(onErr);render()};
 A.hcat=b=>{resetF();S.f.cat=b.dataset.v;go('search')};
 A.resetf=()=>{resetF();render()};
@@ -102,3 +102,12 @@ V.compare=()=>{const ls=S.cmp.map(id=>db().listings.find(l=>l.id===id)).filter(l
 F.wsearch=f=>{const q=(f.querySelector('input')||{}).value||'';resetF();S.f.q=q.trim();go('search')};
 
 A.hsearch=()=>{const el=document.getElementById('hq');S.f.q=el?el.value.trim():S.f.q;go('search')};
+
+A.postany=()=>{if(!S.user){S.portal='customer';go('login');return}go('post')};
+V.post=()=>{const card=(act,r,ic,ttl,sub)=>`<button class="mcard" data-act="${act}" ${r?`data-r="${r}"`:''}><span class="mi">${ic}</span><span class="mt"><b>${t(ttl)}</b><small>${t(sub)}</small></span><span class="ma">›</span></button>`;
+ return topbar(t('Post your ad'),{back:1})+`<main class="wmenu">${verifyBadge()}
+ ${card('go','add','🏠','Rent out a home or room','Flat, room, PG, hostel')}
+ ${card('postbiz','','🏪','Shop and Business Ads','Shops, hotels, clinics and offices')}
+ ${card('go','addsvc','🔧','Service ad','Repair, cleaning, shifting, events')}
+ ${card('go','dash','📋','Your ads and enquiries','My Space')}
+</main>`+nav()};
