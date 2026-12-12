@@ -1,6 +1,6 @@
 // RentMitra services: Home Repair, Cleaning, Event Management, Home Shifting, Furniture on Rent.
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
-import {S,V,A,CH,t,esc,inr,db,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser} from './core.js';
+import {S,V,A,CH,t,esc,inr,db,DB,dt,now,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile} from './core.js';
 
 A.svc=b=>go('services',{cat:b.dataset.v,dist:'',sub:''});
 A.ssub=b=>{S.p.sub=b.dataset.v;render()};
@@ -10,16 +10,24 @@ V.services=()=>{const cat=S.p.cat,dist=S.p.dist||'',sb=S.p.sub||'';
  const ls=db().listings.filter(l=>l.kind==='service'&&isLive(l)&&l.cat===cat&&(!dist||distOf(l)===dist)&&(!sb||(l.subs||[]).includes(sb))).sort((a,b)=>isFeat(b)-isFeat(a)||(b.created||0)-(a.created||0));
  return topbar(catName(cat),{back:1})+`<main>${cat==='svc_biz'?`<button class="btn full" data-act="postbiz" style="margin-bottom:10px">+ ${t('Post your business ad')}</button><div class="note">${t('Free for the first 3 months')}</div>`:''}<div class="chips"><button class="${sb?'':'on'}" data-act="ssub" data-v="">${t('All types')}</button>${(SUBS[cat]||[]).map(x=>`<button class="${sb===x[0]?'on':''}" data-act="ssub" data-v="${x[0]}">${esc(subName(cat,x[0]))}</button>`).join('')}</div>${selectHtml('svdist',DISTRICT_NAMES,dist,STATE+' – '+t('All'))}${ls.length?`<div class="grid">${ls.map(card).join('')}</div>`:`<div class="empty">${t('No services found yet')}</div>`}</main>`+nav()};
 
+const bizInfo=(l,u)=>{const mine=!!(u&&u.id===l.ownerId);const offs=(DB.mem.offers||[]).filter(o=>o.listingId===l.id&&o.expiresAt>now()).sort((a,b)=>(b.created||0)-(a.created||0));
+ const q=encodeURIComponent([l.address,l.area,l.city,distOf(l),STATE].filter(Boolean).join(', '));
+ const wd=l.woff==='None'?t('No weekly off'):(l.woff||'');
+ return `${l.logo?`<img src="${l.logo}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:12px">`:''}
+ <div class="card pad grid" style="gap:6px">${l.hopen||l.hclose?`<div>🕒 ${esc(l.hopen||'')} – ${esc(l.hclose||'')}</div>`:''}${wd?`<div>📅 ${t('Weekly off')}: ${esc(wd)}</div>`:''}<a class="btn ghost sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">📍 ${t('Get Directions')}</a></div>
+ <h3>${t('Local offers')}</h3>${offs.length?offs.map(o=>`<div class="card pad grid" style="gap:4px"><b>${esc(o.title)}</b>${o.discount?`<span class="pill or">${esc(o.discount)}</span>`:''}${o.desc?`<div>${esc(o.desc)}</div>`:''}<div class="muted">${t('Valid till')}: ${dt(o.expiresAt)}</div>${mine?`<button class="btn bad sm" data-act="stopoffer" data-id="${o.id}">${t('Stop offer')}</button>`:''}</div>`).join(''):`<div class="muted">${t('No active offers')}</div>`}
+ ${mine?`<button class="btn navy full" data-act="addoffer" data-id="${l.id}">+ ${t('Add offer')}</button>`:''}`};
 V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
  <div class="row sp"><span class="price" style="font-size:22px">${t('From')} ${inr(l.rent)}<span class="muted"> ${esc(t(l.unit||''))}</span></span>${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Not available')}</span></div>
  ${(l.subs||[]).length?`<div class="row">${l.subs.map(x=>`<span class="pill">${esc(subName(l.cat,x))}</span>`).join('')}</div>`:''}<div class="muted">${esc(placeOf(l))}</div>
  <div class="row"><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
+ ${l.cat==='svc_biz'?bizInfo(l,u):''}
  <p style="margin:0">${esc(l.desc)}</p>
  <div class="card pad"><b>${esc(o.name||'Provider')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
- ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on RentMitra.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The provider keeps the phone number private. Send an enquiry below.</div>`}
- <form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, I need this service. Please share details and charges.</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
+ ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${esc(l.whatsapp||o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on RentMitra.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The provider keeps the phone number private. Send an enquiry below.</div>`}
+ ${needMobile(u)}<form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, I need this service. Please share details and charges.</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}</main>`};
 
 A.postbiz=()=>{const u=S.user;if(!u){S.portal='owner';go('login');return}if(!isUser()){toast(t('Sign in to post'));return}go('addsvc',{cat:'svc_biz'})};

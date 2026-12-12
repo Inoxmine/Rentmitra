@@ -59,6 +59,12 @@ F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
 const subBoxes=(cat,sel)=>(SUBS[cat]||[]).map(x=>`<label><input type="checkbox" name="ssub" value="${x[0]}" ${sel.includes(x[0])?'checked':''}>${esc(subName(cat,x[0]))}</label>`).join('');
 CH.scat=el=>{document.getElementById('ssubs').innerHTML=subBoxes(el.value,[])};
 const UNITS=['per visit','per day','per hour','per event','per shifting','per month','fixed price'];
+const bizBox=l=>{const v=k=>esc(l[k]||'');const wd=['','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','None'];
+ return `<div class="card pad grid" style="gap:8px"><b>${t('Business details (only for business ads)')}</b>
+ <label>${t('WhatsApp number')}<input id="swa" inputmode="numeric" maxlength="10" value="${v('whatsapp')}" placeholder="10 digits"></label>
+ <div class="two"><label>${t('Opens at')}<input id="sopen" type="time" value="${v('hopen')}"></label><label>${t('Closes at')}<input id="sclose" type="time" value="${v('hclose')}"></label></div>
+ <label>${t('Weekly off')}<select id="soff">${wd.map(x=>`<option value="${x}" ${(l.woff||'')===x?'selected':''}>${x?esc(x==='None'?t('No weekly off'):x):'—'}</option>`).join('')}</select></label>
+ <label>${t('Business logo')} (${t('optional')})<input id="slogo" type="file" accept="image/*"></label>${l.logo?`<div class="muted">${t('Logo saved. Choose a new one only to replace it.')}</div>`:''}</div>`};
 V.addsvc=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
  const pc=l.cat||S.p.cat||'';return topbar(l.id?t('Edit'):(pc==='svc_biz'?t('Post business ad'):t('Add Service')),{back:1})+`<main>${verifyBadge()}<form id="fSvc" class="grid" data-id="${l.id||''}"><label>${t('Service name')}<input id="stitle" value="${v('title')}" required maxlength="80" placeholder="e.g. Patil Plumbing Service"></label>
@@ -69,7 +75,7 @@ V.addsvc=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,
  <label>${t('Location / area')}<input id="sarea" value="${v('area')}" required placeholder="e.g. Station Road"></label>
  <label>${t('Description')}<textarea id="sdesc" required placeholder="What work do you do? Experience, timings, areas you serve.">${v('desc')}</textarea></label>
  <label>${t('Photos')} (up to 4)<input id="sphotos" type="file" accept="image/*" multiple></label>${l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''}
- <div class="note">New and edited services are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`};
+ ${bizBox(l)}<div class="note">New and edited services are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`};
 CH.sdist=el=>{document.getElementById('scity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
 F.fSvc=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElementById(i).value.trim();const title=g('stitle'),area=g('sarea');const set=db().settings;
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
@@ -78,6 +84,10 @@ F.fSvc=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
  const subs=[...document.querySelectorAll('input[name=ssub]:checked')].map(x=>x.value);if(!subs.length){toast(t('Choose at least one service type'));return}
  const files=[...document.getElementById('sphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
  const data={kind:'service',title,cat:g('scat'),rent:+g('sprice'),deposit:0,unit:g('sunit'),subs,state:STATE,district:g('sdist'),city:g('scity'),area,address:'',bhk:0,bath:0,furn:'',pref:'any',parking:false,desc:g('sdesc'),status:'pending',updated:now()};
+ const bz=data.cat==='svc_biz'?{whatsapp:g('swa').replace(/\D/g,'').slice(-10),hopen:g('sopen'),hclose:g('sclose'),woff:g('soff')}:{};
+ if(data.cat==='svc_biz'&&bz.whatsapp&&bz.whatsapp.length!==10){toast('WhatsApp number must be 10 digits');return}
+ const lf=document.getElementById('slogo')?.files?.[0];if(data.cat==='svc_biz'&&lf)bz.logo=await shrink(lf);
+ Object.assign(data,bz);
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
  DB.save();notify('admin','A service is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
@@ -115,3 +125,19 @@ F.fRec=()=>{const g=i=>document.getElementById(i).value.trim();const l=db().list
  document.getElementById('recOut').innerHTML=`<div class="card pad grid" id="rcpt" style="gap:8px"><b style="font-size:17px">${t('Rent receipt')}</b>${rows.map(r=>`<div class="row sp" style="border-bottom:1px dashed var(--line);padding-bottom:6px"><span class="muted">${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}<div class="muted" style="font-size:12px">मालकाने दिलेली पावती. RentMitra कोणतेही पैसे स्वीकारत नाही. · Issued by the landlord. RentMitra does not collect rent.</div></div>
  <div class="two" style="margin-top:10px"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">${t('Share on WhatsApp')}</a><button class="btn ghost" data-act="printrec">${t('Print or save PDF')}</button></div>`};
 A.printrec=()=>window.print();
+
+/* ===== Local offers: an approved business ad can have offers with a valid-until date ===== */
+A.addoffer=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);if(!l||l.ownerId!==S.user.id){toast('Not allowed');return}go('addoffer',{id:l.id})};
+V.addoffer=()=>{const l=db().listings.find(x=>x.id===S.p.id)||{};return topbar(t('Add offer'),{back:1})+`<main><form id="fOffer" class="grid" data-id="${esc(l.id||'')}"><div class="note">${esc(l.title||'')}</div>
+ <label>${t('Offer title')}<input id="otitle" required maxlength="80" placeholder="e.g. 10% off on first visit"></label>
+ <label>${t('Discount (optional)')}<input id="odisc" maxlength="30" placeholder="e.g. 10% OFF"></label>
+ <label>${t('Offer details (optional)')}<textarea id="odesc" maxlength="300"></textarea></label>
+ <label>${t('Valid until')}<input id="oend" type="date" required></label>
+ <div class="note">${t('Offers stop showing automatically after the valid date.')}</div><button class="btn full">${t('Save offer')}</button></form></main>`};
+F.fOffer=async form=>{const lid=form.dataset.id;const l=db().listings.find(x=>x.id===lid);if(!l||l.ownerId!==S.user.id){toast('Not allowed');return}
+ const g=i=>document.getElementById(i).value.trim();const title=g('otitle'),end=new Date(g('oend')+'T23:59:59').getTime();
+ if(!title||!(end>now())){toast(t('Choose a future date'));return}
+ const id='o'+uid();const o={id,listingId:lid,ownerId:S.user.id,title,discount:g('odisc'),desc:g('odesc'),expiresAt:end,created:now()};
+ try{await setDoc(doc(fdb,'offers',id),o);DB.mem.offers=[o,...(DB.mem.offers||[])];toast(t('Offer saved'));S.hist=[];go('detail',{id:lid},false)}catch(e){onErr(e)}};
+A.stopoffer=async b=>{const o=(DB.mem.offers||[]).find(x=>x.id===b.dataset.id);if(!o||o.ownerId!==S.user.id)return;
+ const s={...o,expiresAt:now()-1};try{await setDoc(doc(fdb,'offers',o.id),s);DB.mem.offers=DB.mem.offers.map(x=>x.id===o.id?s:x);toast(t('Offer stopped'));render()}catch(e){onErr(e)}};
