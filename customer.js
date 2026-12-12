@@ -14,6 +14,7 @@ V.searchResults=()=>list(filtered());
 
 V.home=()=>{const ap=filtered();const fe=ap.filter(isFeat);const lt=ap.filter(l=>!isFeat(l));
  return topbar('RentMitra')+`<main><div class="hero"><h1>${t('Find Your Space. Rent With Confidence.')}</h1><input id="hq" placeholder="${t('Search place, city or area')}" value="${esc(S.f.q)}">
+ <button class="btn full" data-act="hsearch" style="margin-bottom:10px">🔍 ${t('Search')}</button>
  ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
  <button class="btn ghost full" data-act="go" data-r="map" style="margin-bottom:10px">📍 ${t('View on map')}</button><div class="tiles"><button class="tile" data-act="go" data-r="search"><span>🏠</span>${t('Home Rent')}</button>${SVC.map(c=>`<button class="tile" data-act="svc" data-v="${c[0]}"><span>${c[3]}</span>${esc(catName(c[0]))}</button>`).join('')}</div>
  <div class="chips">${CATS.map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
@@ -99,3 +100,5 @@ V.compare=()=>{const ls=S.cmp.map(id=>db().listings.find(l=>l.id===id)).filter(l
 
 /* welcome search bar */
 F.wsearch=f=>{const q=(f.querySelector('input')||{}).value||'';resetF();S.f.q=q.trim();go('search')};
+
+A.hsearch=()=>{const el=document.getElementById('hq');S.f.q=el?el.value.trim():S.f.q;go('search')};

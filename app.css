@@ -199,3 +199,7 @@ input,select,textarea{border-radius:12px}
 .wquick{display:flex;gap:8px;flex-wrap:wrap}
 .wquick .chip{background:#fff;border:1px solid var(--line);color:var(--fg)}
 .wtop{padding-bottom:18px}
+
+/* hero search: visible typed text */
+.hero input{background:#fff;color:#14213d}
+.hero input::placeholder{color:#6b7a90}
