@@ -1,5 +1,5 @@
 // RentMitra Founder / Admin dashboard. Every action is also checked again by the Firestore security rules.
-import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,statusPill,placeOf,stateOf,expAt,isFeat,toast,uid,now,DAY,fdb,doc,setDoc,updateDoc,onErr,notify,logAct,can,isFounder,PERMS,userById} from './core.js';
+import {S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,statusPill,placeOf,stateOf,expAt,isFeat,toast,uid,now,DAY,fdb,doc,setDoc,updateDoc,onErr,notify,logAct,can,isFounder,PERMS,userById,catName,subName,imgs} from './core.js';
 
 const TABS=[['overview','Overview',()=>true],['listings','Listings',()=>can('listings')],['users','Users',()=>can('users')],['reports','Reports',()=>can('reports')],['plans','Plans',()=>can('plans')],['payments','Payments',()=>can('payments')],['notify','Notify',()=>can('notify')],['admins','Admins',()=>isFounder()],['logs','Logs',()=>isFounder()],['settings','Settings',()=>isFounder()]];
 const ownerName=id=>(userById(id)||{}).name||'Owner';
@@ -23,11 +23,23 @@ V.a_overview=()=>{const D=db();const ls=D.listings,us=D.users.filter(u=>u.role);
 
 /* ----- Listings ----- */
 const LT=[['pending','Pending'],['approved','Live'],['rejected','Rejected'],['suspended','Suspended'],['expired','Expired'],['all','All']];
+const det=l=>`<details class="ldet"><summary>Full details (check before approve)</summary>
+<div class="grid" style="gap:6px;margin-top:8px">
+${l.cat==='svc_biz'?'<div class="note">Business ad. Free for the first 3 months after approval.</div>':''}
+<div><b>Category:</b> ${esc(catName(l.cat||''))}</div>
+${l.kind==='service'?`<div><b>Types:</b> ${esc((l.subs||[]).map(x=>subName(l.cat,x)).join(', ')||'-')}</div>`:`<div><b>BHK:</b> ${esc(l.bhk?String(l.bhk):'-')} · <b>Furnishing:</b> ${esc(l.furn||'-')}</div>`}
+<div><b>Area:</b> ${esc(placeOf(l)||'-')}</div>
+<div><b>Address:</b> ${esc(l.address||'-')}</div>
+<div><b>Owner mobile:</b> ${esc((userById(l.ownerId)||{}).mobile||'-')}</div>
+${l.rent?`<div><b>Price:</b> ${inr(l.rent)}${l.unit?' '+esc(l.unit):''}</div>`:'<div><b>Price:</b> not set (free ad)</div>'}
+<div><b>Description:</b> ${esc(l.desc||'-')}</div>
+<div class="row" style="flex-wrap:wrap;gap:6px">${imgs(l).slice(0,4).map(s=>`<img src="${s}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:10px">`).join('')}</div>
+</div></details>`;
 V.a_listings=()=>{const tab=S.ltab||'pending';const ls=db().listings.filter(l=>tab==='all'||stateOf(l)===tab).sort((a,b)=>(b.created||0)-(a.created||0));
  return `<div class="tabs">${LT.map(x=>`<button class="${tab===x[0]?'on':''}" data-act="ltab" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
  ${ls.map(l=>{const s=stateOf(l);return `<div class="card pad grid" style="gap:8px"><div class="row sp"><b class="grow">${esc(l.title)}</b>${statusPill(l)}</div><div class="muted">${inr(l.rent)} · ${esc(placeOf(l))} · ${esc(ownerName(l.ownerId))}</div>
  <div class="muted">${s==='approved'||s==='expired'?'Expires '+dt(expAt(l))+(isFeat(l)?' · Featured till '+dt(l.featuredUntil):''):''}${l.rejectReason?' Reason: '+esc(l.rejectReason):''}</div>
- <div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button>
+ ${det(l)}<div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button>
  ${s!=='approved'?`<button class="btn sm" data-act="lapprove" data-id="${l.id}">Approve</button>`:`<button class="btn ghost sm" data-act="lextend" data-id="${l.id}">+30 days</button>`}
  ${s==='approved'?`<button class="btn bad sm" data-act="lsuspend" data-id="${l.id}">Suspend</button>`:''}<button class="btn bad sm" data-act="ldel" data-id="${l.id}">Remove</button></div>
  ${s==='pending'||s==='approved'?`<div class="row"><select id="rr_${l.id}" style="flex:1"><option>Incomplete details</option><option>Photos missing or unclear</option><option>Looks fake or duplicate</option><option>Wrong price or location</option></select><button class="btn bad sm" data-act="lreject" data-id="${l.id}">Reject</button></div>`:''}</div>`}).join('')||'<div class="empty">Nothing here.</div>'}`};
