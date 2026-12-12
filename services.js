@@ -1,6 +1,6 @@
 // RentMitra services: Home Repair, Cleaning, Event Management, Home Shifting, Furniture on Rent.
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
-import {S,V,A,CH,t,esc,inr,db,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml} from './core.js';
+import {S,V,A,CH,t,esc,inr,db,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast} from './core.js';
 
 A.svc=b=>go('services',{cat:b.dataset.v,dist:'',sub:''});
 A.ssub=b=>{S.p.sub=b.dataset.v;render()};
@@ -8,7 +8,7 @@ CH.svdist=el=>{S.p.dist=el.value;render()};
 
 V.services=()=>{const cat=S.p.cat,dist=S.p.dist||'',sb=S.p.sub||'';
  const ls=db().listings.filter(l=>l.kind==='service'&&isLive(l)&&l.cat===cat&&(!dist||distOf(l)===dist)&&(!sb||(l.subs||[]).includes(sb))).sort((a,b)=>isFeat(b)-isFeat(a)||(b.created||0)-(a.created||0));
- return topbar(catName(cat),{back:1})+`<main><div class="chips"><button class="${sb?'':'on'}" data-act="ssub" data-v="">${t('All types')}</button>${(SUBS[cat]||[]).map(x=>`<button class="${sb===x[0]?'on':''}" data-act="ssub" data-v="${x[0]}">${esc(subName(cat,x[0]))}</button>`).join('')}</div>${selectHtml('svdist',DISTRICT_NAMES,dist,STATE+' – '+t('All'))}${ls.length?`<div class="grid">${ls.map(card).join('')}</div>`:`<div class="empty">${t('No services found yet')}</div>`}</main>`+nav()};
+ return topbar(catName(cat),{back:1})+`<main>${cat==='svc_biz'?`<button class="btn full" data-act="postbiz" style="margin-bottom:10px">+ ${t('Post your business ad')}</button><div class="note">${t('Free for the first 3 months')}</div>`:''}<div class="chips"><button class="${sb?'':'on'}" data-act="ssub" data-v="">${t('All types')}</button>${(SUBS[cat]||[]).map(x=>`<button class="${sb===x[0]?'on':''}" data-act="ssub" data-v="${x[0]}">${esc(subName(cat,x[0]))}</button>`).join('')}</div>${selectHtml('svdist',DISTRICT_NAMES,dist,STATE+' – '+t('All'))}${ls.length?`<div class="grid">${ls.map(card).join('')}</div>`:`<div class="empty">${t('No services found yet')}</div>`}</main>`+nav()};
 
 V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
@@ -21,3 +21,5 @@ V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.i
  ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on RentMitra.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The provider keeps the phone number private. Send an enquiry below.</div>`}
  <form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, I need this service. Please share details and charges.</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}</main>`};
+
+A.postbiz=()=>{const u=S.user;if(!u){S.portal='owner';go('login');return}if(u.role!=='owner'){toast(t('Log in with Owner account to post'));return}go('addsvc',{cat:'svc_biz'})};

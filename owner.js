@@ -61,9 +61,9 @@ CH.scat=el=>{document.getElementById('ssubs').innerHTML=subBoxes(el.value,[])};
 const UNITS=['per visit','per day','per hour','per event','per shifting','per month','fixed price'];
 V.addsvc=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
- return topbar(l.id?t('Edit'):t('Add Service'),{back:1})+`<main><form id="fSvc" class="grid" data-id="${l.id||''}"><label>${t('Service name')}<input id="stitle" value="${v('title')}" required maxlength="80" placeholder="e.g. Patil Plumbing Service"></label>
- <label>${t('Service category')}${sel('scat',SVC.map(c=>[c[0],catName(c[0])]),l.cat)}</label>
- <div><b>${t('Service types')}</b><div id="ssubs" class="subs">${subBoxes(l.cat||SVC[0][0],l.subs||[])}</div></div>
+ const pc=l.cat||S.p.cat||'';return topbar(l.id?t('Edit'):(pc==='svc_biz'?t('Post business ad'):t('Add Service')),{back:1})+`<main><form id="fSvc" class="grid" data-id="${l.id||''}"><label>${t('Service name')}<input id="stitle" value="${v('title')}" required maxlength="80" placeholder="e.g. Patil Plumbing Service"></label>
+ <label>${t('Service category')}${sel('scat',SVC.map(c=>[c[0],catName(c[0])]),pc)}</label>
+ <div><b>${t('Service types')}</b><div id="ssubs" class="subs">${subBoxes(pc||SVC[0][0],l.subs||[])}</div></div>
  <div class="two"><label>${t('Price')} (₹)<input id="sprice" inputmode="numeric" value="${v('rent')}" required></label><label>${t('Per')}${sel('sunit',UNITS.map(u=>[u,t(u)]),l.unit||'per visit')}</label></div>
  <div class="note">State: ${STATE}</div><div class="two"><label>${t('District')}${selectHtml('sdist',DISTRICT_NAMES,dist)}</label><label>${t('City')}<select id="scity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <label>${t('Location / area')}<input id="sarea" value="${v('area')}" required placeholder="e.g. Station Road"></label>
