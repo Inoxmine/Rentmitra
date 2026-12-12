@@ -98,7 +98,7 @@ function listen(uid,role,perms){UNSUBS.forEach(u=>u());UNSUBS=[];DB.mem.messages
    if(U.own&&S.user&&S.user.id===uid&&(U.own.role!==S.user.role||JSON.stringify(U.own.perms||{})!==JSON.stringify(S.user.perms||{}))){S.user.role=U.own.role;S.user.perms=U.own.perms||{};listen(uid,S.user.role,S.user.perms);render()}});
   const to=['all',uid,role];if(staff)to.push('admin');
   on(query(C('notifs'),where('to','in',to)),s=>setSrc('notifs','n',s));
-  if(role==='owner'||role==='customer'){on(query(C('listings'),where('ownerId','==',uid)),s=>setSrc('listings','mine',s));on(query(C('enquiries'),where('ownerId','==',uid)),s=>setSrc('enquiries','eo',s));on(query(C('payments'),where('ownerId','==',uid)),s=>setSrc('payments','p',s));
+  if(role==='owner'||role==='customer'){on(query(C('listings'),where('ownerId','==',uid)),s=>setSrc('listings','mine',s));on(query(C('enquiries'),where('ownerId','==',uid)),s=>setSrc('enquiries','eo',s));on(query(C('clicks'),where('ownerId','==',uid)),s=>setSrc('clicks','mine',s));on(query(C('payments'),where('ownerId','==',uid)),s=>setSrc('payments','p',s));
    on(query(C('messages'),where('to','==',uid)),s=>setSrc('messages','in',s));on(query(C('messages'),where('from','==',uid)),s=>setSrc('messages','out',s));
    on(query(C('enquiries'),where('customerId','==',uid)),s=>setSrc('enquiries','ec',s))}
   if(staff){if(pm('users'))on(C('users'),s=>{U.all=s.docs.map(d=>({...d.data(),id:d.id}));rebuildUsers()});

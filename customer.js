@@ -54,6 +54,7 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('
  ${needMobile(u)}<form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, is this property still available?</textarea></label><button class="btn full">${t('Send enquiry')}</button></form>${amenHtml(l)}${revPlace(l)}<button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}</main>`};
 
+A.track=b=>{const u=me();if(!u||!['customer','owner'].includes(u.role))return;const l=db().listings.find(x=>x.id===b.dataset.id);if(!l)return;const id='c'+uid();setDoc(doc(fdb,'clicks',id),{id,listingId:l.id,ownerId:l.ownerId,type:b.dataset.type,by:u.id,at:now()}).catch(()=>{})};
 A.open=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);
  if(l&&S.user&&isUser()&&isLive(l)&&typeof l.views==='number'){l.views++;DB.save()}go('detail',{id})};
 A.fav=b=>{if(!S.user){go('login');return}const u=me(),id=b.dataset.id;u.saved=(u.saved||[]).includes(id)?u.saved.filter(x=>x!==id):[...(u.saved||[]),id];updateDoc(doc(fdb,'users',u.id),{saved:u.saved}).catch(onErr);render()};

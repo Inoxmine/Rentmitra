@@ -2,6 +2,7 @@
 import {pickerInit} from './geo.js';
 import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName,AMEN,needMobile} from './core.js';
 
+const clk=(id,type)=>(DB.mem.clicks||[]).filter(c=>c.listingId===id&&c.type===type).length;
 const mine=()=>db().listings.filter(l=>l.ownerId===S.user.id).sort((a,b)=>(b.created||0)-(a.created||0));
 const brokerActive=()=>(me()?.brokerUntil||0)>now();
 
@@ -18,7 +19,7 @@ const TABS=[['all','All'],['pending','Pending'],['approved','Approved'],['reject
 V.listings=()=>{const tab=S.tab&&TABS.some(x=>x[0]===S.tab)?S.tab:'all';const ls=mine().filter(l=>tab==='all'||stateOf(l)===tab);
  return topbar(t('My Listings'))+`<main><div class="tabs">${TABS.map(x=>`<button class="${tab===x[0]?'on':''}" data-act="otab" data-v="${x[0]}">${t(x[1])}</button>`).join('')}</div>
  ${ls.length?ls.map(l=>`<div class="card pad grid" style="gap:8px"><div class="row sp"><b class="grow">${esc(l.title)}</b>${statusPill(l)}</div>
- <div class="muted">${inr(l.rent)} · ${esc(placeOf(l))} · ${t('Views')} ${l.views||0}</div>
+ <div class="muted">${inr(l.rent)} · ${esc(placeOf(l))} · ${t('Views')} ${l.views||0}</div>${l.cat==='svc_biz'?`<div class="muted">📞 ${clk(l.id,'call')} · 💬 ${clk(l.id,'whatsapp')} · 📍 ${clk(l.id,'directions')}</div>`:''}
  ${l.status==='rejected'&&l.rejectReason?`<div class="note warn">Rejected: ${esc(l.rejectReason)}</div>`:''}${l.status==='suspended'?`<div class="note warn">Suspended by the RentMitra team. Contact support.</div>`:''}
  <div class="muted">${l.status==='approved'?t('Expires on')+' '+dt(expAt(l))+(isFeat(l)?' · Featured till '+dt(l.featuredUntil):''):'Not live'}</div>
  <div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button><button class="btn ghost sm" data-act="edit" data-id="${l.id}" ${l.status==='suspended'?'disabled':''}>${t('Edit')}</button><button class="btn ghost sm" data-act="avail" data-id="${l.id}">${l.kind==='service'?(l.avail?t('Not available'):t('Available')):(l.avail?t('Rented out'):t('Available'))}</button><button class="btn sm" data-act="renew" data-id="${l.id}">${t('Renew')}</button><button class="btn bad sm" data-act="del" data-id="${l.id}">${t('Delete')}</button></div></div>`).join(''):'<div class="empty">No listings here.</div>'}</main>`+nav()};
