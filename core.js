@@ -43,6 +43,7 @@ svc_shift:[['local','Local Shifting','लोकल शिफ्टिंग'],['
 svc_biz:[['shop','Shop','दुकान'],['showroom','Showroom','शोरूम'],['restaurant','Restaurant and Hotel','हॉटेल आणि रेस्टॉरंट'],['salon','Salon and Parlour','सलून आणि पार्लर'],['office','Office Service','ऑफिस सेवा'],['clinic','Clinic and Hospital','दवाखाना आणि हॉस्पिटल'],['gym','Gym and Fitness','जिम'],['other','Other Business','इतर व्यवसाय']],
 svc_furn:[['bed','Bed and Mattress','पलंग आणि गादी'],['sofa','Sofa','सोफा'],['wardrobe','Wardrobe','कपाट'],['table','Table and Chairs','टेबल आणि खुर्ची'],['dining','Dining Table','डायनिंग टेबल'],['fridge','Fridge','फ्रीज'],['washing','Washing Machine','वॉशिंग मशीन'],['cooler','Cooler and Fan','कूलर आणि पंखा'],['ac','Air Conditioner','AC'],['tv','TV','टीव्ही'],['package','Full Home Package','पूर्ण घर पॅकेज'],['other','Other','इतर']]};
 export const subName=(cat,id)=>{const x=(SUBS[cat]||[]).find(a=>a[0]===id);return x?(LANG==='mr'?x[2]:x[1]):id};
+export const visCats=()=>CATS.filter(c=>!(DB.mem.settings.hiddenCats||[]).includes(c[0]));
 export const catName=id=>{const c=CATS.find(c=>c[0]===id)||SVC.find(c=>c[0]===id);return c?(LANG==='mr'?c[2]:c[1]):id};
 
 /* ===== State and navigation ===== */

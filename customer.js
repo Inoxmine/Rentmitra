@@ -1,6 +1,6 @@
 // RentMitra customer screens: home, search, favourites, enquiries, property details, reports.
 import {talukaOf,KOLHAPUR_TALUKAS} from './maharashtra.js';
-import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser,AMEN,revsFor,saveRev,needMobile} from './core.js';
+import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser,AMEN,revsFor,saveRev,needMobile} from './core.js';
 import './chat.js';
 import './services.js';
 import {areaBox,mapInit} from './geo.js';
@@ -20,14 +20,14 @@ V.home=()=>{const ap=filtered();const fe=ap.filter(isFeat);const lt=ap.filter(l=
  <button class="btn full" data-act="hsearch" style="margin-bottom:10px">🔍 ${t('Search')}</button>
  ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
  <button class="btn full" data-act="postany" style="margin-bottom:10px">+ ${t('Post your ad')}</button><button class="btn ghost full" data-act="go" data-r="calc" style="margin-bottom:10px">🧮 ${t('How much rent can I afford?')}</button><button class="btn ghost full" data-act="go" data-r="map" style="margin-bottom:10px">📍 ${t('View on map')}</button><div class="tiles"><button class="tile" data-act="go" data-r="search"><span>🏠</span>${t('Home Rent')}</button>${SVC.map(c=>`<button class="tile" data-act="svc" data-v="${c[0]}"><span>${c[3]}</span>${esc(catName(c[0]))}</button>`).join('')}</div>
- <div class="chips" style="margin:6px 0"><button data-act="guide">🗺️ ${t('City guide')}</button><button data-act="findcat" data-v="pg">🎓 ${t('PG and hostel')}</button><button data-act="findcat" data-v="shop">🏪 ${t('Shops and offices')}</button></div><div class="chips">${CATS.map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
+ <div class="chips" style="margin:6px 0"><button data-act="guide">🗺️ ${t('City guide')}</button><button data-act="findcat" data-v="pg">🎓 ${t('PG and hostel')}</button><button data-act="findcat" data-v="shop">🏪 ${t('Shops and offices')}</button></div><div class="chips">${visCats().map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
  ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${fe.length?`<h3>${t('Featured')}</h3>${list(fe)}`:''}${nearServices().length?`<h3>${t('Nearby services')}</h3>${list(nearServices())}`:''}<h3>${t('Latest listings')}</h3>${list(lt)}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
  return topbar(t('Search'))+`<main><div class="grid"><div class="note">${STATE}</div>
  <div class="two"><label>${t('District')}${selectHtml('fdist',DISTRICT_NAMES,f.district,t('All'))}</label><label>${t('City')}${selectHtml('fcity',cities,f.city,t('All'))}</label></div>
  ${f.district==='Kolhapur'?`<label>${t('Taluka')}${selectHtml('ftal',KOLHAPUR_TALUKAS.map(x=>[x,x]),f.taluka,t('All'))}</label>`:''}
  <label>${t('Location / area')}<input id="farea" value="${esc(f.area)}" placeholder="e.g. Station Road"></label>
- <label>${t('Property type')}${selectHtml('fcat',CATS.map(c=>[c[0],catName(c[0])]),f.cat,t('All'))}</label>
+ <label>${t('Property type')}${selectHtml('fcat',visCats().map(c=>[c[0],catName(c[0])]),f.cat,t('All'))}</label>
  <div class="two"><label>${t('Min rent')}<input id="fmin" inputmode="numeric" value="${esc(f.min)}"></label><label>${t('Max rent')}<input id="fmax" inputmode="numeric" value="${esc(f.max)}"></label></div>
  <div class="two"><label>${t('Max deposit')}<input id="fdmax" inputmode="numeric" value="${esc(f.dmax)}"></label><label>BHK${selectHtml('fbhk',[[1,'1+'],[2,'2+'],[3,'3+']],f.bhk,t('All'))}</label></div>
  <div class="two"><label>${t('Furnishing')}${selectHtml('ffurn',[['furnished','Furnished'],['semi','Semi'],['unfurnished','Unfurnished']],f.furn,t('All'))}</label><label>${t('Preference')}${selectHtml('fpref',[['family','Family'],['bachelor','Bachelor'],['girls','Girls only'],['boys','Boys only']],f.pref,t('All'))}</label></div>

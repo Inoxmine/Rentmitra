@@ -1,6 +1,6 @@
 // RentMitra owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
 import {pickerInit} from './geo.js';
-import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName,AMEN,needMobile} from './core.js';
+import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName,AMEN,needMobile} from './core.js';
 
 const mine=()=>db().listings.filter(l=>l.ownerId===S.user.id).sort((a,b)=>(b.created||0)-(a.created||0));
 const brokerActive=()=>(me()?.brokerUntil||0)>now();
@@ -33,7 +33,7 @@ A.renew=b=>go('plans',{listingId:b.dataset.id});
 
 V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};setTimeout(()=>pickerInit(+l.lat,+l.lng),60);const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
- return topbar(l.id?t('Edit'):t('Add Property'),{back:S.p.id?1:0})+`<main>${verifyBadge()}<form id="fAdd" class="grid" data-id="${l.id||''}"><label>${t('Title')}<input id="atitle" value="${v('title')}" required maxlength="80"></label><label>${t('Property type')}${sel('acat',CATS.map(c=>[c[0],catName(c[0])]),l.cat)}</label>
+ return topbar(l.id?t('Edit'):t('Add Property'),{back:S.p.id?1:0})+`<main>${verifyBadge()}<form id="fAdd" class="grid" data-id="${l.id||''}"><label>${t('Title')}<input id="atitle" value="${v('title')}" required maxlength="80"></label><label>${t('Property type')}${sel('acat',visCats().map(c=>[c[0],catName(c[0])]),l.cat)}</label>
  <div class="two"><label>${t('Rent / month')} (₹)<input id="arent" inputmode="numeric" value="${v('rent')}" required></label><label>${t('Deposit')} (₹)<input id="adep" inputmode="numeric" value="${v('deposit')}" required></label></div>
  <div class="note">State: ${STATE}</div><div class="two"><label>${t('District')}${selectHtml('adist',DISTRICT_NAMES,dist)}</label><label>${t('City')}<select id="acity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <label>${t('Location / area')}<input id="aarea" value="${v('area')}" required placeholder="e.g. Station Road"></label>
