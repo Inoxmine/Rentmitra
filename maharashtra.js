@@ -44,3 +44,13 @@ export function districtOfCity(city) {
   for (const d of DISTRICT_NAMES) if (DISTRICTS[d].includes(city)) return d;
   return '';
 }
+
+// Taluka (तालुका) levels. Kolhapur district has these 12 talukas.
+export const KOLHAPUR_TALUKAS = ['Karveer', 'Gadhinglaj', 'Bhudargad', 'Panhala', 'Kagal', 'Shirol', 'Hatkanangale', 'Ajara', 'Chandgad', 'Gaganbawada', 'Radhanagari', 'Shahuwadi'];
+// Taluka of each town. Add more towns here as you add them to DISTRICTS.
+const TALUKA_OF_CITY = {
+  'Kolhapur': 'Karveer', 'Jaysingpur': 'Shirol', 'Shirol': 'Shirol',
+  'Ichalkaranji': 'Hatkanangale', 'Hatkanangle': 'Hatkanangale',
+  'Kagal': 'Kagal', 'Gadhinglaj': 'Gadhinglaj',
+};
+export function talukaOf(city) { return TALUKA_OF_CITY[city] || ''; }
