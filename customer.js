@@ -17,7 +17,7 @@ V.home=()=>{const ap=filtered();const fe=ap.filter(isFeat);const lt=ap.filter(l=
  <button class="btn full" data-act="hsearch" style="margin-bottom:10px">🔍 ${t('Search')}</button>
  ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
  <button class="btn full" data-act="postany" style="margin-bottom:10px">+ ${t('Post your ad')}</button><button class="btn ghost full" data-act="go" data-r="calc" style="margin-bottom:10px">🧮 ${t('How much rent can I afford?')}</button><button class="btn ghost full" data-act="go" data-r="map" style="margin-bottom:10px">📍 ${t('View on map')}</button><div class="tiles"><button class="tile" data-act="go" data-r="search"><span>🏠</span>${t('Home Rent')}</button>${SVC.map(c=>`<button class="tile" data-act="svc" data-v="${c[0]}"><span>${c[3]}</span>${esc(catName(c[0]))}</button>`).join('')}</div>
- <div class="chips">${CATS.map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
+ <div class="chips" style="margin:6px 0"><button data-act="guide">🗺️ ${t('City guide')}</button><button data-act="findcat" data-v="pg">🎓 ${t('PG and hostel')}</button><button data-act="findcat" data-v="shop">🏪 ${t('Shops and offices')}</button></div><div class="chips">${CATS.map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
  ${fe.length?`<h3>${t('Featured')}</h3>${list(fe)}`:''}<h3>${t('Latest listings')}</h3>${list(lt)}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
  return topbar(t('Search'))+`<main><div class="grid"><div class="note">${STATE}</div>
@@ -136,3 +136,20 @@ F.fRev=async form=>{const u=me();const id=form.dataset.id;const l=db().listings.
 V.calc=()=>topbar(t('Rent calculator'),{back:1})+`<main><form id="fCalc" class="grid"><label>${t('Monthly take-home salary')} (₹)<input id="csal" type="number" min="0" required></label><label>${t('Existing EMI per month')} (₹)<input id="cemi" type="number" min="0" value="0"></label><button class="btn full">${t('Calculate')}</button></form><div id="cres" style="margin-top:12px"></div><div class="note">${t('This is only an estimate. Check your own budget before you sign.')}</div></main>`+nav();
 F.fCalc=()=>{const sal=+document.getElementById('csal').value||0,emi=+document.getElementById('cemi').value||0;const left=Math.max(0,sal-emi);const maxRent=Math.round(left*0.3);const dep=maxRent*2;
  document.getElementById('cres').innerHTML=`<div class="card pad"><b>${t('Suggested maximum rent')}</b><div class="price">₹${maxRent.toLocaleString('en-IN')} / ${t('mo')}</div><div class="muted">${t('About 30% of money left after EMI')}</div><div>${t('Deposit to plan for')}: ~₹${dep.toLocaleString('en-IN')}</div></div>`};
+
+/* city guide, student and commercial shortcuts */
+A.guide=()=>go('guide');
+A.findcat=b=>{resetF();S.f.cat=b.dataset.v;go('search')};
+V.guide=()=>topbar(t('City guide'),{back:1})+`<main>
+<div class="note">${t('Local area details will be added area by area. Emergency numbers are general.')}</div>
+<section class="card pad" style="margin-top:10px"><b>${t('Emergency numbers')}</b><div style="margin-top:8px">${t('Police, fire, ambulance')}: <b>112</b></div><div class="muted">${t('Fire')}: 101 · ${t('Ambulance')}: 108</div></section>
+<section class="card pad" style="margin-top:10px"><b>${t('Move-in checklist')}</b><ol style="padding-left:20px;line-height:1.7">
+<li>भाडे करार लिहा आणि दोघांच्या सह्या घ्या. मुद्रांक शुल्क (stamp duty) नियम वकिलाकडून तपासा.</li>
+<li>घरमालकाकडून रहिवासी पत्त्याचा पुरावा आणि डिपॉझिटची पावती घ्या.</li>
+<li>वीज मीटर कोणाच्या नावावर आहे ते तपासा आणि नवीन जोडणी असेल तर अर्ज करा.</li>
+<li>गॅस कनेक्शन आणि सिलेंडरची नोंदणी करा.</li>
+<li>इंटरनेट कनेक्शन बसवा आणि पाण्याची वेळ विचारा.</li>
+<li>नकाशावर जवळचे बस स्टॉप, दवाखाना, बँक आणि ATM पहा.</li>
+<li>स्थानिक पोलीस ठाण्याचा नंबर फोनमध्ये सेव्ह करा.</li>
+</ol></section>
+</main>`+nav();
