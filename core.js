@@ -123,7 +123,9 @@ export const statusPill=l=>{const s=stateOf(l);const m={pending:['warn','Pending
 export function ph(l){const sv=l.kind==='service';const c1=sv?'#c2561a':'#12305a',c2=sv?'#f08a3c':'#2c5aa0';
  const s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="5" stroke-linejoin="round"><path d="M110 105l50-42 50 42v38h-100z"/><path d="M148 143v-24h24v24"/></g></svg>`;
  return 'data:image/svg+xml;utf8,'+encodeURIComponent(s)}
-export const imgs=l=>l.photos&&l.photos.length?l.photos:[ph(l)];
+// Only our own compressed images (data:image/...) or https links may be used as <img src>. Anything else is dropped.
+export const safeSrc=u=>(typeof u==='string'&&(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u)||/^https:\/\/[^\s"'<>]+$/.test(u)))?u:'';
+export const imgs=l=>{const a=(l.photos&&l.photos.length?l.photos:[]).map(safeSrc).filter(Boolean);return a.length?a:[ph(l)]};
 
 /* ===== Icons and shared layout pieces ===== */
 const IC={store:'M3 9l1-5h16l1 5M4 9v11h16V9M9 20v-6h6v6',home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16l-4-4',heart:'M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z',chat:'M4 5h16v11H9l-5 4z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0',list:'M5 6h14M5 12h14M5 18h14',plus:'M12 5v14M5 12h14',chart:'M5 20V10m7 10V4m7 16v-7'};

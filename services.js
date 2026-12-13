@@ -1,6 +1,6 @@
 // RentMitra services: Home Repair, Cleaning, Event Management, Home Shifting, Furniture on Rent.
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
-import {S,V,A,CH,t,esc,inr,db,DB,dt,now,epapers,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile} from './core.js';
+import {S,V,A,CH,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile} from './core.js';
 
 A.svc=b=>go('services',{cat:b.dataset.v,dist:'',sub:''});
 A.ssub=b=>{S.p.sub=b.dataset.v;render()};
@@ -14,7 +14,7 @@ V.services=()=>{const cat=S.p.cat,dist=S.p.dist||'',sb=S.p.sub||'';
 const bizInfo=(l,u)=>{const mine=!!(u&&u.id===l.ownerId);const offs=(DB.mem.offers||[]).filter(o=>o.listingId===l.id&&o.expiresAt>now()).sort((a,b)=>(b.created||0)-(a.created||0));
  const q=encodeURIComponent([l.address,l.area,l.city,distOf(l),STATE].filter(Boolean).join(', '));
  const wd=l.woff==='None'?t('No weekly off'):(l.woff||'');
- return `${l.logo?`<img src="${l.logo}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:12px">`:''}
+ return `${safeSrc(l.logo)?`<img src="${safeSrc(l.logo)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:12px">`:''}
  <div class="card pad grid" style="gap:6px">${l.hopen||l.hclose?`<div>🕒 ${esc(l.hopen||'')} – ${esc(l.hclose||'')}</div>`:''}${wd?`<div>📅 ${t('Weekly off')}: ${esc(wd)}</div>`:''}<a class="btn ghost sm" data-act="track" data-type="directions" data-id="${l.id}" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">📍 ${t('Get Directions')}</a></div>
  ${(l.products||[]).length?`<h3>${t('Products')}</h3>${(l.products||[]).map(p=>`<div class="card pad grid" style="gap:4px"><b>${esc(p.name)}</b>${p.price?`<span class="pill or">${esc(p.price)}</span>`:''}${p.desc?`<div>${esc(p.desc)}</div>`:''}</div>`).join('')}`:''}
  <h3>${t('Local offers')}</h3>${offs.length?offs.map(o=>`<div class="card pad grid" style="gap:4px"><b>${esc(o.title)}</b>${o.discount?`<span class="pill or">${esc(o.discount)}</span>`:''}${o.desc?`<div>${esc(o.desc)}</div>`:''}<div class="muted">${t('Valid till')}: ${dt(o.expiresAt)}</div>${mine?`<button class="btn bad sm" data-act="stopoffer" data-id="${o.id}">${t('Stop offer')}</button>`:''}</div>`).join(''):`<div class="muted">${t('No active offers')}</div>`}
