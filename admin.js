@@ -7,7 +7,7 @@ const confirmTap=(b,label)=>{if(!b.dataset.sure){b.dataset.sure='1';const old=b.
 
 V.admin=()=>{const avail=TABS.filter(x=>x[2]());if(!avail.some(x=>x[0]===S.tab))S.tab='overview';
  const body=(V['a_'+S.tab]||V.a_overview)();
- return topbar(isFounder()?'Founder dashboard':'Admin dashboard')+`<main><div class="tabs">${avail.map(x=>`<button class="${S.tab===x[0]?'on':''}" data-act="atab" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>${body}<button class="btn bad full" data-act="logout">${t('Log out')}</button></main>`};
+ return topbar(isFounder()?'Founder dashboard':'Admin dashboard')+`<main><div class="adm-hero"><span class="adm-kicker">${isFounder()?'Founder':'Admin'} access</span><h2>WELCOME, ${isFounder()?'FOUNDER':'ADMINISTRATOR'}</h2><span class="pill ok">● Online</span></div><div class="tabs">${avail.map(x=>`<button class="${S.tab===x[0]?'on':''}" data-act="atab" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>${body}<button class="btn bad full" data-act="logout">${t('Log out')}</button></main>`};
 A.atab=b=>{S.tab=b.dataset.v;render()};
 A.astat=b=>{const d=b.dataset;S.tab=d.tab;if(d.l)S.ltab=d.l;if(d.u)S.utab=d.u;if(d.p)S.ptab=d.p;render()};
 
