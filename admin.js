@@ -5,20 +5,34 @@ const TABS=[['overview','Overview',()=>true],['listings','Listings',()=>can('lis
 const ownerName=id=>(userById(id)||{}).name||'Owner';
 const confirmTap=(b,label)=>{if(!b.dataset.sure){b.dataset.sure='1';const old=b.textContent;b.textContent='Tap again to confirm';setTimeout(()=>{b.dataset.sure='';b.textContent=old},3000);return false}return true};
 
+const MOD_ICON={listings:'📋',users:'👥',reports:'🚩',plans:'💎',payments:'💳',notify:'🔔',admins:'🛡️',logs:'🕘',settings:'⚙️'};
+const MOD_BADGE={
+ listings:()=>db().listings.filter(l=>stateOf(l)==='pending').length+' pending',
+ users:()=>db().users.filter(u=>u.role==='owner'||u.role==='customer').length+' members',
+ reports:()=>db().reports.length+' open',
+ plans:()=>db().plans.length+' plans',
+ payments:()=>db().payments.filter(p=>p.status==='pending').length+' to verify',
+ notify:()=>'Send a message',
+ admins:()=>db().users.filter(u=>u.role==='admin').length+' admins',
+ logs:()=>db().adminLogs.length+' entries',
+ settings:()=>'Prices and links'};
+const homeMenu=()=>`<h3>Modules</h3><div class="adm-menu">${TABS.filter(x=>x[0]!=='overview'&&x[2]()).map(x=>`<button class="adm-mi" data-act="atab" data-v="${x[0]}"><span class="adm-ico">${MOD_ICON[x[0]]||'•'}</span><b>${x[1]}</b><small>${MOD_BADGE[x[0]]?MOD_BADGE[x[0]]():''}</small></button>`).join('')}</div>`;
 V.admin=()=>{const avail=TABS.filter(x=>x[2]());if(!avail.some(x=>x[0]===S.tab))S.tab='overview';
- const body=(V['a_'+S.tab]||V.a_overview)();
- return topbar(isFounder()?'Founder dashboard':'Admin dashboard')+`<main><div class="adm-hero"><span class="adm-kicker">${isFounder()?'Founder':'Admin'} access</span><h2>WELCOME, ${isFounder()?'FOUNDER':'ADMINISTRATOR'}</h2><span class="pill ok">● Online</span></div><div class="tabs">${avail.map(x=>`<button class="${S.tab===x[0]?'on':''}" data-act="atab" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>${body}<button class="btn bad full" data-act="logout">${t('Log out')}</button></main>`};
+ const home=S.tab==='overview';const body=(V['a_'+S.tab]||V.a_overview)();const cur=avail.find(x=>x[0]===S.tab);
+ const head=home?`<div class="adm-hero"><span class="adm-kicker">${isFounder()?'Founder':'Admin'} access</span><h2>WELCOME, ${isFounder()?'FOUNDER':'ADMINISTRATOR'}</h2><span class="pill ok">● Online</span></div>`
+  :`<div class="adm-sub"><button class="btn ghost sm" data-act="atab" data-v="overview">← Home</button><b class="adm-subt">${cur?cur[1]:''}</b></div><div class="tabs">${avail.map(x=>`<button class="${S.tab===x[0]?'on':''}" data-act="atab" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+ return topbar(isFounder()?'Founder dashboard':'Admin dashboard')+`<main>${head}${body}<button class="btn bad full" data-act="logout">${t('Log out')}</button></main>`};
 A.atab=b=>{S.tab=b.dataset.v;render()};
 A.astat=b=>{const d=b.dataset;S.tab=d.tab;if(d.l)S.ltab=d.l;if(d.u)S.utab=d.u;if(d.p)S.ptab=d.p;render()};
 
 /* ----- Overview: only real records. Revenue counts only payments with status "verified". ----- */
 V.a_overview=()=>{const D=db();const ls=D.listings,us=D.users.filter(u=>u.role);const ver=D.payments.filter(p=>p.status==='verified');const rev=ver.reduce((a,p)=>a+(+p.amount||0),0);
  const c=s=>ls.filter(l=>stateOf(l)===s).length;
- return `<div class="stats">${can('listings')?`<button class="stat" data-act="astat" data-tab="listings" data-l="pending"><b>${c('pending')}</b>Listings pending</button><button class="stat" data-act="astat" data-tab="listings" data-l="approved"><b>${c('approved')}</b>Live listings</button>`:''}
- ${can('users')?`<button class="stat" data-act="astat" data-tab="users" data-u="customer"><b>${us.filter(u=>u.role==='customer').length}</b>Customers</button><button class="stat" data-act="astat" data-tab="users" data-u="owner"><b>${us.filter(u=>u.role==='owner').length}</b>Owners</button>`:''}
- ${can('reports')?`<button class="stat" data-act="astat" data-tab="reports"><b>${D.reports.length}</b>Open reports</button>`:''}
- ${can('payments')?`<button class="stat" data-act="astat" data-tab="payments" data-p="pending"><b>${D.payments.filter(p=>p.status==='pending').length}</b>Payments to verify</button><button class="stat" data-act="astat" data-tab="payments" data-p="verified"><b>${inr(rev)}</b>Verified revenue (${ver.length} payments)</button>`:''}</div>
- <div class="note">Revenue shows only payments you have marked as verified. Nothing here is estimated.</div>
+ return `<div class="adm-slides">${can('listings')?`<button class="stat adm-slide" data-act="astat" data-tab="listings" data-l="pending"><b>${c('pending')}</b>Listings pending</button><button class="stat adm-slide" data-act="astat" data-tab="listings" data-l="approved"><b>${c('approved')}</b>Live listings</button>`:''}
+ ${can('users')?`<button class="stat adm-slide" data-act="astat" data-tab="users" data-u="customer"><b>${us.filter(u=>u.role==='customer').length}</b>Customers</button><button class="stat adm-slide" data-act="astat" data-tab="users" data-u="owner"><b>${us.filter(u=>u.role==='owner').length}</b>Owners</button>`:''}
+ ${can('reports')?`<button class="stat adm-slide" data-act="astat" data-tab="reports"><b>${D.reports.length}</b>Open reports</button>`:''}
+ ${can('payments')?`<button class="stat adm-slide" data-act="astat" data-tab="payments" data-p="pending"><b>${D.payments.filter(p=>p.status==='pending').length}</b>Payments to verify</button><button class="stat adm-slide" data-act="astat" data-tab="payments" data-p="verified"><b>${inr(rev)}</b>Verified revenue (${ver.length} payments)</button>`:''}</div>
+ ${homeMenu()}<div class="note">Revenue shows only payments you have marked as verified. Nothing here is estimated.</div>
  ${can('payments')&&ver.length?`<h3>Recent verified payments</h3>${ver.sort((a,b)=>(b.verifiedAt||0)-(a.verifiedAt||0)).slice(0,10).map(p=>`<div class="card pad row sp"><div><b>${esc(p.planName)}</b><div class="muted">${esc(p.ownerName)} · ${dt(p.verifiedAt)}</div></div><b>${inr(p.amount)}</b></div>`).join('')}`:''}`};
 
 /* ----- Listings ----- */

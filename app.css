@@ -261,3 +261,24 @@ body.adm .stats .stat:nth-child(4n+3) b{color:#a7f3d0;text-shadow:0 0 18px rgba(
 body.adm .stats .stat:nth-child(4n+4){border-color:rgba(244,114,182,.3)}
 body.adm .stats .stat:nth-child(4n+4) b{color:#fbcfe8;text-shadow:0 0 18px rgba(244,114,182,.55)}
 body.adm .stats .stat:first-child b{color:#fff}
+
+/* Home: swipeable overview slides, module grid, sub-page header */
+body.adm .adm-slides{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 10px;scrollbar-width:none}
+body.adm .adm-slides::-webkit-scrollbar{display:none}
+body.adm .adm-slide{flex:0 0 72%;max-width:260px;scroll-snap-align:start;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;text-align:left;font-family:var(--f-body)}
+body.adm .adm-slide b{font-size:30px;line-height:1.1}
+body.adm .adm-slides .adm-slide:nth-child(4n+1) b{color:#fff;text-shadow:0 0 18px rgba(124,92,255,.6)}
+body.adm .adm-slides .adm-slide:nth-child(4n+2){border-color:rgba(34,211,238,.3)}
+body.adm .adm-slides .adm-slide:nth-child(4n+2) b{color:#a5f3fc;text-shadow:0 0 18px rgba(34,211,238,.6)}
+body.adm .adm-slides .adm-slide:nth-child(4n+3){border-color:rgba(52,211,153,.3)}
+body.adm .adm-slides .adm-slide:nth-child(4n+3) b{color:#a7f3d0;text-shadow:0 0 18px rgba(52,211,153,.55)}
+body.adm .adm-slides .adm-slide:nth-child(4n+4){border-color:rgba(244,114,182,.3)}
+body.adm .adm-slides .adm-slide:nth-child(4n+4) b{color:#fbcfe8;text-shadow:0 0 18px rgba(244,114,182,.55)}
+body.adm .adm-menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+body.adm .adm-mi{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 26px rgba(0,0,0,.35);color:var(--fg);font:inherit;text-align:left;cursor:pointer;min-width:0}
+body.adm .adm-mi:active{transform:scale(.98)}
+body.adm .adm-mi b{font-size:15px;font-family:var(--f-display)}
+body.adm .adm-mi small{color:var(--muted);font-size:12px}
+body.adm .adm-ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:rgba(124,92,255,.18);box-shadow:0 0 18px rgba(124,92,255,.35)}
+body.adm .adm-sub{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.02em}
