@@ -1,14 +1,15 @@
 // RentMitra services: Home Repair, Cleaning, Event Management, Home Shifting, Furniture on Rent.
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
-import {S,V,A,CH,t,esc,inr,db,DB,dt,now,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile} from './core.js';
+import {S,V,A,CH,t,esc,inr,db,DB,dt,now,epapers,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile} from './core.js';
 
 A.svc=b=>go('services',{cat:b.dataset.v,dist:'',sub:''});
 A.ssub=b=>{S.p.sub=b.dataset.v;render()};
 CH.svdist=el=>{S.p.dist=el.value;render()};
 
+const epaperBox=()=>`<section class="card pad" style="margin-bottom:12px"><b>📰 ${t('E-paper')}</b><div class="muted" style="margin-top:2px">${t('Read the newspaper online')}</div><div class="grid" style="margin-top:10px;gap:8px">${epapers().map(e=>`<a class="btn ghost" target="_blank" rel="noopener" href="${esc(e.url)}">${esc(e.name)}</a>`).join('')}</div></section>`;
 V.services=()=>{const cat=S.p.cat,dist=S.p.dist||'',sb=S.p.sub||'';
  const ls=db().listings.filter(l=>l.kind==='service'&&isLive(l)&&l.cat===cat&&(!dist||distOf(l)===dist)&&(!sb||(l.subs||[]).includes(sb))).sort((a,b)=>isFeat(b)-isFeat(a)||(b.created||0)-(a.created||0));
- return topbar(catName(cat),{back:1})+`<main>${cat==='svc_biz'?`<button class="btn full" data-act="postbiz" style="margin-bottom:10px">+ ${t('Post your business ad')}</button><div class="note">${t('Free for the first 3 months')}</div>`:''}<div class="chips"><button class="${sb?'':'on'}" data-act="ssub" data-v="">${t('All types')}</button>${(SUBS[cat]||[]).map(x=>`<button class="${sb===x[0]?'on':''}" data-act="ssub" data-v="${x[0]}">${esc(subName(cat,x[0]))}</button>`).join('')}</div>${selectHtml('svdist',DISTRICT_NAMES,dist,STATE+' – '+t('All'))}${ls.length?`<div class="grid">${ls.map(card).join('')}</div>`:`<div class="empty">${t('No services found yet')}</div>`}</main>`+nav()};
+ return topbar(catName(cat),{back:1})+`<main>${cat==='svc_biz'?`<button class="btn full" data-act="postbiz" style="margin-bottom:10px">+ ${t('Post your business ad')}</button><div class="note">${t('Free for the first 3 months')}</div>`:''}${cat==='svc_daily'?epaperBox():''}<div class="chips"><button class="${sb?'':'on'}" data-act="ssub" data-v="">${t('All types')}</button>${(SUBS[cat]||[]).map(x=>`<button class="${sb===x[0]?'on':''}" data-act="ssub" data-v="${x[0]}">${esc(subName(cat,x[0]))}</button>`).join('')}</div>${selectHtml('svdist',DISTRICT_NAMES,dist,STATE+' – '+t('All'))}${ls.length?`<div class="grid">${ls.map(card).join('')}</div>`:`<div class="empty">${t('No services found yet')}</div>`}</main>`+nav()};
 
 const bizInfo=(l,u)=>{const mine=!!(u&&u.id===l.ownerId);const offs=(DB.mem.offers||[]).filter(o=>o.listingId===l.id&&o.expiresAt>now()).sort((a,b)=>(b.created||0)-(a.created||0));
  const q=encodeURIComponent([l.address,l.area,l.city,distOf(l),STATE].filter(Boolean).join(', '));
