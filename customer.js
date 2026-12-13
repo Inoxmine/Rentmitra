@@ -145,8 +145,52 @@ F.fCalc=()=>{const sal=+document.getElementById('csal').value||0,emi=+document.g
 /* city guide, student and commercial shortcuts */
 A.guide=()=>go('guide');
 A.findcat=b=>{resetF();S.f.cat=b.dataset.v;go('search')};
+
+/* ===== City guide data (from public sources; check timings before visiting) ===== */
+const CITY_ORDER=['Jaysingpur','Kolhapur','Ichalkaranji','Shirol','Kurundwad'];
+const CITY_MR={Jaysingpur:'जयसिंगपूर',Kolhapur:'कोल्हापूर',Ichalkaranji:'इचलकरंजी',Shirol:'शिरोळ',Kurundwad:'कुरुंदवाड'};
+const CITY_GUIDE={
+ Jaysingpur:{famous:'तंबाखू बाजार, बुद्धिबळाच्या पटासारखी रस्त्यांची रचना आणि सिद्धेश्वर मंदिर',places:[
+  {n:'सिद्धेश्वर मंदिर',k:'मंदिर',w:'जयसिंगपूर शहरात',i:'शहराचे ग्रामदैवत. भेटीपूर्वी वेळा तपासा.',m:'Siddheshwar Temple'},
+  {n:'तंबाखू बाजार',k:'बाजार',w:'जयसिंगपूर शहर',i:'देशातील मोठ्या तंबाखू बाजारांपैकी एक. तंबाखू, तांदूळ, मका आणि धान्याचा मोठा व्यापार.'},
+  {n:'बुद्धिबळाच्या पटासारखी रचना',k:'वैशिष्ट्य',w:'संपूर्ण शहर',i:'शहराची आखणी काटकोनात रस्त्यांनी केलेली आहे. महाराष्ट्रातील थोड्या शहरांमध्ये अशी रचना आहे.'},
+  {n:'जयसिंगपूर रेल्वे स्टेशन (JSP)',k:'वाहतूक',w:'कोल्हापूर–मिरज मार्गावर',i:'रेल्वेने येणाऱ्यांसाठी जवळचं स्टेशन.',m:'Jaysingpur railway station'}
+ ]},
+ Kolhapur:{famous:'अंबाबाई मंदिर, कोल्हापुरी चप्पल, गूळ, मिसळ आणि कुस्ती',places:[
+  {n:'महालक्ष्मी (अंबाबाई) मंदिर',k:'मंदिर',w:'कोल्हापूर शहर',i:'शहराला "दक्षिण काशी" म्हटलं जातं. मंदिराची प्राचीनता यासाठी महत्त्वाची मानली जाते.',m:'Mahalaxmi Ambabai Temple'},
+  {n:'रंकाळा तलाव',k:'ठिकाण',w:'कोल्हापूर शहर',i:'पूर्वी दगडाची खाण होती. आता शहराच्या पिण्याच्या पाण्याच्या दोन तलावांपैकी एक.',m:'Rankala Lake'},
+  {n:'न्यू पॅलेस (नवीन राजवाडा)',k:'ठिकाण',w:'कोल्हापूर शहर',i:'शहरातील प्रमुख पर्यटनस्थळ.',m:'New Palace Kolhapur'},
+  {n:'पन्हाळा किल्ला',k:'किल्ला',w:'कोल्हापूरपासून सुमारे 21 किमी',i:'डोंगरावरचा ऐतिहासिक किल्ला.',m:'Panhala Fort'},
+  {n:'ज्योतिबा मंदिर',k:'मंदिर',w:'कोल्हापूरपासून सुमारे 19 किमी',i:'प्रसिद्ध देवस्थान.',m:'Jyotiba Temple'},
+  {n:'कोल्हापुरी चप्पल',k:'खरेदी',w:'शहरातील बाजारपेठ',i:'हाताने बनवलेली चामड्याची चप्पल. 2019 मध्ये भौगोलिक मानांकन (GI) मिळालं.'},
+  {n:'कोल्हापुरी मिसळ, मटण आणि गूळ',k:'खाद्य',w:'शहरभर',i:'कोल्हापुरी मिसळ आणि मटण प्रसिद्ध आहेत. कोल्हापुरी गुळालाही GI मानांकन आहे.'},
+  {n:'खासबाग कुस्ती मैदान',k:'क्रीडा',w:'कोल्हापूर शहर',i:'भारतातील सर्वात मोठं कुस्ती मैदान म्हणून ओळखलं जातं.',m:'Khasbag Wrestling Stadium'}
+ ]},
+ Ichalkaranji:{famous:'यंत्रमाग आणि कापड उद्योग, "महाराष्ट्राचे मँचेस्टर"',places:[
+  {n:'कापड उद्योग (यंत्रमाग)',k:'उद्योग',w:'इचलकरंजी शहरभर',i:'डेनिम, कॅनव्हास, शिफॉन असे कापड बनते. देशभर विकलं जातं आणि निर्यातही होतं.'},
+  {n:'डेक्कन को-ऑपरेटिव्ह स्पिनिंग मिल (1962)',k:'उद्योग',w:'इचलकरंजी',i:'आशियातील पहिली सहकारी सूत गिरणी म्हणून ओळखली जाते.'},
+  {n:'इचलकरंजी राजवाडा',k:'ठिकाण',w:'इचलकरंजी शहर',i:'शहरातील राजवाडा. भेटीपूर्वी वेळा आणि माहिती तपासा.',m:'Ichalkaranji Palace'}
+ ]},
+ Shirol:{famous:'साखर कारखाने, ऑटो उद्योग आणि जवळचं नृसिंहवाडी दत्त मंदिर',places:[
+  {n:'शिरोळ औद्योगिक परिसर',k:'उद्योग',w:'शिरोळ शहर',i:'साखर कारखाने आणि ऑटो सुट्या भागांचे उद्योग वेगाने वाढत आहेत. जयसिंगपूरपासून सुमारे 7 किमी.'},
+  {n:'श्री नृसिंह सरस्वती दत्त मंदिर (नृसिंहवाडी)',k:'मंदिर',w:'शिरोळ तालुका, कृष्णा नदीच्या काठावर',i:'दत्तावतार श्री नृसिंह सरस्वती यांचं मंदिर. इथे मूर्ती नाही, दोन पादुका आहेत. पहाटे 5 वाजता काकड आरती, रात्री 10 वाजता शेज आरती (वेळा बदलू शकतात). दत्त जयंती आणि नृसिंह जयंती प्रमुख उत्सव.',m:'Narsinhwadi Datta Mandir'},
+  {n:'नृसिंहवाडीचे खाद्यपदार्थ',k:'खाद्य',w:'मंदिराजवळ',i:'बासुंदी, कंदी पेढे आणि कवठाची बर्फी प्रसिद्ध आहेत. राहण्याची सोय स्थानिक घरांमध्ये मिळू शकते.'}
+ ]},
+ Kurundwad:{famous:'कुरुंदवाड घाट, संताजी घोरपडे समाधी आणि सर्कसचे जनक विष्णुपंत छत्रे',places:[
+  {n:'कुरुंदवाड घाट',k:'ठिकाण',w:'कृष्णा नदीजवळ',i:'सुमारे 1795 मध्ये पटवर्धन राजांनी बांधलेला घाट.',m:'Kurundwad Ghat'},
+  {n:'संताजी घोरपडे यांची समाधी',k:'ऐतिहासिक',w:'कुरुंदवाड',i:'औरंगजेबाच्या काळातील मराठा सरसेनापती. समाधीची नेमकी जागा भेटीपूर्वी तपासा.'},
+  {n:'विष्णुपंत छत्रे',k:'व्यक्ती',w:'कुरुंदवाडशी संबंधित',i:'भारतात सर्कसचे शोधक मानले जाणारे रिंगमास्टर.'},
+  {n:'विष्णू दिगंबर पलुस्कर',k:'व्यक्ती',w:'कुरुंदवाडशी संबंधित',i:'प्रसिद्ध हिंदुस्थानी शास्त्रीय गायक. कुरुंदवाडच्या प्रसिद्ध व्यक्तींच्या यादीत नाव आहे.'},
+  {n:'नृसिंहवाडी (दत्त मंदिर)',k:'मंदिर',w:'कुरुंदवाडपासून सुमारे 2 किमी',i:'जवळचं प्रसिद्ध दत्त क्षेत्र. तपशील शिरोळ विभागात आहे.'}
+ ]}
+};
+function cityGuideHtml(){const c=(S.p&&S.p.city)||'Jaysingpur';const g=CITY_GUIDE[c]||{famous:'',places:[]};
+ return `<div class="chips" style="margin:10px 0">${CITY_ORDER.map(x=>`<button class="${x===c?'btn sm':'btn ghost sm'}" data-act="guidecity" data-v="${x}">${CITY_MR[x]}</button>`).join('')}</div>
+ <section class="card pad"><b>${CITY_MR[c]}</b><div class="muted" style="margin-top:4px">${t('Famous for')}: ${g.famous}</div></section>
+ ${g.places.map(p=>`<section class="card pad" style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center"><b>${p.n}</b><span class="pill">${p.k}</span></div><div class="muted" style="margin-top:4px">📍 ${p.w}</div><div style="margin-top:6px;line-height:1.6">${p.i}</div>${p.m?`<a class="btn ghost sm" style="margin-top:10px" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.m+' '+c)}">${t('Show on map')}</a>`:''}</section>`).join('')}`;}
+A.guidecity=b=>go('guide',{city:b.dataset.v},false);
 V.guide=()=>topbar(t('City guide'),{back:1})+`<main>
-<div class="note">${t('Local area details will be added area by area. Emergency numbers are general.')}</div>
+<div class="note">${t('This information is from public sources. Check timings and addresses before you visit.')}</div>${cityGuideHtml()}
 <section class="card pad" style="margin-top:10px"><b>${t('Emergency numbers')}</b><div style="margin-top:8px">${t('Police, fire, ambulance')}: <b>112</b></div><div class="muted">${t('Fire')}: 101 · ${t('Ambulance')}: 108</div></section>
 <section class="card pad" style="margin-top:10px"><b>${t('Move-in checklist')}</b><ol style="padding-left:20px;line-height:1.7">
 <li>भाडे करार लिहा आणि दोघांच्या सह्या घ्या. मुद्रांक शुल्क (stamp duty) नियम वकिलाकडून तपासा.</li>
