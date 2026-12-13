@@ -203,3 +203,20 @@ input,select,textarea{border-radius:12px}
 /* hero search: visible typed text */
 .hero input{background:#fff;color:#14213d}
 .hero input::placeholder{color:#6b7a90}
+
+/* ===== Login page ===== */
+.auth{min-height:70vh;background:linear-gradient(180deg,var(--navy) 0,var(--navy) 200px,var(--bg) 200px);padding-top:0;padding-bottom:24px}
+.auth-hero{text-align:center;color:#fff;padding:14px 8px 26px}
+.auth-logo{width:60px;height:60px;border-radius:18px;background:var(--orange);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;box-shadow:0 8px 20px rgba(232,116,26,.35)}
+.auth-hero h2{margin:0 0 4px;font-size:22px;font-weight:700}
+.auth-hero p{margin:0;opacity:.85;font-size:14px}
+.auth-card{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(18,48,90,.12);max-width:460px;margin:0 auto}
+.auth-card label{font-size:13px;color:var(--muted);font-weight:600}
+.auth-card input{padding:12px 14px;border-radius:12px;font-size:15px}
+.auth-btn{padding:14px;font-size:16px;margin-top:6px;border-radius:14px}
+.auth-link{display:block;margin:12px auto 0;text-align:center;font-weight:600}
+.auth-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:18px 0;text-transform:uppercase;letter-spacing:.08em}
+.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.auth-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;border-radius:14px;background:var(--surface);color:var(--fg);border:1px solid var(--line);font-size:15px}
+.auth-foot{text-align:center;margin:18px 0 0;color:var(--muted);font-size:14px}
+.auth-foot .link{font-weight:700;padding:0 4px}
