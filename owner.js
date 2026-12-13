@@ -44,6 +44,7 @@ V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};setTimeout(()=
  <div><b>${t('Pin on map')}</b> <span class="muted">(${t('optional')})</span></div><div id="pick" class="pick"></div><input type="hidden" id="alat" value="${v('lat')}"><input type="hidden" id="alng" value="${v('lng')}"><div class="muted">${t('Tap the map where the property is. This pin shows on the map and gives nearby places.')}</div>
  <label>${t('Video link')} <span class="muted">(optional)</span><input id="avideo" value="${v('video')}" placeholder="https://youtu.be/..."></label>
  <label>${t('Photos')} (up to 4)<input id="aphotos" type="file" accept="image/*" multiple></label>${l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''}
+ <label class="chk"><input type="checkbox" id="adecl" ${l.declared?'checked':''}> मी या मालमत्तेचा मालक किंवा अधिकृत प्रतिनिधी आहे, आणि माहिती खरी आहे.</label>
  <div class="note">New and edited listings are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`+(S.p.id?'':nav())};
 CH.adist=el=>{document.getElementById('acity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
 function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const k=Math.min(1,560/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))};im.onerror=()=>res(null);im.src=r.result};r.onerror=()=>res(null);r.readAsDataURL(file)})}
@@ -51,8 +52,9 @@ F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
   if(set.maxFree>0&&all.length>=set.maxFree&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
+ if(!document.getElementById('adecl')?.checked){toast('कृपया मालक असल्याची खात्री करा');return}
  const files=[...document.getElementById('aphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
- const data={title,cat:g('acat'),rent:+g('arent'),deposit:+g('adep'),state:STATE,district:g('adist'),city:g('acity'),area,address:g('aaddr'),bhk:+g('abhk'),bath:+g('abath'),furn:g('afurn'),pref:g('apref'),parking:g('apark')==='1',amen:[...document.querySelectorAll('input[name=amen]:checked')].map(x=>x.value),lat:parseFloat(g('alat'))||0,lng:parseFloat(g('alng'))||0,video:/^https:\/\//.test(g('avideo'))?g('avideo'):'',desc:g('adesc'),status:'pending',updated:now()};
+ const data={title,cat:g('acat'),rent:+g('arent'),deposit:+g('adep'),state:STATE,district:g('adist'),city:g('acity'),area,address:g('aaddr'),bhk:+g('abhk'),bath:+g('abath'),furn:g('afurn'),pref:g('apref'),parking:g('apark')==='1',amen:[...document.querySelectorAll('input[name=amen]:checked')].map(x=>x.value),lat:parseFloat(g('alat'))||0,lng:parseFloat(g('alng'))||0,video:/^https:\/\//.test(g('avideo'))?g('avideo'):'',desc:g('adesc'),status:'pending',updated:now(),declared:true};
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
  DB.save();notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
