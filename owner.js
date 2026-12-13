@@ -142,3 +142,20 @@ F.fOffer=async form=>{const lid=form.dataset.id;const l=db().listings.find(x=>x.
  try{await setDoc(doc(fdb,'offers',id),o);DB.mem.offers=[o,...(DB.mem.offers||[])];toast(t('Offer saved'));S.hist=[];go('detail',{id:lid},false)}catch(e){onErr(e)}};
 A.stopoffer=async b=>{const o=(DB.mem.offers||[]).find(x=>x.id===b.dataset.id);if(!o||o.ownerId!==S.user.id)return;
  const s={...o,expiresAt:now()-1};try{await setDoc(doc(fdb,'offers',o.id),s);DB.mem.offers=DB.mem.offers.map(x=>x.id===o.id?s:x);toast(t('Offer stopped'));render()}catch(e){onErr(e)}};
+
+/* ===== Business products (text catalogue) ===== */
+A.products=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);if(!l||l.ownerId!==S.user.id){toast('Not allowed');return}go('products',{id:l.id})};
+V.products=()=>{const l=db().listings.find(x=>x.id===S.p.id)||{};const ps=l.products||[];return topbar(t('Products'),{back:1})+`<main><div class="note">${esc(l.title||'')}</div>
+ <form id="fProduct" class="grid" data-id="${esc(l.id||'')}"><label>${t('Product name')}<input id="pname" required maxlength="80"></label>
+ <label>${t('Price (optional)')}<input id="pprice" maxlength="30" placeholder="e.g. ₹1,200 / kg"></label>
+ <label>${t('Product details (optional)')}<textarea id="pdesc" maxlength="200"></textarea></label>
+ <button class="btn full">${t('Save product')}</button></form>
+ <h3>${t('Products')} (${ps.length}/50)</h3>${ps.length?ps.map(p=>`<div class="card pad grid" style="gap:4px"><b>${esc(p.name)}</b>${p.price?`<span class="pill or">${esc(p.price)}</span>`:''}${p.desc?`<div class="muted">${esc(p.desc)}</div>`:''}<button class="btn bad sm" data-act="delproduct" data-id="${l.id}" data-pid="${p.id}">${t('Delete')}</button></div>`).join(''):`<div class="muted">${t('No products yet')}</div>`}</main>`};
+F.fProduct=async form=>{const lid=form.dataset.id;const l=db().listings.find(x=>x.id===lid);if(!l||l.ownerId!==S.user.id){toast('Not allowed');return}
+ const g=i=>document.getElementById(i).value.trim();const name=g('pname');if(!name)return;
+ const ps=l.products||[];if(ps.length>=50){toast(t('Limit: 50 products'));return}
+ const products=[...ps,{id:'p'+uid(),name,price:g('pprice'),desc:g('pdesc')}];
+ try{await setDoc(doc(fdb,'listings',lid),{products},{merge:true});l.products=products;toast(t('Product saved'));render()}catch(e){onErr(e)}};
+A.delproduct=async b=>{const l=db().listings.find(x=>x.id===b.dataset.id);if(!l||l.ownerId!==S.user.id)return;
+ const products=(l.products||[]).filter(p=>p.id!==b.dataset.pid);
+ try{await setDoc(doc(fdb,'listings',l.id),{products},{merge:true});l.products=products;toast(t('Product removed'));render()}catch(e){onErr(e)}};
