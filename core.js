@@ -163,7 +163,7 @@ export function selectHtml(id,opts,cur,allLabel){return `<select id="${id}">${al
 
 /* ===== Login, registration, sessions ===== */
 const portalOk=(role,portal)=>portal==='admin'?(role==='admin'||role==='founder'):(role==='customer'||role==='owner');
-export const TERMS_VERSION='2026-12-11';
+export const TERMS_VERSION='2026-12-14';
 async function startSession(uid){const s=await getDoc(doc(fdb,'users',uid));
  if(!s.exists()){await signOut(auth);toast('Account not found. Please register.');return}
  const u=s.data();
@@ -266,10 +266,10 @@ V.terms=()=>topbar('RentMitra',{bell:false})+`<main class="grid">
  <div>• Your mobile number is shown only to the person you deal with.</div>
  <div>• The RentMitra team may approve, reject or remove any listing.</div>
  <div>• Payments are by UPI and plans start only after the team verifies them.</div>
- <div class="muted" style="font-size:13px">पूर्ण धोरण: <a href="privacy.html" target="_blank" rel="noopener">Privacy and terms</a> · मदत: vk2340151@gmail.com</div>
+ <div class="muted" style="font-size:13px">पूर्ण अटी: <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> · गोपनीयता: <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · मदत: vk2340151@gmail.com</div>
  </div>
  <form id="fTerms" class="card pad grid" style="gap:12px">
- <label class="row" style="flex-wrap:nowrap;align-items:flex-start;font-size:14px"><input id="tAgree" type="checkbox" style="width:20px;height:20px;margin-top:2px;flex:none"><span>मी वरील अटी आणि गोपनीयता धोरण वाचले आहे आणि मान्य करतो. <span class="muted">I have read and accept the Terms and Privacy Policy.</span></span></label>
+ <label class="row" style="flex-wrap:nowrap;align-items:flex-start;font-size:14px"><input id="tAgree" type="checkbox" style="width:20px;height:20px;margin-top:2px;flex:none"><span>मी Terms of Use आणि Privacy Policy वाचले आहे आणि मान्य करतो. <span class="muted">I have read and accept the Terms of Use and Privacy Policy.</span></span></label>
  <button id="tBtn" class="btn full" disabled>पुढे जा · Continue</button>
  </form></main>`;
 CH.tAgree=el=>{const b=document.getElementById('tBtn');if(b)b.disabled=!el.checked};

@@ -78,7 +78,7 @@ A.block=b=>{const u=userById(b.dataset.id);u.blocked=!u.blocked;updateDoc(doc(fd
 
 /* ----- Reports ----- */
 V.a_reports=()=>{const rs=db().reports.slice().sort((a,b)=>b.date-a.date);
- return rs.map(r=>{const l=L(r.listingId);return `<div class="card pad grid" style="gap:6px"><b>${esc(l?l.title:(r.listingTitle||'Listing removed'))}</b><div>${esc(r.reason)}</div><div class="muted">By ${esc(r.byName||'customer')} · ${dt(r.date)}</div>
+ return rs.map(r=>{const l=L(r.listingId);return `<div class="card pad grid" style="gap:6px"><b>${esc(r.kind==='user'?'👤 User report: '+(r.userName||'')+(r.listingTitle?' · '+r.listingTitle:''):(l?l.title:(r.listingTitle||'Listing removed')))}</b><div>${esc(r.reason)}</div><div class="muted">By ${esc(r.byName||'customer')} · ${dt(r.date)}</div>
  <div class="row">${l?`<button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button>`:''}${l&&can('listings')?`<button class="btn bad sm" data-act="rsuspend" data-id="${l.id}" data-rid="${r.id}">Suspend listing</button>`:''}<button class="btn ghost sm" data-act="rdismiss" data-id="${r.id}">Dismiss</button></div></div>`}).join('')||'<div class="empty">No reports.</div>'};
 A.rdismiss=b=>{db().reports=db().reports.filter(r=>r.id!==b.dataset.id);DB.save();logAct('dismiss report',b.dataset.id,'');render()};
 A.rsuspend=b=>{const l=L(b.dataset.id);if(l){l.status='suspended';DB.save();notify(l.ownerId,`Your listing "${l.title}" was suspended after a report.`);logAct('suspend listing (report)',l.id,l.title)}db().reports=db().reports.filter(r=>r.id!==b.dataset.rid);DB.save();render()};
