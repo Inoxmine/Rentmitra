@@ -60,7 +60,13 @@ F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
  DB.save();notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
 
 const subBoxes=(cat,sel)=>(SUBS[cat]||[]).map(x=>`<label><input type="checkbox" name="ssub" value="${x[0]}" ${sel.includes(x[0])?'checked':''}>${esc(subName(cat,x[0]))}</label>`).join('');
-CH.scat=el=>{document.getElementById('ssubs').innerHTML=subBoxes(el.value,[]);document.getElementById('tbox').style.display=el.value==='svc_travel'?'':'none'};
+CH.scat=el=>{document.getElementById('ssubs').innerHTML=subBoxes(el.value,[]);document.getElementById('tbox').style.display=el.value==='svc_travel'?'':'none';document.getElementById('dbox').style.display=DECL_CATS.includes(el.value)?'':'none';document.getElementById('sregw').style.display=(el.value==='svc_eseva'||el.value==='svc_tiffin')?'':'none'};
+const DECL_CATS=['svc_eseva','svc_jobs','svc_tiffin'];
+const declBox=(l,pc)=>{const show=DECL_CATS.includes(pc),regShow=pc==='svc_eseva'||pc==='svc_tiffin';
+ return `<div id="dbox" class="grid card pad" style="display:${show?'':'none'}"><b>${t('Declaration')}</b>
+ <label id="sregw" style="display:${regShow?'':'none'}">${t('Registration or licence number (if any)')}<input id="sreg" value="${esc(l.regNo||'')}" placeholder="e.g. FSSAI or centre number"></label>
+ <label class="chk"><input type="checkbox" id="sdecl" ${l.declared?'checked':''}>${t('I confirm the information is true and I am authorised to give this service.')}</label>
+ <div class="note">${t('RentMitra only lists your details. We do not give government services, ask for OTP or Aadhaar, or guarantee jobs or meals.')}</div></div>`};
 const travelBox=(l,pc)=>{const v=k=>esc(l[k]??'');const on=k=>l[k]?'checked':'';
  return `<div id="tbox" class="grid card pad" style="display:${pc==='svc_travel'?'':'none'}"><b>${t('Travel details')}</b>
  <div class="two"><label>${t('From (city)')}<input id="tfrom" value="${v('tfrom')}" placeholder="e.g. Jaysingpur"></label><label>${t('To (city)')}<input id="tto" value="${v('tto')}" placeholder="e.g. Pune"></label></div>
@@ -84,7 +90,7 @@ V.addsvc=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,
  <label>${t('Location / area')}<input id="sarea" value="${v('area')}" required placeholder="e.g. Station Road"></label>
  <label>${t('Description')}<textarea id="sdesc" required placeholder="What work do you do? Experience, timings, areas you serve.">${v('desc')}</textarea></label>
  <label>${t('Photos')} (up to 4)<input id="sphotos" type="file" accept="image/*" multiple></label>${l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''}
- ${travelBox(l,pc)}${bizBox(l)}<div class="note">New and edited services are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`};
+ ${declBox(l,pc)}${travelBox(l,pc)}${bizBox(l)}<div class="note">New and edited services are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`};
 CH.sdist=el=>{document.getElementById('scity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
 F.fSvc=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElementById(i).value.trim();const title=g('stitle'),area=g('sarea');const set=db().settings;
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
@@ -98,7 +104,9 @@ F.fSvc=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
  const lf=document.getElementById('slogo')?.files?.[0];if(data.cat==='svc_biz'&&lf)bz.logo=await shrink(lf);
  const tv=data.cat==='svc_travel'?{tfrom:g('tfrom'),tto:g('tto'),seats:+g('tseats')||0,vehicle:g('tvehicle'),timings:g('ttime'),ac:!!document.getElementById('tac')?.checked,driver:!!document.getElementById('tdriver')?.checked,ret:!!document.getElementById('tret')?.checked}:{};
  if(data.cat==='svc_travel'&&(!tv.tfrom||!tv.tto)){toast('Enter the from and to cities');return}
- Object.assign(data,bz,tv);
+ const dk=DECL_CATS.includes(data.cat);if(dk&&!document.getElementById('sdecl')?.checked){toast(t('Tick the declaration box to continue'));return}
+ const rx=(data.cat==='svc_eseva'||data.cat==='svc_tiffin')?{regNo:g('sreg')}:{};const dc=dk?{declared:true}:{};
+ Object.assign(data,bz,tv,rx,dc);
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
  DB.save();notify('admin','A service is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};

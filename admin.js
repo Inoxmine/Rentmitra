@@ -40,7 +40,7 @@ const LT=[['pending','Pending'],['approved','Live'],['rejected','Rejected'],['su
 const det=l=>`<details class="ldet"><summary>Full details (check before approve)</summary>
 <div class="grid" style="gap:6px;margin-top:8px">
 ${l.cat==='svc_biz'?'<div class="note">Business ad. Free for the first 3 months after approval.</div>':''}
-<div><b>Category:</b> ${esc(catName(l.cat||''))}</div>
+<div><b>Category:</b> ${esc(catName(l.cat||''))}</div>${l.regNo?`<div><b>Reg / licence no:</b> ${esc(l.regNo)}</div>`:''}${l.declared?'<div><b>Declaration:</b> ✔ ticked</div>':''}
 ${l.kind==='service'?`<div><b>Types:</b> ${esc((l.subs||[]).map(x=>subName(l.cat,x)).join(', ')||'-')}</div>`:`<div><b>BHK:</b> ${esc(l.bhk?String(l.bhk):'-')} · <b>Furnishing:</b> ${esc(l.furn||'-')}</div>`}
 <div><b>Area:</b> ${esc(placeOf(l)||'-')}</div>
 <div><b>Address:</b> ${esc(l.address||'-')}</div>
