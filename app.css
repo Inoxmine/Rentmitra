@@ -282,3 +282,9 @@ body.adm .adm-mi small{color:var(--muted);font-size:12px}
 body.adm .adm-ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:rgba(124,92,255,.18);box-shadow:0 0 18px rgba(124,92,255,.35)}
 body.adm .adm-sub{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.02em}
+
+/* ===== Home sliders: horizontal swipe sections ===== */
+.hslide{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 2px 10px;scrollbar-width:none}
+.hslide::-webkit-scrollbar{display:none}
+.hslide>*{flex:0 0 82%;max-width:340px;min-width:0;scroll-snap-align:start}
+@media (min-width:600px){.hslide>*{flex-basis:300px}}
