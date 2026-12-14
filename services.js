@@ -1,6 +1,6 @@
 // RentMitra services: Home Repair, Cleaning, Event Management, Home Shifting, Furniture on Rent.
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
-import {S,V,A,CH,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile} from './core.js';
+import {S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile} from './core.js';
 
 A.svc=b=>go('services',{cat:b.dataset.v,dist:'',sub:''});
 A.ssub=b=>{S.p.sub=b.dataset.v;render()};
@@ -19,17 +19,28 @@ const bizInfo=(l,u)=>{const mine=!!(u&&u.id===l.ownerId);const offs=(DB.mem.offe
  ${(l.products||[]).length?`<h3>${t('Products')}</h3>${(l.products||[]).map(p=>`<div class="card pad grid" style="gap:4px"><b>${esc(p.name)}</b>${p.price?`<span class="pill or">${esc(p.price)}</span>`:''}${p.desc?`<div>${esc(p.desc)}</div>`:''}</div>`).join('')}`:''}
  <h3>${t('Local offers')}</h3>${offs.length?offs.map(o=>`<div class="card pad grid" style="gap:4px"><b>${esc(o.title)}</b>${o.discount?`<span class="pill or">${esc(o.discount)}</span>`:''}${o.desc?`<div>${esc(o.desc)}</div>`:''}<div class="muted">${t('Valid till')}: ${dt(o.expiresAt)}</div>${mine?`<button class="btn bad sm" data-act="stopoffer" data-id="${o.id}">${t('Stop offer')}</button>`:''}</div>`).join(''):`<div class="muted">${t('No active offers')}</div>`}
  ${mine?`<button class="btn ghost full" data-act="products" data-id="${l.id}">${t('Manage products')}</button><button class="btn navy full" data-act="addoffer" data-id="${l.id}">+ ${t('Add offer')}</button>`:''}`};
+const travelInfo=l=>`<div class="card pad grid" style="gap:6px"><div>🛣️ <b>${esc(l.tfrom||'')} → ${esc(l.tto||'')}</b></div>${l.seats?`<div>💺 ${t('Seats')}: ${esc(String(l.seats))}</div>`:''}${l.vehicle?`<div>🚗 ${t('Vehicle model')}: ${esc(l.vehicle)}</div>`:''}<div>❄️ ${t('AC')}: ${l.ac?t('Yes'):t('No')} · 🧑‍✈️ ${t('Driver')}: ${l.driver?t('Included'):t('Not included')}</div>${l.timings?`<div>🕒 ${t('Departure timings')}: ${esc(l.timings)}</div>`:''}${l.ret?`<div>↩️ ${t('Return trip also available')}</div>`:''}</div>`;
+const bookBox=(l,o)=>{const num=String(l.whatsapp||o.mobile||'').replace(/\D/g,'').slice(-10);
+ if(num.length!==10)return `<div class="note">${t('Provider has not shared a WhatsApp number yet')}</div>`;
+ return `<form id="fBook" class="grid card pad" data-id="${l.id}" data-num="${num}"><b>${t('Book this vehicle')}</b>
+ <div class="two"><label>${t('Travel date')}<input id="bdate" type="date" required></label><label>${t('Passengers')}<input id="bpax" type="number" min="1" max="99" value="1" required></label></div>
+ <div class="note">${t('Booking opens WhatsApp with your request. RentMitra does not take payment. Confirm fare and payment with the provider.')}</div><button class="btn navy full">${t('Book on WhatsApp')}</button></form>`};
+F.fBook=form=>{const l=db().listings.find(x=>x.id===form.dataset.id);if(!l)return;
+ const d=document.getElementById('bdate').value,p=document.getElementById('bpax').value||'1';
+ if(!d){toast(t('Choose a travel date'));return}
+ const msg=`नमस्कार, RentMitra वरून गाडी बुकिंग करायची आहे.\n${l.title}\nमार्ग: ${l.tfrom||''} → ${l.tto||''}\nतारीख: ${d}\nप्रवासी: ${p}\nकृपया उपलब्धता आणि भाडे कळवा.`;
+ window.open(`https://wa.me/91${form.dataset.num}?text=${encodeURIComponent(msg)}`,'_blank','noopener')};
 V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
  <div class="row sp"><span class="price" style="font-size:22px">${t('From')} ${inr(l.rent)}<span class="muted"> ${esc(t(l.unit||''))}</span></span>${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Not available')}</span></div>
  ${(l.subs||[]).length?`<div class="row">${l.subs.map(x=>`<span class="pill">${esc(subName(l.cat,x))}</span>`).join('')}</div>`:''}<div class="muted">${esc(placeOf(l))}</div>
  <div class="row"><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
- ${l.cat==='svc_biz'?bizInfo(l,u):''}
+ ${l.cat==='svc_biz'?bizInfo(l,u):''}${l.cat==='svc_travel'?travelInfo(l):''}
  <p style="margin:0">${esc(l.desc)}</p>
  <div class="card pad"><b>${esc(o.name||'Provider')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
  ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" data-act="track" data-type="call" data-id="${l.id}" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" data-act="track" data-type="whatsapp" data-id="${l.id}" target="_blank" rel="noopener" href="https://wa.me/91${esc(l.whatsapp||o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on RentMitra.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The provider keeps the phone number private. Send an enquiry below.</div>`}
- ${needMobile(u)}<form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, I need this service. Please share details and charges.</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
+ ${l.cat==='svc_travel'?bookBox(l,o):''}${needMobile(u)}<form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, I need this service. Please share details and charges.</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}</main>`};
 
 A.postbiz=()=>{const u=S.user;if(!u){S.portal='owner';go('login');return}if(!isUser()){toast(t('Sign in to post'));return}go('addsvc',{cat:'svc_biz'})};

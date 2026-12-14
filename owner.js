@@ -60,8 +60,14 @@ F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
  DB.save();notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
 
 const subBoxes=(cat,sel)=>(SUBS[cat]||[]).map(x=>`<label><input type="checkbox" name="ssub" value="${x[0]}" ${sel.includes(x[0])?'checked':''}>${esc(subName(cat,x[0]))}</label>`).join('');
-CH.scat=el=>{document.getElementById('ssubs').innerHTML=subBoxes(el.value,[])};
-const UNITS=['per visit','per day','per hour','per event','per shifting','per month','fixed price'];
+CH.scat=el=>{document.getElementById('ssubs').innerHTML=subBoxes(el.value,[]);document.getElementById('tbox').style.display=el.value==='svc_travel'?'':'none'};
+const travelBox=(l,pc)=>{const v=k=>esc(l[k]??'');const on=k=>l[k]?'checked':'';
+ return `<div id="tbox" class="grid card pad" style="display:${pc==='svc_travel'?'':'none'}"><b>${t('Travel details')}</b>
+ <div class="two"><label>${t('From (city)')}<input id="tfrom" value="${v('tfrom')}" placeholder="e.g. Jaysingpur"></label><label>${t('To (city)')}<input id="tto" value="${v('tto')}" placeholder="e.g. Pune"></label></div>
+ <div class="two"><label>${t('Seats')}<input id="tseats" type="number" min="1" max="60" value="${v('seats')}" placeholder="e.g. 4"></label><label>${t('Vehicle model')}<input id="tvehicle" value="${v('vehicle')}" placeholder="e.g. Innova, Ertiga"></label></div>
+ <label>${t('Departure timings')}<input id="ttime" value="${v('timings')}" placeholder="e.g. 6 AM, 2 PM, 6 PM"></label>
+ <div class="row"><label class="chk"><input type="checkbox" id="tac" ${on('ac')}>${t('AC')}</label><label class="chk"><input type="checkbox" id="tdriver" ${on('driver')}>${t('Driver included')}</label><label class="chk"><input type="checkbox" id="tret" ${on('ret')}>${t('Return trip also')}</label></div></div>`};
+const UNITS=['per visit','per day','per hour','per event','per shifting','per month','fixed price','per trip','per seat'];
 const bizBox=l=>{const v=k=>esc(l[k]||'');const wd=['','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','None'];
  return `<div class="card pad grid" style="gap:8px"><b>${t('Business details (only for business ads)')}</b>
  <label>${t('WhatsApp number')}<input id="swa" inputmode="numeric" maxlength="10" value="${v('whatsapp')}" placeholder="10 digits"></label>
@@ -73,12 +79,12 @@ V.addsvc=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,
  const pc=l.cat||S.p.cat||'';return topbar(l.id?t('Edit'):(pc==='svc_biz'?t('Post business ad'):t('Add Service')),{back:1})+`<main>${verifyBadge()}<form id="fSvc" class="grid" data-id="${l.id||''}"><label>${t('Service name')}<input id="stitle" value="${v('title')}" required maxlength="80" placeholder="e.g. Patil Plumbing Service"></label>
  <label>${t('Service category')}${sel('scat',SVC.map(c=>[c[0],catName(c[0])]),pc)}</label>
  <div><b>${t('Service types')}</b><div id="ssubs" class="subs">${subBoxes(pc||SVC[0][0],l.subs||[])}</div></div>
- <div class="two"><label>${t('Price')} (₹)<input id="sprice" inputmode="numeric" value="${v('rent')}" required></label><label>${t('Per')}${sel('sunit',UNITS.map(u=>[u,t(u)]),l.unit||'per visit')}</label></div>
+ <div class="two"><label>${t('Price')} (₹)<input id="sprice" inputmode="numeric" value="${v('rent')}" required></label><label>${t('Per')}${sel('sunit',UNITS.map(u=>[u,t(u)]),l.unit||(pc==='svc_travel'?'per seat':'per visit'))}</label></div>
  <div class="note">State: ${STATE}</div><div class="two"><label>${t('District')}${selectHtml('sdist',DISTRICT_NAMES,dist)}</label><label>${t('City')}<select id="scity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <label>${t('Location / area')}<input id="sarea" value="${v('area')}" required placeholder="e.g. Station Road"></label>
  <label>${t('Description')}<textarea id="sdesc" required placeholder="What work do you do? Experience, timings, areas you serve.">${v('desc')}</textarea></label>
  <label>${t('Photos')} (up to 4)<input id="sphotos" type="file" accept="image/*" multiple></label>${l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''}
- ${bizBox(l)}<div class="note">New and edited services are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`};
+ ${travelBox(l,pc)}${bizBox(l)}<div class="note">New and edited services are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`};
 CH.sdist=el=>{document.getElementById('scity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
 F.fSvc=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElementById(i).value.trim();const title=g('stitle'),area=g('sarea');const set=db().settings;
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
@@ -90,7 +96,9 @@ F.fSvc=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
  const bz=data.cat==='svc_biz'?{whatsapp:g('swa').replace(/\D/g,'').slice(-10),hopen:g('sopen'),hclose:g('sclose'),woff:g('soff')}:{};
  if(data.cat==='svc_biz'&&bz.whatsapp&&bz.whatsapp.length!==10){toast('WhatsApp number must be 10 digits');return}
  const lf=document.getElementById('slogo')?.files?.[0];if(data.cat==='svc_biz'&&lf)bz.logo=await shrink(lf);
- Object.assign(data,bz);
+ const tv=data.cat==='svc_travel'?{tfrom:g('tfrom'),tto:g('tto'),seats:+g('tseats')||0,vehicle:g('tvehicle'),timings:g('ttime'),ac:!!document.getElementById('tac')?.checked,driver:!!document.getElementById('tdriver')?.checked,ret:!!document.getElementById('tret')?.checked}:{};
+ if(data.cat==='svc_travel'&&(!tv.tfrom||!tv.tto)){toast('Enter the from and to cities');return}
+ Object.assign(data,bz,tv);
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
  DB.save();notify('admin','A service is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
