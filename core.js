@@ -73,9 +73,9 @@ export const PERMS=[['listings','Listings'],['users','Users'],['reports','Report
 
 /* ===== Data layer: Firestore listeners fill a local cache; DB.save() writes changed documents back ===== */
 const COLS=['listings','enquiries','reports','notifs','payments','plans'];
-export const onErr=e=>{console.error('[REDACTED]',(e&&e.code)||'error');toast('Could not save. Check internet or permission.')};
+export const onErr=e=>{const ref=Math.random().toString(36).slice(2,8).toUpperCase();console.error('[REDACTED]',ref,(e&&e.code)||'error');toast('Could not save. Check internet or permission. Ref '+ref)};
 const AE={'auth/invalid-credential':'Wrong email or password','auth/email-already-in-use':'Account already exists','auth/weak-password':'Password must be 8+ characters','auth/invalid-email':'Invalid email','auth/network-request-failed':'No internet','auth/popup-closed-by-user':'Sign-in cancelled'};
-export const aerr=e=>{console.error('[REDACTED]',(e&&e.code)||'error');toast(AE[e.code]||'Error: '+(e.code||e.message))};
+export const aerr=e=>{const ref=Math.random().toString(36).slice(2,8).toUpperCase();console.error('[REDACTED]',ref,(e&&e.code)||'error');toast(AE[e&&e.code]||('Something went wrong. Ref '+ref))};
 export const DB={last:{},mem:{users:[],listings:[],enquiries:[],messages:[],reports:[],notifs:[],payments:[],plans:[],adminLogs:[],settings:{freeDays:90,maxFree:0,upi:'',payNote:''}},
  load(){return this.mem},
  save(){COLS.forEach(c=>{const cur=new Map(this.mem[c].map(d=>[d.id,JSON.stringify(d)]));
@@ -235,8 +235,10 @@ A.back=()=>back();
 A.lang=()=>toggleLang();
 A.logout=()=>signOut(auth);
 A.google=()=>googleLogin();
-A.forgot=()=>{const em=document.getElementById('lid')?.value.trim();if(!em){toast('Type your email first');return}sendPasswordResetEmail(auth,em).then(()=>toast('Reset link sent to your email')).catch(()=>toast('Could not send reset link'))};
-F.fLogin=async()=>{S.expect=S.portal==='admin'?'admin':null;try{await signInWithEmailAndPassword(auth,document.getElementById('lid').value.trim().toLowerCase(),document.getElementById('lpw').value)}catch(err){S.expect=null;aerr(err)}};
+const loginTries=[],resetTries=[];
+const hit=(list,max,win)=>{const n=Date.now();while(list.length&&n-list[0]>win)list.shift();if(list.length>=max)return false;list.push(n);return true};
+A.forgot=()=>{if(!hit(resetTries,3,3600000)){toast('Too many reset requests. Try again after an hour.');return}const em=document.getElementById('lid')?.value.trim();if(!em){toast('Type your email first');return}sendPasswordResetEmail(auth,em).then(()=>toast('Reset link sent to your email')).catch(()=>toast('Could not send reset link'))};
+F.fLogin=async()=>{if(!hit(loginTries,5,60000)){toast('Too many attempts. Wait one minute and try again.');return}S.expect=S.portal==='admin'?'admin':null;try{await signInWithEmailAndPassword(auth,document.getElementById('lid').value.trim().toLowerCase(),document.getElementById('lpw').value)}catch(err){S.expect=null;aerr(err)}};
 F.fReg=async()=>{const g=id=>document.getElementById(id).value.trim();const m=g('rmob'),em=g('rmail').toLowerCase(),role='customer',name=g('rname');S.registering=true;
  try{const c=await createUserWithEmailAndPassword(auth,em,document.getElementById('rpw').value);const id=c.user.uid;
   await setDoc(doc(fdb,'users',id),{name,mobile:m,email:em,role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false,showPhone:true,phone:m});
