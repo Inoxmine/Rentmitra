@@ -73,9 +73,9 @@ export const PERMS=[['listings','Listings'],['users','Users'],['reports','Report
 
 /* ===== Data layer: Firestore listeners fill a local cache; DB.save() writes changed documents back ===== */
 const COLS=['listings','enquiries','reports','notifs','payments','plans'];
-export const onErr=e=>{console.error(e);toast('Could not save. Check internet or permission.')};
-const AE={'auth/invalid-credential':'Wrong email or password','auth/email-already-in-use':'Account already exists','auth/weak-password':'Password must be 6+ characters','auth/invalid-email':'Invalid email','auth/network-request-failed':'No internet','auth/popup-closed-by-user':'Sign-in cancelled'};
-export const aerr=e=>{console.error(e);toast(AE[e.code]||'Error: '+(e.code||e.message))};
+export const onErr=e=>{console.error('[REDACTED]',(e&&e.code)||'error');toast('Could not save. Check internet or permission.')};
+const AE={'auth/invalid-credential':'Wrong email or password','auth/email-already-in-use':'Account already exists','auth/weak-password':'Password must be 8+ characters','auth/invalid-email':'Invalid email','auth/network-request-failed':'No internet','auth/popup-closed-by-user':'Sign-in cancelled'};
+export const aerr=e=>{console.error('[REDACTED]',(e&&e.code)||'error');toast(AE[e.code]||'Error: '+(e.code||e.message))};
 export const DB={last:{},mem:{users:[],listings:[],enquiries:[],messages:[],reports:[],notifs:[],payments:[],plans:[],adminLogs:[],settings:{freeDays:90,maxFree:0,upi:'',payNote:''}},
  load(){return this.mem},
  save(){COLS.forEach(c=>{const cur=new Map(this.mem[c].map(d=>[d.id,JSON.stringify(d)]));
@@ -92,7 +92,7 @@ export const me=()=>S.user?db().users.find(u=>u.id===S.user.id):null;
 export const userById=id=>db().users.find(u=>u.id===id);
 
 function listen(uid,role,perms){UNSUBS.forEach(u=>u());UNSUBS=[];DB.mem.messages=[];Object.keys(SRC).forEach(k=>delete SRC[k]);U.own=null;U.all=[];
- const C=n=>collection(fdb,n),on=(q,f)=>UNSUBS.push(onSnapshot(q,f,e=>console.error('listen',e)));
+ const C=n=>collection(fdb,n),on=(q,f)=>UNSUBS.push(onSnapshot(q,f,e=>console.error('listen',(e&&e.code)||'error')));
  const staff=role==='admin'||role==='founder',pm=p=>role==='founder'||(role==='admin'&&!!(perms||{})[p]);
  on(C('profiles'),s=>{U.profiles=s.docs.map(d=>({...d.data(),id:d.id}));rebuildUsers()});
  on(doc(fdb,'settings','main'),s=>{if(s.exists()){DB.mem.settings={...DB.mem.settings,...s.data()};refresh()}});
@@ -113,7 +113,7 @@ function listen(uid,role,perms){UNSUBS.forEach(u=>u());UNSUBS=[];DB.mem.messages
    if(pm('payments'))on(C('payments'),s=>setSrc('payments','all',s));
    if(role==='founder')on(C('adminLogs'),s=>{DB.mem.adminLogs=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);refresh()})}}}
 export function notify(to,text){const id=uid();const n={id,to,text:String(text).slice(0,280),from:S.user?S.user.id:'',date:now()};DB.mem.notifs.unshift(n);DB.last['notifs/'+id]=JSON.stringify(n);setDoc(doc(fdb,'notifs',id),n).catch(onErr)}
-export function logAct(action,target,detail){if(!isStaff())return;const id=uid();setDoc(doc(fdb,'adminLogs',id),{by:S.user.id,byName:(me()||{}).name||'',role:S.user.role,action,target:target||'',detail:String(detail||'').slice(0,200),at:now()}).catch(e=>console.error(e))}
+export function logAct(action,target,detail){if(!isStaff())return;const id=uid();setDoc(doc(fdb,'adminLogs',id),{by:S.user.id,byName:(me()||{}).name||'',role:S.user.role,action,target:target||'',detail:String(detail||'').slice(0,200),at:now()}).catch(e=>console.error('[REDACTED]',(e&&e.code)||'error'))}
 
 /* ===== Listing helpers ===== */
 export const expAt=l=>l.expiresAt||((l.created||0)+30*DAY);
@@ -223,7 +223,7 @@ V.login=()=>{const p=S.portal;const isAdmin=p==='admin';const title=isAdmin?t('F
   :`<div class="note">${t('Admin accounts are created only by the Founder. There is no public admin registration.')}</div>`}
  </div></main>`};
 V.register=()=>topbar(t('Register'),{back:1,bell:false})+`<main><form id="fReg" class="grid"><label>${t('Full name')}<input id="rname" required></label><label>${t('Mobile number')}<div class="row" style="flex-wrap:nowrap"><span class="pill">+91</span><input id="rmob" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required></div></label>
-<label>${t('Email')}<input id="rmail" type="email" required></label><label>${t('Password')}<input id="rpw" type="password" minlength="6" required></label><button class="btn full">${t('Register')}</button></form></main>`;
+<label>${t('Email')}<input id="rmail" type="email" required></label><label>${t('Password')}<input id="rpw" type="password" minlength="8" required></label><button class="btn full">${t('Register')}</button></form></main>`;
 
 A.portal=b=>{S.portal=b.dataset.p;go('login')};
 A.postad=()=>{if(S.user)go('dash');else{S.portal='customer';go('login')}};
@@ -331,6 +331,12 @@ F.fDelAcc=async()=>{const u=me();if(!u||!(u.role==='customer'||u.role==='owner')
   else{await reauthenticateWithPopup(user,new GoogleAuthProvider())}
   const id=user.uid;
   for(const l of db().listings.filter(x=>x.ownerId===id)){await deleteDoc(doc(fdb,'listings',l.id))}
+  // enquiries and chat messages stay for the other side, but the person's name and number are removed
+  for(const d of (await getDocs(query(collection(fdb,'enquiries'),where('customerId','==',id)))).docs){await updateDoc(d.ref,{customerName:'Deleted user',customerMobile:''})}
+  for(const d of (await getDocs(query(collection(fdb,'messages'),where('from','==',id)))).docs){await updateDoc(d.ref,{text:'[deleted]',fromName:'Deleted user'})}
+  for(const d of (await getDocs(query(collection(fdb,'notifs'),where('to','==',id)))).docs){await deleteDoc(d.ref)}
+  for(const d of (await getDocs(query(collection(fdb,'reviews'),where('customerId','==',id)))).docs){await deleteDoc(d.ref)}
+  for(const d of (await getDocs(query(collection(fdb,'offers'),where('ownerId','==',id)))).docs){await deleteDoc(d.ref)}
   await deleteDoc(doc(fdb,'profiles',id));
   await deleteDoc(doc(fdb,'users',id));
   await deleteUser(user);
