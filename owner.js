@@ -61,7 +61,7 @@ F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElem
 
 const subBoxes=(cat,sel)=>(SUBS[cat]||[]).map(x=>`<label><input type="checkbox" name="ssub" value="${x[0]}" ${sel.includes(x[0])?'checked':''}>${esc(subName(cat,x[0]))}</label>`).join('');
 CH.scat=el=>{document.getElementById('ssubs').innerHTML=subBoxes(el.value,[]);document.getElementById('tbox').style.display=el.value==='svc_travel'?'':'none';document.getElementById('dbox').style.display=DECL_CATS.includes(el.value)?'':'none';document.getElementById('sregw').style.display=(el.value==='svc_eseva'||el.value==='svc_tiffin')?'':'none'};
-const DECL_CATS=['svc_eseva','svc_jobs','svc_tiffin'];
+const DECL_CATS=['svc_eseva','svc_jobs','svc_tiffin','svc_sell'];
 const declBox=(l,pc)=>{const show=DECL_CATS.includes(pc),regShow=pc==='svc_eseva'||pc==='svc_tiffin';
  return `<div id="dbox" class="grid card pad" style="display:${show?'':'none'}"><b>${t('Declaration')}</b>
  <label id="sregw" style="display:${regShow?'':'none'}">${t('Registration or licence number (if any)')}<input id="sreg" value="${esc(l.regNo||'')}" placeholder="e.g. FSSAI or centre number"></label>
