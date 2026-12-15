@@ -1,0 +1,166 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signed() { return request.auth != null; }
+    function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function founder() { return signed() && me().role == 'founder'; }
+    function staff() { return signed() && me().role in ['admin', 'founder']; }
+    function perm(p) {
+      return founder() || (signed() && me().role == 'admin' && me().get('perms', {}).get(p, false) == true);
+    }
+    function notBlocked() { return signed() && me().get('blocked', false) == false; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // Private account data. The 'founder' role can only be set by hand in the Firebase console.
+    match /users/{id} {
+      allow read: if signed() && (request.auth.uid == id || perm('users'));
+      allow create: if signed() && request.auth.uid == id
+        && request.resource.data.role in ['customer', 'owner']
+        && request.resource.data.blocked == false
+        && !('perms' in request.resource.data);
+      allow update: if signed() && (
+        (request.auth.uid == id && changed().hasOnly(['saved', 'name', 'mobile', 'termsVersion', 'termsAt', 'blockedUsers']))
+        || (perm('users') && resource.data.role in ['customer', 'owner'] && changed().hasOnly(['blocked']))
+        || (founder() && resource.data.role != 'founder'
+            && request.resource.data.role in ['customer', 'owner', 'admin']
+            && changed().hasOnly(['role', 'perms']))
+      );
+      // A customer or owner can delete their own account record.
+      allow delete: if signed() && request.auth.uid == id && resource.data.role in ['customer', 'owner'];
+    }
+
+    // Public owner details shown on listings.
+    match /profiles/{id} {
+      allow read: if true;
+      allow create: if signed() && request.auth.uid == id
+        && request.resource.data.verified == false
+        && !('brokerUntil' in request.resource.data);
+      allow update: if signed() && (
+        (request.auth.uid == id && changed().hasOnly(['name', 'phone', 'showPhone']))
+        || (perm('users') && changed().hasOnly(['verified']))
+        || (perm('payments') && changed().hasOnly(['brokerUntil']))
+      );
+      allow delete: if signed() && request.auth.uid == id;
+    }
+
+    match /listings/{id} {
+      allow read: if resource.data.status == 'approved'
+        || (signed() && (resource.data.ownerId == request.auth.uid || perm('listings') || perm('payments')));
+      allow create: if notBlocked() && me().role in ['customer', 'owner']
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.get('expiresAt', 0) == 0
+        && request.resource.data.get('featuredUntil', 0) == 0;
+      allow update: if signed() && (
+        perm('listings')
+        || (perm('payments') && changed().hasOnly(['featuredUntil', 'expiresAt']))
+        || (resource.data.ownerId == request.auth.uid
+            && request.resource.data.ownerId == request.auth.uid
+            && !changed().hasAny(['expiresAt', 'featuredUntil', 'views', 'rejectReason'])
+            && (request.resource.data.status == resource.data.status
+                || (request.resource.data.status == 'pending' && resource.data.status in ['pending', 'approved', 'rejected'])))
+        || (changed().hasOnly(['views']) && request.resource.data.views == resource.data.views + 1)
+      );
+      allow delete: if signed() && (perm('listings') || resource.data.ownerId == request.auth.uid);
+    }
+
+    match /enquiries/{id} {
+      allow read: if signed() && (resource.data.customerId == request.auth.uid || resource.data.ownerId == request.auth.uid);
+      allow create: if notBlocked() && request.resource.data.customerId == request.auth.uid && request.resource.data.ownerId != request.auth.uid;
+    }
+
+    // Chat between the customer and the owner of one enquiry. Only those two people can read or write.
+    function enqd(id) { return get(/databases/$(db)/documents/enquiries/$(id)).data; }
+    match /messages/{mid} {
+      allow read: if signed() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if notBlocked()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.keys().hasOnly(['id', 'enq', 'listingId', 'from', 'fromName', 'to', 'kind', 'text', 'date', 'when', 'ref', 'ok'])
+        && request.resource.data.kind in ['text', 'visit', 'visitreply']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
+        && exists(/databases/$(db)/documents/enquiries/$(request.resource.data.enq))
+        && !(request.auth.uid in get(/databases/$(db)/documents/users/$(request.resource.data.to)).data.get('blockedUsers', []))
+        && ((enqd(request.resource.data.enq).customerId == request.auth.uid && enqd(request.resource.data.enq).ownerId == request.resource.data.to)
+         || (enqd(request.resource.data.enq).ownerId == request.auth.uid && enqd(request.resource.data.enq).customerId == request.resource.data.to));
+    }
+
+    match /reports/{id} {
+      allow create: if notBlocked() && request.resource.data.by == request.auth.uid;
+      allow read, delete: if perm('reports');
+    }
+
+    match /notifs/{id} {
+      allow read: if signed() && (resource.data.to in ['all', request.auth.uid, me().role]
+        || (resource.data.to == 'admin' && staff()));
+      allow create: if notBlocked()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.text.size() <= 280
+        && (perm('notify') || (request.resource.data.to != 'all' && !(request.resource.data.to in ['owner', 'customer'])));
+      allow delete: if perm('notify');
+    }
+
+    // Owners can only submit a payment as 'pending' for a real plan at the real price.
+    // Only an admin with the payments permission can verify it.
+    match /payments/{id} {
+      allow read: if signed() && (resource.data.ownerId == request.auth.uid || perm('payments'));
+      allow create: if notBlocked() && me().role in ['customer', 'owner']
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && exists(/databases/$(db)/documents/plans/$(request.resource.data.planId))
+        && request.resource.data.amount == get(/databases/$(db)/documents/plans/$(request.resource.data.planId)).data.price
+        && request.resource.data.days == get(/databases/$(db)/documents/plans/$(request.resource.data.planId)).data.days;
+      allow update: if perm('payments') && changed().hasOnly(['status', 'verifiedBy', 'verifiedAt']);
+    }
+
+    match /plans/{id} {
+      allow read: if true;
+      allow write: if perm('plans');
+    }
+
+    // Admin activity log: staff can add entries, only the Founder can read, nobody can edit or delete.
+    match /adminLogs/{id} {
+      allow create: if staff() && request.resource.data.by == request.auth.uid;
+      allow read: if founder();
+    }
+
+    // Reviews: one per customer per listing, only after that customer made an enquiry on it.
+    match /reviews/{id} {
+      function enqd(eid) { return get(/databases/$(db)/documents/enquiries/$(eid)).data; }
+      allow read: if true;
+      allow create: if notBlocked()
+        && id == request.resource.data.listingId + '_' + request.auth.uid
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.ownerId != request.auth.uid
+        && request.resource.data.rating in [1, 2, 3, 4, 5]
+        && request.resource.data.text is string && request.resource.data.text.size() <= 300
+        && exists(/databases/$(db)/documents/enquiries/$(request.resource.data.enqId))
+        && enqd(request.resource.data.enqId).customerId == request.auth.uid
+        && enqd(request.resource.data.enqId).listingId == request.resource.data.listingId;
+      allow delete: if perm('reports') || resource.data.customerId == request.auth.uid;
+    }
+
+    match /offers/{id} {
+      allow read: if true;
+      allow create: if notBlocked() && me().role in ['customer', 'owner']
+        && request.resource.data.ownerId == request.auth.uid
+        && get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.ownerId == request.auth.uid
+        && get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.status == 'approved';
+      allow update, delete: if signed() && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid;
+    }
+    // Business ad button clicks (call, WhatsApp, directions). Owners can read only their own counts.
+    match /clicks/{id} {
+      allow read: if signed() && (resource.data.ownerId == request.auth.uid || perm('listings'));
+      allow create: if notBlocked() && me().role in ['customer', 'owner']
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.type in ['call', 'whatsapp', 'directions']
+        && request.resource.data.keys().hasOnly(['id', 'listingId', 'ownerId', 'type', 'by', 'at']);
+    }
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if founder();
+    }
+  }
+}
