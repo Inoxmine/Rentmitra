@@ -51,7 +51,13 @@ service cloud.firestore {
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.get('expiresAt', 0) == 0
-        && request.resource.data.get('featuredUntil', 0) == 0;
+        && request.resource.data.get('featuredUntil', 0) == 0
+        && request.resource.data.get('views', 0) == 0
+        && request.resource.data.get('rejectReason', '') == ''
+        && request.resource.data.title is string && request.resource.data.title.size() <= 150
+        && request.resource.data.get('desc', '') is string && request.resource.data.get('desc', '').size() <= 2000
+        && request.resource.data.get('photos', []).size() <= 4
+        && request.resource.data.get('logo', '') is string && request.resource.data.get('logo', '').size() <= 400000;
       allow update: if signed() && (
         perm('listings')
         || (perm('payments') && changed().hasOnly(['featuredUntil', 'expiresAt']))
@@ -67,7 +73,9 @@ service cloud.firestore {
 
     match /enquiries/{id} {
       allow read: if signed() && (resource.data.customerId == request.auth.uid || resource.data.ownerId == request.auth.uid);
-      allow create: if notBlocked() && request.resource.data.customerId == request.auth.uid && request.resource.data.ownerId != request.auth.uid;
+      allow create: if notBlocked() && request.resource.data.customerId == request.auth.uid && request.resource.data.ownerId != request.auth.uid
+        && get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.status == 'approved'
+        && get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.ownerId == request.resource.data.ownerId;
     }
 
     // Chat between the customer and the owner of one enquiry. Only those two people can read or write.
@@ -96,8 +104,13 @@ service cloud.firestore {
         || (resource.data.to == 'admin' && staff()));
       allow create: if notBlocked()
         && request.resource.data.from == request.auth.uid
+        && request.resource.data.text is string
         && request.resource.data.text.size() <= 280
-        && (perm('notify') || (request.resource.data.to != 'all' && !(request.resource.data.to in ['owner', 'customer'])));
+        && (perm('notify')
+            || request.resource.data.to == 'admin'
+            || (request.resource.data.to is string && request.resource.data.to != 'all'
+                && exists(/databases/$(db)/documents/users/$(request.resource.data.to))
+                && get(/databases/$(db)/documents/users/$(request.resource.data.to)).data.role in ['owner', 'customer']));
       allow delete: if perm('notify');
     }
 
