@@ -18,13 +18,26 @@ const svcAll=()=>db().listings.filter(isLive).filter(l=>l.kind==='service'&&(!S.
 const svcOf=c=>svcAll().filter(l=>l.cat===c).slice(0,10);
 const otherSvc=()=>svcAll().filter(l=>l.cat!=='svc_travel'&&l.cat!=='svc_biz').slice(0,10);
 const hsec=(title,ls,seeAll)=>ls.length?`<div class="row sp" style="margin:18px 0 8px"><h3 style="margin:0">${title}</h3>${seeAll}</div><div class="hslide">${ls.map(l=>`<div>${card(l)}</div>`).join('')}</div>`:'';
-V.home=()=>{const ap=filtered();
- return topbar('RentMitra')+`<main><div class="hero"><h1>${t('Everything You Need, All in One Place.')}</h1><p>${t('Your city, every need, your trusted digital place.')}</p><input id="hq" placeholder="${t('Search place, city or area')}" value="${esc(S.f.q)}">
- <button class="btn full" data-act="hsearch" style="margin-bottom:10px">🔍 ${t('Search')}</button>
- ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
- <button class="btn full" data-act="postany" style="margin-bottom:10px">+ ${t('Post your ad')}</button><button class="btn ghost full" data-act="go" data-r="calc" style="margin-bottom:10px">🧮 ${t('How much rent can I afford?')}</button><button class="btn ghost full" data-act="go" data-r="map" style="margin-bottom:10px">📍 ${t('View on map')}</button><div class="tiles"><button class="tile" data-act="go" data-r="search"><span>🏠</span>${t('Home Rent')}</button>${SVC.map(c=>`<button class="tile" data-act="svc" data-v="${c[0]}"><span>${c[3]}</span>${esc(catName(c[0]))}</button>`).join('')}</div>
- <div class="chips" style="margin:6px 0"><button data-act="guide">🗺️ ${t('City guide')}</button><button data-act="findcat" data-v="pg">🎓 ${t('PG and hostel')}</button><button data-act="findcat" data-v="shop">🏪 ${t('Shops and offices')}</button></div><div class="chips">${visCats().map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
- ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${hsec(t('Home Rent'),ap.slice(0,10),`<button class="btn ghost sm" data-act="go" data-r="search">${t('See all')}</button>`)}${hsec('🚐 '+t('Travel and Vehicles'),svcOf('svc_travel'),`<button class="btn ghost sm" data-act="svc" data-v="svc_travel">${t('See all')}</button>`)}${hsec('🏪 '+t('Shop and Business Ads'),svcOf('svc_biz'),`<button class="btn ghost sm" data-act="svc" data-v="svc_biz">${t('See all')}</button>`)}${hsec(t('Other services'),otherSvc(),'')}</main>`+nav()};
+V.home=()=>{const ap=filtered();const mo=new Date().getMonth();
+ const season=(mo>=5&&mo<=8)?{t:'पावसाळा: गळती, वॉटरप्रूफिंग आणि घर दुरुस्ती',c:'svc_repair',i:'🌧️'}:(mo>=9&&mo<=10)?{t:'दिवाळी: घर साफसफाई आणि रंगकाम',c:'svc_repair',i:'🪔'}:(mo===11||mo<=1)?{t:'लग्नसराई: मंडप, कॅटरिंग आणि फोटोग्राफी',c:'svc_event',i:'💐'}:{t:'उन्हाळा: AC आणि फ्रीज सर्व्हिस',c:'svc_repair',i:'❄️'};
+ const liveN=db().listings.filter(isLive).length,verN=db().users.filter(u=>u.verified).length;
+ const tiles=[`<button class="ctile" data-act="go" data-r="search"><span class="ci">🏠</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="ctile" data-act="svc" data-v="${c[0]}"><span class="ci">${c[3]}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
+ return topbar('RentMitra')+`<main>
+  <section class="hero2"><span class="loc">📍 ${esc(S.f.district||'कोल्हापूर जिल्हा')}</span>
+   <h1>${t('Everything You Need, All in One Place.')}</h1>
+   <p>${t('Your city, every need, your trusted digital place.')}</p>
+   <input id="hq" placeholder="${t('Search place, city or area')}" value="${esc(S.f.q)}">
+   ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}
+   <button class="btn full" data-act="hsearch" style="margin-top:10px">🔍 ${t('Search')}</button>
+  </section>
+  <div class="cta3"><button class="pri" data-act="go" data-r="search">🏠 ${t('Home Rent')}</button><button data-act="svc" data-v="svc_repair">🛠️ ${t('Services')}</button><button data-act="postany">+ ${t('Post your ad')}</button></div>
+  <button class="season" data-act="svc" data-v="${season.c}"><span>${season.i}</span><b>${esc(season.t)}</b><span>›</span></button>
+  <div class="trust"><span>✔ ${verN} verified</span><span>${liveN} live listings</span></div>
+  <h3 style="margin:14px 0 8px">${t('Services')}</h3>
+  <div class="cgrid">${tiles}</div>
+  <div class="chips" style="margin:12px 0 6px"><button data-act="go" data-r="calc">🧮 ${t('How much rent can I afford?')}</button><button data-act="go" data-r="map">📍 ${t('View on map')}</button><button data-act="guide">🗺️ ${t('City guide')}</button></div>
+  <div class="chips">${visCats().map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
+  ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${hsec(t('Home Rent'),ap.slice(0,10),`<button class="btn ghost sm" data-act="go" data-r="search">${t('See all')}</button>`)}${hsec('🚐 '+t('Travel and Vehicles'),svcOf('svc_travel'),`<button class="btn ghost sm" data-act="svc" data-v="svc_travel">${t('See all')}</button>`)}${hsec('🏪 '+t('Shop and Business Ads'),svcOf('svc_biz'),`<button class="btn ghost sm" data-act="svc" data-v="svc_biz">${t('See all')}</button>`)}${hsec(t('Other services'),otherSvc(),'')}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
  return topbar(t('Search'))+`<main><div class="grid"><div class="note">${STATE}</div>
  <div class="two"><label>${t('District')}${selectHtml('fdist',DISTRICT_NAMES,f.district,t('All'))}</label><label>${t('City')}${selectHtml('fcity',cities,f.city,t('All'))}</label></div>

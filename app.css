@@ -293,3 +293,21 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .hslide .pc{flex:1;width:100%}
 .hslide .pc .im{aspect-ratio:auto;height:180px;flex:none}
 .hslide .pc .im img{height:100%}
+
+/* ===== Home redesign: hero, action row, category grid, trust strip ===== */
+.hero2{background:linear-gradient(160deg,var(--navy),#1f4f8f);color:var(--navy-fg);border-radius:18px;padding:18px 16px;margin:0 0 12px}
+.hero2 h1{font-family:var(--f-display);font-size:22px;line-height:1.25;margin:10px 0 4px;text-wrap:balance;color:inherit}
+.hero2 p{margin:0 0 12px;font-size:14px;opacity:.9}
+.loc{display:inline-block;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:999px;font-size:12px}
+.cta3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.cta3 button{padding:12px 6px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-weight:600;font-size:13px;min-width:0}
+.cta3 button.pri{background:var(--orange);color:var(--orange-fg);border-color:transparent}
+.season{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--fg);text-align:left;margin:4px 0 12px;font:inherit}
+.season b{flex:1;font-size:14px;font-weight:600}
+.trust{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted)}
+.trust span{background:var(--surface);border-radius:999px;padding:4px 10px}
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ctile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--fg);font:inherit;font-size:12px;text-align:center;min-width:0}
+.ctile .ci{font-size:24px;width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--surface)}
+.ctile span:last-child{line-height:1.2;overflow-wrap:anywhere}
+@media (max-width:360px){.cgrid{grid-template-columns:repeat(3,1fr)}}
