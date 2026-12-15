@@ -1,4 +1,4 @@
-// RentMitra owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
+// GharDar owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
 import {pickerInit} from './geo.js';
 import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName,AMEN,needMobile} from './core.js';
 
@@ -20,7 +20,7 @@ V.listings=()=>{const tab=S.tab&&TABS.some(x=>x[0]===S.tab)?S.tab:'all';const ls
  return topbar(t('My Listings'))+`<main><div class="tabs">${TABS.map(x=>`<button class="${tab===x[0]?'on':''}" data-act="otab" data-v="${x[0]}">${t(x[1])}</button>`).join('')}</div>
  ${ls.length?ls.map(l=>`<div class="card pad grid" style="gap:8px"><div class="row sp"><b class="grow">${esc(l.title)}</b>${statusPill(l)}</div>
  <div class="muted">${inr(l.rent)} · ${esc(placeOf(l))} · ${t('Views')} ${l.views||0}</div>${l.cat==='svc_biz'?`<div class="muted">📞 ${clk(l.id,'call')} · 💬 ${clk(l.id,'whatsapp')} · 📍 ${clk(l.id,'directions')}</div>`:''}
- ${l.status==='rejected'&&l.rejectReason?`<div class="note warn">Rejected: ${esc(l.rejectReason)}</div>`:''}${l.status==='suspended'?`<div class="note warn">Suspended by the RentMitra team. Contact support.</div>`:''}
+ ${l.status==='rejected'&&l.rejectReason?`<div class="note warn">Rejected: ${esc(l.rejectReason)}</div>`:''}${l.status==='suspended'?`<div class="note warn">Suspended by the GharDar team. Contact support.</div>`:''}
  <div class="muted">${l.status==='approved'?t('Expires on')+' '+dt(expAt(l))+(isFeat(l)?' · Featured till '+dt(l.featuredUntil):''):'Not live'}</div>
  <div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button><button class="btn ghost sm" data-act="edit" data-id="${l.id}" ${l.status==='suspended'?'disabled':''}>${t('Edit')}</button><button class="btn ghost sm" data-act="avail" data-id="${l.id}">${l.kind==='service'?(l.avail?t('Not available'):t('Available')):(l.avail?t('Rented out'):t('Available'))}</button><button class="btn sm" data-act="renew" data-id="${l.id}">${t('Renew')}</button><button class="btn bad sm" data-act="del" data-id="${l.id}">${t('Delete')}</button></div></div>`).join(''):'<div class="empty">No listings here.</div>'}</main>`+nav()};
 A.otab=b=>{S.tab=b.dataset.v;render()};
@@ -45,7 +45,7 @@ V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};setTimeout(()=
  <label>${t('Video link')} <span class="muted">(optional)</span><input id="avideo" value="${v('video')}" placeholder="https://youtu.be/..."></label>
  <label>${t('Photos')} (up to 4)<input id="aphotos" type="file" accept="image/*" multiple></label>${l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''}
  <label class="chk"><input type="checkbox" id="adecl" ${l.declared?'checked':''}> मी या मालमत्तेचा मालक किंवा अधिकृत प्रतिनिधी आहे, आणि माहिती खरी आहे.</label>
- <div class="note">New and edited listings are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`+(S.p.id?'':nav())};
+ <div class="note">New and edited listings are reviewed by the GharDar team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`+(S.p.id?'':nav())};
 CH.adist=el=>{document.getElementById('acity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
 function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const k=Math.min(1,560/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))};im.onerror=()=>res(null);im.src=r.result};r.onerror=()=>res(null);r.readAsDataURL(file)})}
 F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElementById(i).value.trim();const title=g('atitle'),area=g('aarea');const set=db().settings;
@@ -66,7 +66,7 @@ const declBox=(l,pc)=>{const show=DECL_CATS.includes(pc),regShow=pc==='svc_eseva
  return `<div id="dbox" class="grid card pad" style="display:${show?'':'none'}"><b>${t('Declaration')}</b>
  <label id="sregw" style="display:${regShow?'':'none'}">${t('Registration or licence number (if any)')}<input id="sreg" value="${esc(l.regNo||'')}" placeholder="e.g. FSSAI or centre number"></label>
  <label class="chk"><input type="checkbox" id="sdecl" ${l.declared?'checked':''}>${t('I confirm the information is true and I am authorised to give this service.')}</label>
- <div class="note">${t('RentMitra only lists your details. We do not give government services, ask for OTP or Aadhaar, or guarantee jobs or meals.')}</div></div>`};
+ <div class="note">${t('GharDar only lists your details. We do not give government services, ask for OTP or Aadhaar, or guarantee jobs or meals.')}</div></div>`};
 const travelBox=(l,pc)=>{const v=k=>esc(l[k]??'');const on=k=>l[k]?'checked':'';
  return `<div id="tbox" class="grid card pad" style="display:${pc==='svc_travel'?'':'none'}"><b>${t('Travel details')}</b>
  <div class="two"><label>${t('From (city)')}<input id="tfrom" value="${v('tfrom')}" placeholder="e.g. Jaysingpur"></label><label>${t('To (city)')}<input id="tto" value="${v('tto')}" placeholder="e.g. Pune"></label></div>
@@ -90,7 +90,7 @@ V.addsvc=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,
  <label>${t('Location / area')}<input id="sarea" value="${v('area')}" required placeholder="e.g. Station Road"></label>
  <label>${t('Description')}<textarea id="sdesc" required placeholder="What work do you do? Experience, timings, areas you serve.">${v('desc')}</textarea></label>
  <label>${t('Photos')} (up to 4)<input id="sphotos" type="file" accept="image/*" multiple></label>${l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''}
- ${declBox(l,pc)}${travelBox(l,pc)}${bizBox(l)}<div class="note">New and edited services are reviewed by the RentMitra team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`};
+ ${declBox(l,pc)}${travelBox(l,pc)}${bizBox(l)}<div class="note">New and edited services are reviewed by the GharDar team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`};
 CH.sdist=el=>{document.getElementById('scity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
 F.fSvc=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElementById(i).value.trim();const title=g('stitle'),area=g('sarea');const set=db().settings;
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
@@ -117,7 +117,7 @@ V.oenq=()=>{markEnqSeen();const es=db().enquiries.filter(e=>e.ownerId===S.user.i
 /* ===== Plans and payments: the owner pays by UPI and enters the reference; the Founder/Admin verifies it manually ===== */
 V.plans=()=>{const set=db().settings;const plans=db().plans.filter(p=>p.active!==false).sort((a,b)=>a.price-b.price);const ls=mine().filter(l=>l.status==='approved');const pays=db().payments.filter(p=>p.ownerId===S.user.id).sort((a,b)=>b.createdAt-a.createdAt);
  const pre=S.p.listingId;
- return topbar(t('Plans and payments'),{back:1})+`<main>${plans.length?`<div class="note">${set.upi?`Pay by UPI to <b>${esc(set.upi)}</b>, then enter the UPI reference number below. `:'The payment details have not been added yet. Ask the RentMitra team. '}${esc(set.payNote||'')} A payment counts only after the team verifies it.</div>
+ return topbar(t('Plans and payments'),{back:1})+`<main>${plans.length?`<div class="note">${set.upi?`Pay by UPI to <b>${esc(set.upi)}</b>, then enter the UPI reference number below. `:'The payment details have not been added yet. Ask the GharDar team. '}${esc(set.payNote||'')} A payment counts only after the team verifies it.</div>
  <form id="fPay" class="grid"><label>Plan<select id="payplan">${plans.map(p=>`<option value="${p.id}">${esc(p.name)} · ${p.days} days · ${inr(p.price)}</option>`).join('')}</select></label>
  <label>Listing (for featured or renewal)<select id="paylist"><option value="">— none (broker plan) —</option>${ls.map(l=>`<option value="${l.id}" ${pre===l.id?'selected':''}>${esc(l.title)}</option>`).join('')}</select></label>
  <label>UPI reference number<input id="payref" required minlength="6" maxlength="40"></label><button class="btn full">Submit payment for verification</button></form>`:'<div class="note">No plans are available yet.</div>'}
@@ -128,7 +128,7 @@ F.fPay=async()=>{const plan=db().plans.find(p=>p.id===document.getElementById('p
  const p={id,ownerId:S.user.id,ownerName:(me()||{}).name||'',planId:plan.id,planName:plan.name,kind:plan.kind,days:plan.days,amount:plan.price,listingId:lid||'',listingTitle:l?l.title:'',ref,status:'pending',createdAt:now()};
  try{DB.last['payments/'+id]=JSON.stringify(p);await setDoc(doc(fdb,'payments',id),p);db().payments.unshift(p);notify('admin','New payment to verify: '+plan.name+' '+inr(plan.price));toast('Submitted. The team will verify it.');S.p={};render()}catch(e){onErr(e)}};
 
-/* rent receipt: owner writes a receipt for a tenant; it is shown on screen and sent by WhatsApp. RentMitra does not take the money. */
+/* rent receipt: owner writes a receipt for a tenant; it is shown on screen and sent by WhatsApp. GharDar does not take the money. */
 V.receipt=()=>{const ls=db().listings.filter(l=>l.ownerId===S.user.id&&l.kind!=='service');const m=new Date().toISOString().slice(0,7);
  if(!ls.length)return topbar(t('Rent receipt'),{back:1})+`<main><div class="empty">${t('Add a property first')}</div></main>`+nav();
  return topbar(t('Rent receipt'),{back:1})+`<main><form id="fRec" class="grid"><label>${t('Property')}<select id="rprop">${ls.map(l=>`<option value="${l.id}">${esc(l.title)}</option>`).join('')}</select></label>
@@ -140,8 +140,8 @@ F.fRec=()=>{const g=i=>document.getElementById(i).value.trim();const l=db().list
  const no='RM-'+Date.now().toString(36).toUpperCase().slice(-6);const mon=new Date(g('rmon')+'-01').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
  const today=new Date().toLocaleDateString('en-IN');const amt='₹'+(+g('ramt')||0);
  const rows=[[t('Receipt no.'),no],[t('Landlord'),o.name||''],[t('Tenant'),g('rten')],[t('Property'),l.title+', '+placeOf(l)],[t('Month'),mon],[t('Amount'),amt],[t('Paid by'),g('rmode')],[t('Paid on'),today]];
- const txt=`${t('Rent receipt')} / भाडे पावती\n`+rows.map(r=>r[0]+': '+r[1]).join('\n')+'\n\nRentMitra';
- document.getElementById('recOut').innerHTML=`<div class="card pad grid" id="rcpt" style="gap:8px"><b style="font-size:17px">${t('Rent receipt')}</b>${rows.map(r=>`<div class="row sp" style="border-bottom:1px dashed var(--line);padding-bottom:6px"><span class="muted">${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}<div class="muted" style="font-size:12px">मालकाने दिलेली पावती. RentMitra कोणतेही पैसे स्वीकारत नाही. · Issued by the landlord. RentMitra does not collect rent.</div></div>
+ const txt=`${t('Rent receipt')} / भाडे पावती\n`+rows.map(r=>r[0]+': '+r[1]).join('\n')+'\n\nGharDar';
+ document.getElementById('recOut').innerHTML=`<div class="card pad grid" id="rcpt" style="gap:8px"><b style="font-size:17px">${t('Rent receipt')}</b>${rows.map(r=>`<div class="row sp" style="border-bottom:1px dashed var(--line);padding-bottom:6px"><span class="muted">${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}<div class="muted" style="font-size:12px">मालकाने दिलेली पावती. GharDar कोणतेही पैसे स्वीकारत नाही. · Issued by the landlord. GharDar does not collect rent.</div></div>
  <div class="two" style="margin-top:10px"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">${t('Share on WhatsApp')}</a><button class="btn ghost" data-act="printrec">${t('Print or save PDF')}</button></div>`};
 A.printrec=()=>window.print();
 

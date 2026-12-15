@@ -1,4 +1,4 @@
-// RentMitra map and nearby-area info. Leaflet + OpenStreetMap, both free and without a key.
+// GharDar map and nearby-area info. Leaflet + OpenStreetMap, both free and without a key.
 import {S,V,A,t,esc,inr,db,go,topbar,nav,placeOf,isLive,catName} from './core.js';
 
 const START=[16.7,74.2], START_Z=9;

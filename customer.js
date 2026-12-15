@@ -1,4 +1,4 @@
-// RentMitra customer screens: home, search, favourites, enquiries, property details, reports.
+// GharDar customer screens: home, search, favourites, enquiries, property details, reports.
 import {talukaOf,KOLHAPUR_TALUKAS} from './maharashtra.js';
 import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser,AMEN,revsFor,saveRev,needMobile} from './core.js';
 import './chat.js';
@@ -22,7 +22,7 @@ V.home=()=>{const ap=filtered();const mo=new Date().getMonth();
  const season=(mo>=5&&mo<=8)?{t:'पावसाळा: गळती, वॉटरप्रूफिंग आणि घर दुरुस्ती',c:'svc_repair',i:'🌧️'}:(mo>=9&&mo<=10)?{t:'दिवाळी: घर साफसफाई आणि रंगकाम',c:'svc_repair',i:'🪔'}:(mo===11||mo<=1)?{t:'लग्नसराई: मंडप, कॅटरिंग आणि फोटोग्राफी',c:'svc_event',i:'💐'}:{t:'उन्हाळा: AC आणि फ्रीज सर्व्हिस',c:'svc_repair',i:'❄️'};
  const liveN=db().listings.filter(isLive).length,verN=db().users.filter(u=>u.verified).length;
  const tiles=[`<button class="ctile" data-act="go" data-r="search"><span class="ci">🏠</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="ctile" data-act="svc" data-v="${c[0]}"><span class="ci">${c[3]}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
- return topbar('RentMitra')+`<main>
+ return topbar('GharDar')+`<main>
   <section class="hero2"><span class="loc">📍 ${esc(S.f.district||'कोल्हापूर जिल्हा')}</span>
    <h1>${t('Everything You Need, All in One Place.')}</h1>
    <p>${t('Your city, every need, your trusted digital place.')}</p>
@@ -76,7 +76,7 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('
  ${areaInsight(l)}
  <p style="margin:0">${esc(l.desc)}</p>
  <div class="card pad"><b>${esc(o.name||'Owner')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
- ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on RentMitra.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The owner keeps the phone number private. Send an enquiry below.</div>`}
+ ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on GharDar.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The owner keeps the phone number private. Send an enquiry below.</div>`}
  ${needMobile(u)}<form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, is this property still available?</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><div class="note warn"><b>भेटीआधी सावधान:</b> भेटीआधी कोणालाही advance किंवा token पैसे देऊ नका. मालमत्ता प्रत्यक्ष पाहा, मालकाची ओळख आणि कागदपत्रे तपासा, आणि लेखी करार करा.</div>${amenHtml(l)}${revPlace(l)}<button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}</main>`};
 
@@ -88,7 +88,7 @@ A.hcat=b=>{resetF();S.f.cat=b.dataset.v;go('search')};
 A.resetf=()=>{resetF();render()};
 A.report=b=>{document.getElementById('repBox').innerHTML=`<form id="fRep" class="grid" data-id="${b.dataset.id}"><label>Reason<select id="rrs"><option>Fake listing</option><option>Duplicate listing</option><option>Wrong price or details</option><option>Already rented</option><option>Suspicious owner</option></select></label><button class="btn full">${t('Report listing')}</button></form>`};
 F.fRep=async form=>{const id=form.dataset.id;const l=db().listings.find(x=>x.id===id)||{};const rid=uid();
- try{await setDoc(doc(fdb,'reports',rid),{listingId:id,listingTitle:l.title||'',by:S.user.id,byName:(me()||{}).name||'',reason:document.getElementById('rrs').value,date:now()});notify('admin','A listing was reported: '+(l.title||id));toast('Report sent to the RentMitra team');document.getElementById('repBox').innerHTML=''}catch(e){onErr(e)}};
+ try{await setDoc(doc(fdb,'reports',rid),{listingId:id,listingTitle:l.title||'',by:S.user.id,byName:(me()||{}).name||'',reason:document.getElementById('rrs').value,date:now()});notify('admin','A listing was reported: '+(l.title||id));toast('Report sent to the GharDar team');document.getElementById('repBox').innerHTML=''}catch(e){onErr(e)}};
 F.fEnq=form=>{const l=db().listings.find(x=>x.id===form.dataset.id);const u=me();if(!u.mobile){toast(t('Add your mobile number first'));go('profile');return}
  db().enquiries.unshift({id:uid(),listingId:l.id,listingTitle:l.title,customerId:u.id,customerName:u.name,customerMobile:u.mobile||'',ownerId:l.ownerId,msg:document.getElementById('emsg').value.trim(),date:now()});DB.save();
  notify(l.ownerId,`New enquiry on "${l.title}".`);toast('Enquiry sent');go('enquiries',{},false)};
@@ -106,7 +106,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hq'){
 /* share, zoom, shared links */
 A.share=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);if(!l)return;
  const url=location.origin+location.pathname+'#l='+l.id;
- const text='RentMitra: '+l.title+' - '+(l.kind==='service'?'from '+inr(l.rent)+' '+(l.unit||''):inr(l.rent)+'/mo')+', '+placeOf(l);
+ const text='GharDar: '+l.title+' - '+(l.kind==='service'?'from '+inr(l.rent)+' '+(l.unit||''):inr(l.rent)+'/mo')+', '+placeOf(l);
  if(navigator.share){navigator.share({title:l.title,text,url}).catch(()=>{})}
  else window.open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank')};
 A.zoom=b=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return;const i=+b.dataset.i||0;

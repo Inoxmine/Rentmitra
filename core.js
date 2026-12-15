@@ -1,4 +1,4 @@
-// RentMitra core: Firebase, login, roles, shared screens. Other files add their screens to V (views) and A (actions).
+// GharDar core: Firebase, login, roles, shared screens. Other files add their screens to V (views) and A (actions).
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,deleteUser,reauthenticateWithCredential,reauthenticateWithPopup,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -183,8 +183,8 @@ async function googleLogin(){S.registering=true;try{const c=await signInWithPopu
  if(!s.exists()){const name=c.user.displayName||'User';const role='customer';await setDoc(doc(fdb,'users',id),{name,mobile:'',email:c.user.email||'',role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false,showPhone:true,phone:''})}
  S.registering=false;await startSession(id)}catch(err){S.registering=false;aerr(err)}}
 
-V.splash=()=>`<div class="splash"><div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9H3z"/><path d="M10 20v-6h4v6"/></svg></div><h1 style="font-size:32px">RentMitra</h1><p style="opacity:.85;margin:0">${t('Find Your Space. Rent With Confidence.')}</p></div>`;
-V.welcome=()=>`<div class="wtop"><div class="wlogo"><i></i><span>RentMitra</span></div>
+V.splash=()=>`<div class="splash"><div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9H3z"/><path d="M10 20v-6h4v6"/></svg></div><h1 style="font-size:32px">GharDar</h1><p style="opacity:.85;margin:0">${t('Find Your Space. Rent With Confidence.')}</p></div>`;
+V.welcome=()=>`<div class="wtop"><div class="wlogo"><i></i><span>GharDar</span></div>
 <div class="wbanner"><div class="wbt"><h1>${t('Everything You Need, All in One Place.')}</h1><p>${t('Your city, every need, your trusted digital place.')}</p></div>
 <svg class="wart" viewBox="0 0 120 96" aria-hidden="true"><path d="M60 8 L108 46 H96 V88 H24 V46 H12 Z" fill="#fff" opacity=".95"/><rect x="50" y="60" width="20" height="28" rx="3" fill="#e8741a"/><rect x="34" y="52" width="12" height="12" rx="2" fill="#12305a"/><rect x="74" y="52" width="12" height="12" rx="2" fill="#12305a"/><circle cx="92" cy="18" r="5" fill="#f6b15c"/><path d="M84 30 l14 -14" stroke="#f6b15c" stroke-width="3" stroke-linecap="round"/></svg></div>
 <form id="wsearch" class="wsearch" autocomplete="off"><input id="wq" name="q" placeholder="${t('Search place, city or area')}" aria-label="${t('Search place, city or area')}"><button class="btn navy" type="submit">${t('Search')}</button></form>
@@ -201,7 +201,7 @@ V.welcome=()=>`<div class="wtop"><div class="wlogo"><i></i><span>RentMitra</span
 <button class="mcard" data-act="guide"><span class="mi">🗺️</span><span class="mt"><b>${t('City guide')}</b><small>${t('Emergency numbers and move-in checklist')}</small></span><span class="ma">›</span></button>
 <button class="mcard" data-act="go" data-r="map"><span class="mi">📍</span><span class="mt"><b>${t('View on map')}</b><small>${t('See listings near you')}</small></span><span class="ma">›</span></button>
 <div class="wacc"><b>${t('Already have an account?')}</b><div class="row"><button class="btn navy" data-act="portal" data-p="customer">${t('Log in')}</button><button class="btn ghost" data-act="go" data-r="register">${t('Register')}</button></div></div>
-${window.__ip?'<button class="btn navy full" data-act="install">Install RentMitra on this phone</button>':''}
+${window.__ip?'<button class="btn navy full" data-act="install">Install GharDar on this phone</button>':''}
 <p class="muted wfoot">${t('Free to browse.')} · vk2340151@gmail.com</p>
 </main>`;
 V.login=()=>{const p=S.portal;const isAdmin=p==='admin';const title=isAdmin?t('Founder / Admin login'):t('Log in');
@@ -254,22 +254,22 @@ F.fProfile=async()=>{const u=me();const name=document.getElementById('pname').va
  try{await updateDoc(doc(fdb,'users',u.id),{name,mobile});if(u.role==='owner'||u.role==='customer'){const sp=show?show.checked:u.showPhone!==false;u.showPhone=sp;await updateDoc(doc(fdb,'profiles',u.id),{name,phone:sp?mobile:'',showPhone:sp})}toast('Saved');render()}catch(e){onErr(e)}};
 V.notifs=()=>{const ns=db().notifs.slice().sort((a,b)=>b.date-a.date);setTimeout(()=>{if(S.user)S.user.seen=now()},0);
  return topbar(t('Notifications'),{back:1,bell:false})+`<main>${ns.map(n=>`<div class="card pad">${esc(n.text)}<div class="muted">${dt(n.date)}</div></div>`).join('')||'<div class="empty">—</div>'}</main>`};
-V.help=()=>topbar(t('Help and support'),{back:1,bell:false})+`<main><div class="card pad"><b>How do I list a property?</b><p>Register as Property owner, tap Add Property and fill the form. The RentMitra team reviews it before it appears.</p><b>Is it free for customers?</b><p>Yes. Customers never pay to browse or contact owners.</p><b>How long does a listing stay?</b><p>A free listing stays for the number of days shown on your dashboard. You can renew it from Plans and payments.</p><b>Fake listing किंवा फसवणूक असल्यास काय करावे?</b><p>Listing वर "Report listing" दाबा. Chat मध्ये असाल तर "⚠️ तक्रार करा" दाबा. पैसे दिले असतील तर लगेच 1930 वर कॉल करा आणि cybercrime.gov.in वर तक्रार करा.</p><b>कोणी त्रास देत असेल तर?</b><p>Chat मध्ये "Block" दाबा. Block केलेली व्यक्ती तुम्हाला संदेश पाठवू शकत नाही. Unblock पण करता येतं.</p><b>Account कसं हटवायचं?</b><p>Profile मध्ये जा आणि "Delete account" दाबा. अडचण आली तर email करा.</p><b>Contact</b><p>Email: <a href="mailto:vk2340151@gmail.com">vk2340151@gmail.com</a></p></div></main>`;
-V.terms=()=>topbar('RentMitra',{bell:false})+`<main class="grid">
+V.help=()=>topbar(t('Help and support'),{back:1,bell:false})+`<main><div class="card pad"><b>How do I list a property?</b><p>Register as Property owner, tap Add Property and fill the form. The GharDar team reviews it before it appears.</p><b>Is it free for customers?</b><p>Yes. Customers never pay to browse or contact owners.</p><b>How long does a listing stay?</b><p>A free listing stays for the number of days shown on your dashboard. You can renew it from Plans and payments.</p><b>Fake listing किंवा फसवणूक असल्यास काय करावे?</b><p>Listing वर "Report listing" दाबा. Chat मध्ये असाल तर "⚠️ तक्रार करा" दाबा. पैसे दिले असतील तर लगेच 1930 वर कॉल करा आणि cybercrime.gov.in वर तक्रार करा.</p><b>कोणी त्रास देत असेल तर?</b><p>Chat मध्ये "Block" दाबा. Block केलेली व्यक्ती तुम्हाला संदेश पाठवू शकत नाही. Unblock पण करता येतं.</p><b>Account कसं हटवायचं?</b><p>Profile मध्ये जा आणि "Delete account" दाबा. अडचण आली तर email करा.</p><b>Contact</b><p>Email: <a href="mailto:vk2340151@gmail.com">vk2340151@gmail.com</a></p></div></main>`;
+V.terms=()=>topbar('GharDar',{bell:false})+`<main class="grid">
  <div class="dhero"><h2>अटी आणि गोपनीयता</h2><div class="muted2">Terms and Privacy</div></div>
  <div class="card pad grid" style="gap:10px;font-size:14px">
  <div><b>मराठी सारांश</b></div>
- <div>• RentMitra फक्त जाहिरात आणि संपर्कासाठी माध्यम आहे. भाडे करार, पैसे आणि घराची पाहणी तुम्ही स्वतः करा.</div>
+ <div>• GharDar फक्त जाहिरात आणि संपर्कासाठी माध्यम आहे. भाडे करार, पैसे आणि घराची पाहणी तुम्ही स्वतः करा.</div>
  <div>• जाहिरातीतील फोटो आणि माहिती खरी असावी. खोटी किंवा फसवी जाहिरात दिल्यास ती काढली जाईल.</div>
  <div>• तुमचा मोबाईल नंबर फक्त समोरच्या व्यक्तीशी संपर्कासाठी दाखवला जातो.</div>
- <div>• RentMitra टीम कोणतीही जाहिरात मंजूर, नाकारू किंवा काढू शकते.</div>
+ <div>• GharDar टीम कोणतीही जाहिरात मंजूर, नाकारू किंवा काढू शकते.</div>
  <div>• पैसे UPI ने भरले जातात आणि टीम पडताळल्यावरच प्लॅन लागू होतो.</div>
  <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
  <div><b>English summary</b></div>
- <div>• RentMitra is only a platform to list and contact. Sign rent agreements and inspect property yourself.</div>
+ <div>• GharDar is only a platform to list and contact. Sign rent agreements and inspect property yourself.</div>
  <div>• Listings and photos must be genuine. Fake listings will be removed.</div>
  <div>• Your mobile number is shown only to the person you deal with.</div>
- <div>• The RentMitra team may approve, reject or remove any listing.</div>
+ <div>• The GharDar team may approve, reject or remove any listing.</div>
  <div>• Payments are by UPI and plans start only after the team verifies them.</div>
  <div class="muted" style="font-size:13px">पूर्ण अटी: <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> · गोपनीयता: <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · मदत: vk2340151@gmail.com</div>
  </div>
@@ -281,7 +281,7 @@ CH.tAgree=el=>{const b=document.getElementById('tBtn');if(b)b.disabled=!el.check
 F.fTerms=async()=>{if(!document.getElementById('tAgree')?.checked)return;
  try{await updateDoc(doc(fdb,'users',S.user.id),{termsVersion:TERMS_VERSION,termsAt:now()});S.user.termsVersion=TERMS_VERSION;S.hist=[];go(home(),{},false);toast('धन्यवाद · Thank you')}catch(e){onErr(e)}};
 
-V.privacy=()=>topbar(t('Privacy and terms'),{back:1,bell:false})+`<main><div class="card pad"><p>RentMitra uses your name, mobile number, email and listing details only to run the service. Owner phone numbers are shown only to signed-in customers, and only if the owner allows it. We do not sell your data.</p><p>Listings must be genuine. Fake or duplicate listings are removed and accounts may be blocked.</p><a class="btn navy full" target="_blank" rel="noopener" href="privacy.html">Read the full Privacy Policy</a></div></main>`;
+V.privacy=()=>topbar(t('Privacy and terms'),{back:1,bell:false})+`<main><div class="card pad"><p>GharDar uses your name, mobile number, email and listing details only to run the service. Owner phone numbers are shown only to signed-in customers, and only if the owner allows it. We do not sell your data.</p><p>Listings must be genuine. Fake or duplicate listings are removed and accounts may be blocked.</p><a class="btn navy full" target="_blank" rel="noopener" href="privacy.html">Read the full Privacy Policy</a></div></main>`;
 
 /* ===== Boot ===== */
 export function boot(){

@@ -1,4 +1,4 @@
-// RentMitra Founder / Admin dashboard. Every action is also checked again by the Firestore security rules.
+// GharDar Founder / Admin dashboard. Every action is also checked again by the Firestore security rules.
 import {epapers,CATS,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,statusPill,placeOf,stateOf,expAt,isFeat,toast,uid,now,DAY,fdb,doc,setDoc,updateDoc,onErr,notify,logAct,can,isFounder,PERMS,userById,catName,subName,imgs} from './core.js';
 
 const TABS=[['overview','Overview',()=>true],['listings','Listings',()=>can('listings')],['users','Users',()=>can('users')],['reports','Reports',()=>can('reports')],['plans','Plans',()=>can('plans')],['payments','Payments',()=>can('payments')],['notify','Notify',()=>can('notify')],['admins','Admins',()=>isFounder()],['logs','Logs',()=>isFounder()],['settings','Settings',()=>isFounder()]];
@@ -61,9 +61,9 @@ A.ltab=b=>{S.ltab=b.dataset.v;render()};
 const L=id=>db().listings.find(x=>x.id===id);
 A.lapprove=b=>{const l=L(b.dataset.id);const free=l.cat==='svc_biz'?(db().settings.bizFreeDays||90):(db().settings.freeDays||90);l.status='approved';l.rejectReason='';if(!(l.expiresAt>now()))l.expiresAt=now()+free*DAY;DB.save();notify(l.ownerId,`Your listing "${l.title}" is approved and live until ${dt(l.expiresAt)}.`);logAct('approve listing',l.id,l.title);render()};
 A.lreject=b=>{const l=L(b.dataset.id);const r=document.getElementById('rr_'+l.id).value;l.status='rejected';l.rejectReason=r;DB.save();notify(l.ownerId,`Your listing "${l.title}" was rejected: ${r}. You can edit and submit it again.`);logAct('reject listing',l.id,r);render()};
-A.lsuspend=b=>{const l=L(b.dataset.id);l.status='suspended';DB.save();notify(l.ownerId,`Your listing "${l.title}" was suspended by the RentMitra team.`);logAct('suspend listing',l.id,l.title);render()};
+A.lsuspend=b=>{const l=L(b.dataset.id);l.status='suspended';DB.save();notify(l.ownerId,`Your listing "${l.title}" was suspended by the GharDar team.`);logAct('suspend listing',l.id,l.title);render()};
 A.lextend=b=>{const l=L(b.dataset.id);l.expiresAt=Math.max(now(),expAt(l))+30*DAY;DB.save();notify(l.ownerId,`Your listing "${l.title}" was extended until ${dt(l.expiresAt)}.`);logAct('extend listing',l.id,'+30 days');render()};
-A.ldel=b=>{if(!confirmTap(b))return;const l=L(b.dataset.id);if(!l)return;db().listings=db().listings.filter(x=>x.id!==l.id);db().reports=db().reports.filter(r=>r.listingId!==l.id);DB.save();notify(l.ownerId,`Your listing "${l.title}" was removed by the RentMitra team.`);logAct('remove listing',l.id,l.title);render()};
+A.ldel=b=>{if(!confirmTap(b))return;const l=L(b.dataset.id);if(!l)return;db().listings=db().listings.filter(x=>x.id!==l.id);db().reports=db().reports.filter(r=>r.listingId!==l.id);DB.save();notify(l.ownerId,`Your listing "${l.title}" was removed by the GharDar team.`);logAct('remove listing',l.id,l.title);render()};
 
 /* ----- Users ----- */
 V.a_users=()=>{const tab=S.utab||'owner';const q=(S.uq||'').toLowerCase();const us=db().users.filter(u=>u.role===tab&&(!q||((u.name||'')+(u.email||'')+(u.mobile||'')).toLowerCase().includes(q)));

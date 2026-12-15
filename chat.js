@@ -1,4 +1,4 @@
-// RentMitra chat: one conversation per enquiry, plus visit requests, user report and block.
+// GharDar chat: one conversation per enquiry, plus visit requests, user report and block.
 import {S,V,A,F,t,esc,db,me,go,topbar,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,userById,markChatSeen,render,toast} from './core.js';
 
 const enqOf=id=>db().enquiries.find(e=>e.id===id);

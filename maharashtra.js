@@ -1,4 +1,4 @@
-// RentMitra: Maharashtra districts and main towns. Add more towns here any time.
+// GharDar: Maharashtra districts and main towns. Add more towns here any time.
 export const STATE = 'Maharashtra';
 export const DISTRICTS = {
   'Ahilyanagar': ['Ahilyanagar', 'Shirdi', 'Sangamner', 'Kopargaon', 'Shrirampur', 'Rahuri'],
