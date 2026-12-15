@@ -64,6 +64,7 @@ service cloud.firestore {
         || (resource.data.ownerId == request.auth.uid
             && request.resource.data.ownerId == request.auth.uid
             && !changed().hasAny(['expiresAt', 'featuredUntil', 'views', 'rejectReason'])
+            && request.resource.data.get('photos', []).size() <= 4
             && (request.resource.data.status == resource.data.status
                 || (request.resource.data.status == 'pending' && resource.data.status in ['pending', 'approved', 'rejected'])))
         || (changed().hasOnly(['views']) && request.resource.data.views == resource.data.views + 1)
@@ -73,6 +74,10 @@ service cloud.firestore {
 
     match /enquiries/{id} {
       allow read: if signed() && (resource.data.customerId == request.auth.uid || resource.data.ownerId == request.auth.uid);
+      // Account deletion: the customer can only replace their own name and number with placeholders.
+      allow update: if signed() && resource.data.customerId == request.auth.uid
+        && changed().hasOnly(['customerName', 'customerMobile'])
+        && request.resource.data.customerName == 'Deleted user' && request.resource.data.customerMobile == '';
       allow create: if notBlocked() && request.resource.data.customerId == request.auth.uid && request.resource.data.ownerId != request.auth.uid
         && get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.status == 'approved'
         && get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.ownerId == request.resource.data.ownerId;
@@ -92,6 +97,10 @@ service cloud.firestore {
         && !(request.auth.uid in get(/databases/$(db)/documents/users/$(request.resource.data.to)).data.get('blockedUsers', []))
         && ((enqd(request.resource.data.enq).customerId == request.auth.uid && enqd(request.resource.data.enq).ownerId == request.resource.data.to)
          || (enqd(request.resource.data.enq).ownerId == request.auth.uid && enqd(request.resource.data.enq).customerId == request.resource.data.to));
+      // Account deletion: a sender can replace only their own message text with a placeholder.
+      allow update: if signed() && resource.data.from == request.auth.uid
+        && changed().hasOnly(['text', 'fromName'])
+        && request.resource.data.text == '[deleted]' && request.resource.data.fromName == 'Deleted user';
     }
 
     match /reports/{id} {
@@ -111,7 +120,7 @@ service cloud.firestore {
             || (request.resource.data.to is string && request.resource.data.to != 'all'
                 && exists(/databases/$(db)/documents/users/$(request.resource.data.to))
                 && get(/databases/$(db)/documents/users/$(request.resource.data.to)).data.role in ['owner', 'customer']));
-      allow delete: if perm('notify');
+      allow delete: if perm('notify') || resource.data.to == request.auth.uid;
     }
 
     // Owners can only submit a payment as 'pending' for a real plan at the real price.
@@ -121,6 +130,7 @@ service cloud.firestore {
       allow create: if notBlocked() && me().role in ['customer', 'owner']
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.status == 'pending'
+        && (request.resource.data.listingId == '' || get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.ownerId == request.auth.uid)
         && exists(/databases/$(db)/documents/plans/$(request.resource.data.planId))
         && request.resource.data.amount == get(/databases/$(db)/documents/plans/$(request.resource.data.planId)).data.price
         && request.resource.data.days == get(/databases/$(db)/documents/plans/$(request.resource.data.planId)).data.days;
