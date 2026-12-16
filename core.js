@@ -1,7 +1,7 @@
 // GharDar core: Firebase, login, roles, shared screens. Other files add their screens to V (views) and A (actions).
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,deleteUser,reauthenticateWithCredential,reauthenticateWithPopup,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDocs,deleteField} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {DISTRICTS,DISTRICT_NAMES,STATE,districtOfCity} from './maharashtra.js';
 export {DISTRICTS,DISTRICT_NAMES,STATE,doc,setDoc,updateDoc,deleteDoc,getDoc};
 
@@ -86,7 +86,7 @@ const SRC={},U={own:null,profiles:[],all:[]};let UNSUBS=[];
 function setSrc(col,key,snap){(SRC[col]=SRC[col]||{})[key]=snap.docs.map(d=>({...d.data(),id:d.id}));rebuild(col)}
 function rebuild(col){const m=new Map();Object.values(SRC[col]||{}).forEach(a=>a.forEach(d=>m.set(d.id,d)));DB.mem[col]=[...m.values()];
  Object.keys(DB.last).filter(k=>k.startsWith(col+'/')).forEach(k=>delete DB.last[k]);DB.mem[col].forEach(d=>DB.last[col+'/'+d.id]=JSON.stringify(d));refresh()}
-function rebuildUsers(){const m=new Map();U.profiles.forEach(p=>m.set(p.id,{id:p.id,name:p.name,verified:!!p.verified,showPhone:p.showPhone!==false,mobile:p.phone||'',brokerUntil:p.brokerUntil||0}));
+function rebuildUsers(){const m=new Map();U.profiles.forEach(p=>m.set(p.id,{id:p.id,name:p.name,verified:!!p.verified,showPhone:p.showPhone!==false,mobile:'',brokerUntil:p.brokerUntil||0}));
  U.all.forEach(u=>m.set(u.id,{...m.get(u.id),...u}));if(U.own)m.set(U.own.id,{...m.get(U.own.id),...U.own});DB.mem.users=[...m.values()];refresh()}
 export const me=()=>S.user?db().users.find(u=>u.id===S.user.id):null;
 export const userById=id=>db().users.find(u=>u.id===id);
@@ -94,7 +94,7 @@ export const userById=id=>db().users.find(u=>u.id===id);
 function listen(uid,role,perms){UNSUBS.forEach(u=>u());UNSUBS=[];DB.mem.messages=[];Object.keys(SRC).forEach(k=>delete SRC[k]);U.own=null;U.all=[];
  const C=n=>collection(fdb,n),on=(q,f)=>UNSUBS.push(onSnapshot(q,f,e=>console.error('listen',(e&&e.code)||'error')));
  const staff=role==='admin'||role==='founder',pm=p=>role==='founder'||(role==='admin'&&!!(perms||{})[p]);
- on(C('profiles'),s=>{U.profiles=s.docs.map(d=>({...d.data(),id:d.id}));rebuildUsers()});
+ on(C('profiles'),s=>{U.profiles=s.docs.map(d=>({...d.data(),id:d.id}));rebuildUsers();const mp=auth.currentUser&&U.profiles.find(p=>p.id===auth.currentUser.uid);if(mp&&'phone' in mp)updateDoc(doc(fdb,'profiles',mp.id),{phone:deleteField()}).catch(()=>{})});
  on(doc(fdb,'settings','main'),s=>{if(s.exists()){DB.mem.settings={...DB.mem.settings,...s.data()};refresh()}});
  on(C('plans'),s=>setSrc('plans','all',s));
  on(C('offers'),s=>setSrc('offers','all',s));
@@ -181,7 +181,7 @@ async function startSession(uid){const s=await getDoc(doc(fdb,'users',uid));
  if(needsTerms())go('terms',{},false);else go(home(),{},false)}
 export const needsTerms=()=>!!S.user&&(S.user.role==='customer'||S.user.role==='owner')&&S.user.termsVersion!==TERMS_VERSION;
 async function googleLogin(){S.registering=true;try{const c=await signInWithPopup(auth,new GoogleAuthProvider());const id=c.user.uid;const s=await getDoc(doc(fdb,'users',id));
- if(!s.exists()){const name=c.user.displayName||'User';const role='customer';await setDoc(doc(fdb,'users',id),{name,mobile:'',email:c.user.email||'',role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false,showPhone:true,phone:''})}
+ if(!s.exists()){const name=c.user.displayName||'User';const role='customer';await setDoc(doc(fdb,'users',id),{name,mobile:'',email:c.user.email||'',role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false})}
  S.registering=false;await startSession(id)}catch(err){S.registering=false;aerr(err)}}
 
 V.splash=()=>`<div class="splash"><div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9H3z"/><path d="M10 20v-6h4v6"/></svg></div><h1 class="brand brand-xl">घरदार</h1><p style="opacity:.85;margin:0">${t('Find Your Space. Rent With Confidence.')}</p></div>`;
@@ -242,19 +242,19 @@ A.forgot=()=>{if(!hit(resetTries,3,3600000)){toast('Too many reset requests. Try
 F.fLogin=async()=>{if(!hit(loginTries,5,60000)){toast('Too many attempts. Wait one minute and try again.');return}S.expect=S.portal==='admin'?'admin':null;try{await signInWithEmailAndPassword(auth,document.getElementById('lid').value.trim().toLowerCase(),document.getElementById('lpw').value)}catch(err){S.expect=null;aerr(err)}};
 F.fReg=async()=>{const g=id=>document.getElementById(id).value.trim();const m=g('rmob'),em=g('rmail').toLowerCase(),role='customer',name=g('rname');S.registering=true;
  try{const c=await createUserWithEmailAndPassword(auth,em,document.getElementById('rpw').value);const id=c.user.uid;
-  await setDoc(doc(fdb,'users',id),{name,mobile:m,email:em,role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false,showPhone:true,phone:m});
+  await setDoc(doc(fdb,'users',id),{name,mobile:m,email:em,role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false});
   S.registering=false;toast('Registered');await startSession(id)}catch(err){S.registering=false;aerr(err)}};
 
 /* ===== Shared screens ===== */
 V.profile=()=>{const u=me();if(!u)return V.welcome();const roleName={customer:t('Member'),owner:t('Member'),admin:'Admin',founder:'Founder'}[u.role];
  return topbar(t('Profile'))+`<main><div class="card pad"><b style="font-size:18px">${esc(u.name)}</b><div class="muted">${roleName}${u.verified?' · ✔ '+t('Verified owner'):''}</div><div class="muted">${esc(u.email)}</div></div>
  <form id="fProfile" class="grid"><label>${t('Full name')}<input id="pname" value="${esc(u.name)}" required></label><label>${t('Mobile number')}<input id="pmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}"></label>
- ${isUser()?`<label class="chk"><input type="checkbox" id="pshow" ${u.showPhone!==false?'checked':''}> Show my phone number to logged-in customers</label>`:''}<button class="btn full">${t('Save')}</button></form>
+ <button class="btn full">${t('Save')}</button></form>
  ${isUser()?`<button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>`:''}
  <button class="btn ghost full" data-act="go" data-r="favs">${t('Favourites')}</button><button class="btn ghost full" data-act="lang">${t('Language')}: ${LANG==='en'?'English → मराठी':'मराठी → English'}</button><button class="btn ghost full" data-act="go" data-r="notifs">${t('Notifications')}</button><button class="btn ghost full" data-act="go" data-r="help">${t('Help and support')}</button><button class="btn ghost full" data-act="go" data-r="privacy">${t('Privacy and terms')}</button>${u.role==='customer'||u.role==='owner'?`<button class="btn ghost full" data-act="go" data-r="delacc">${t('Delete account')}</button>`:''}<button class="btn bad full" data-act="logout">${t('Log out')}</button></main>`+nav()};
-F.fProfile=async()=>{const u=me();const name=document.getElementById('pname').value.trim(),mobile=document.getElementById('pmob').value.trim();const show=document.getElementById('pshow');
+F.fProfile=async()=>{const u=me();const name=document.getElementById('pname').value.trim(),mobile=document.getElementById('pmob').value.trim();
  u.name=name;u.mobile=mobile;
- try{await updateDoc(doc(fdb,'users',u.id),{name,mobile});if(u.role==='owner'||u.role==='customer'){const sp=show?show.checked:u.showPhone!==false;u.showPhone=sp;await updateDoc(doc(fdb,'profiles',u.id),{name,phone:sp?mobile:'',showPhone:sp})}toast('Saved');render()}catch(e){onErr(e)}};
+ try{await updateDoc(doc(fdb,'users',u.id),{name,mobile});if(u.role==='owner'||u.role==='customer')await updateDoc(doc(fdb,'profiles',u.id),{name});toast('Saved');render()}catch(e){onErr(e)}};
 V.notifs=()=>{const ns=db().notifs.slice().sort((a,b)=>b.date-a.date);setTimeout(()=>{if(S.user)S.user.seen=now()},0);
  return topbar(t('Notifications'),{back:1,bell:false})+`<main>${ns.map(n=>`<div class="card pad">${esc(n.text)}<div class="muted">${dt(n.date)}</div></div>`).join('')||'<div class="empty">—</div>'}</main>`};
 V.help=()=>topbar(t('Help and support'),{back:1,bell:false})+`<main><div class="card pad"><b>How do I list a property?</b><p>Register as Property owner, tap Add Property and fill the form. The GharDar team reviews it before it appears.</p><b>Is it free for customers?</b><p>Yes. Customers never pay to browse or contact owners.</p><b>How long does a listing stay?</b><p>A free listing stays for the number of days shown on your dashboard. You can renew it from Plans and payments.</p><b>Fake listing किंवा फसवणूक असल्यास काय करावे?</b><p>Listing वर "Report listing" दाबा. Chat मध्ये असाल तर "⚠️ तक्रार करा" दाबा. पैसे दिले असतील तर लगेच 1930 वर कॉल करा आणि cybercrime.gov.in वर तक्रार करा.</p><b>कोणी त्रास देत असेल तर?</b><p>Chat मध्ये "Block" दाबा. Block केलेली व्यक्ती तुम्हाला संदेश पाठवू शकत नाही. Unblock पण करता येतं.</p><b>Account कसं हटवायचं?</b><p>Profile मध्ये जा आणि "Delete account" दाबा. अडचण आली तर email करा.</p><b>Contact</b><p>Email: <a href="mailto:vk2340151@gmail.com">vk2340151@gmail.com</a></p></div></main>`;
@@ -271,7 +271,7 @@ V.terms=()=>topbar('<span class="brand">घरदार</span>',{bell:false,html
  <div><b>English summary</b></div>
  <div>• GharDar is only a platform to list and contact. Sign rent agreements and inspect property yourself.</div>
  <div>• Listings and photos must be genuine. Fake listings will be removed.</div>
- <div>• Your mobile number is shown only to the person you deal with.</div>
+ <div>• Your mobile number is not shown on the app. People contact you only through the in-app chat.</div>
  <div>• The GharDar team may approve, reject or remove any listing.</div>
  <div>• Payments are by UPI and plans start only after the team verifies them.</div>
  <div class="muted" style="font-size:13px">पूर्ण अटी: <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> · गोपनीयता: <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · मदत: vk2340151@gmail.com</div>

@@ -43,13 +43,13 @@ const sec=(n,body)=>`<section class="pst" data-step="${n}"${n===1?'':' hidden'}>
 const cnt=(id,label,n)=>`<div class="cnt"><span>${t(label)}</span><div class="cstep"><button type="button" data-act="pstep" data-d="-1" data-id="${id}" aria-label="-">−</button><input id="${id}" type="number" inputmode="numeric" min="0" max="20" value="${+n||0}"><button type="button" data-act="pstep" data-d="1" data-id="${id}" aria-label="+">+</button></div></div>`;
 const pHas=id=>{const e=document.getElementById(id);if(e)return e.type==='checkbox'?e.checked:e.value.trim()!=='';return !!document.querySelector(`#${W.form} input[name="${id}"]:checked`)};
 const pFirstBad=n=>(W.reqs[n-1]||[]).find(([id])=>!pHas(id));
-const wizHead=()=>`<div class="pwiz"><div class="pbar"><i id="pbi" style="width:${100/W.steps.length}%"></i></div><div class="pinfo"><span id="pno">${t('Step')} 1 / ${W.steps.length}</span><b id="pname">${t(W.steps[0])}</b></div></div>`;
+const wizHead=()=>`<div class="pwiz"><div class="pbar"><i id="pbi" style="width:${100/W.steps.length}%"></i></div><div class="pinfo"><span id="pno">${t('Step')} 1 / ${W.steps.length}</span><b id="pwname">${t(W.steps[0])}</b></div></div>`;
 const wizNav=()=>`<div class="pnav"><button type="button" class="btn ghost" id="pbk" data-act="pprev" hidden>${t('Back')}</button><button type="button" class="btn navy" id="pnx" data-act="pnext">${t('Next')}</button><button class="btn navy" id="psub" hidden>${t('Save')}</button></div>`;
 function pShow(n){const f=document.getElementById(W.form);if(!f)return;const N=W.steps.length;
  f.querySelectorAll('.pst').forEach(s=>{s.hidden=+s.dataset.step!==n});
  document.getElementById('pbi').style.width=(n/N*100)+'%';
  document.getElementById('pno').textContent=t('Step')+' '+n+' / '+N;
- document.getElementById('pname').textContent=t(W.steps[n-1]);
+ document.getElementById('pwname').textContent=t(W.steps[n-1]);
  document.getElementById('pbk').hidden=n===1;
  document.getElementById('pnx').hidden=n===N;
  document.getElementById('psub').hidden=n!==N;
