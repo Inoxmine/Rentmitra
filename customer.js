@@ -228,3 +228,4 @@ V.guide=()=>topbar(t('City guide'),{back:1})+`<main>
 <li>स्थानिक पोलीस ठाण्याचा नंबर फोनमध्ये सेव्ह करा.</li>
 </ol></section>
 </main>`+nav();
+V.offers=()=>{const os=liveOffers();return topbar(t('Local offers'))+`<main><div class="grid">${os.length?os.map(offerCard).join(''):`<div class="empty">${t('No active offers')}</div>`}</div></main>`+nav()};
