@@ -34,7 +34,7 @@ A.renew=b=>go('plans',{listingId:b.dataset.id});
 
 /* ---- Shared 'step wizard' helpers, used by Add property and Add service ---- */
 const W={form:'fAdd',steps:[],reqs:[]};
-const setW=(form,steps,reqs)=>{W.form=form;W.steps=steps;W.reqs=reqs};
+const setW=(form,steps,reqs,check)=>{W.form=form;W.steps=steps;W.reqs=reqs;W.check=check||null};
 const fl=(label,inner,req)=>`<div class="pf"><div class="pl">${t(label)}${req?' <span class="req">*</span>':''}</div>${inner}</div>`;
 const inp=(id,label,val,o={})=>fl(label,`<input id="${id}"${o.type?` type="${o.type}"`:''}${o.mode?` inputmode="${o.mode}"`:''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.max?` maxlength="${o.max}"`:''} value="${val}">`,o.req);
 const sel=(id,label,opts,cur,req)=>fl(label,`<select id="${id}">${opts.map(x=>`<option value="${esc(x[0])}" ${String(cur??'')===String(x[0])?'selected':''}>${esc(t(x[1]))}</option>`).join('')}</select>`,req);
@@ -116,7 +116,7 @@ V.add=()=>{setW('fAdd',PSTEP,PREQ);const l=S.p.id?db().listings.find(x=>x.id===S
   <label class="chk"><input type="checkbox" id="adecl" ${l.declared?'checked':''}> मी या मालमत्तेचा मालक किंवा अधिकृत प्रतिनिधी आहे, आणि माहिती खरी आहे.</label>
   <div class="note">New and edited listings are reviewed by the GharDar team before they appear.</div>`;
  return topbar(l.id?t('Edit'):t('Add Property'),{back:1})+`<main><form id="fAdd" class="pform" data-id="${l.id||''}">${wizHead()}${sec(1,s1)}${sec(2,s2)}${sec(3,s3)}${sec(4,s4)}${sec(5,s5)}${sec(6,s6)}${wizNav()}</form></main>`};
-A.pnext=()=>{const cur=document.querySelector(`#${W.form} .pst:not([hidden])`);if(!cur)return;const n=+cur.dataset.step;const b=pFirstBad(n);if(b){toast(t('Please fill')+': '+t(b[1]));document.getElementById(b[0])?.focus?.();return}pShow(n+1)};
+A.pnext=()=>{const cur=document.querySelector(`#${W.form} .pst:not([hidden])`);if(!cur)return;const n=+cur.dataset.step;const b=pFirstBad(n);if(b){toast(t('Please fill')+': '+t(b[1]));document.getElementById(b[0])?.focus?.();return}const m=W.check&&W.check(n);if(m){toast(m);return}pShow(n+1)};
 A.pprev=()=>{const cur=document.querySelector(`#${W.form} .pst:not([hidden])`);if(cur)pShow(+cur.dataset.step-1)};
 A.pstep=b=>{const el=document.getElementById(b.dataset.id);if(el)el.value=Math.max(0,Math.min(20,(+el.value||0)+ +b.dataset.d))};
 A.pdep=b=>{const r=+document.getElementById('arent').value||0;document.getElementById('adep').value=Math.round(r*+b.dataset.m)};
@@ -149,14 +149,62 @@ F.fAdd=async form=>{setW('fAdd',PSTEP,PREQ);const id=form.dataset.id,own=S.user.
 const subBoxes=(cat,cur)=>pChips('ssub',(SUBS[cat]||[]).map(x=>[x[0],subName(cat,x[0])]),cur,true);
 const DECL_CATS=['svc_eseva','svc_jobs','svc_tiffin','svc_sell'];
 const UNITS=['per visit','per day','per hour','per event','per shifting','per month','fixed price','per trip','per seat'];
+// Units depend on the service type: vegetables are sold per kg, milk per litre, gas per cylinder and so on.
+const SUBU={veg:['per kg','per dozen','per bunch','per piece'],medical:['per piece','per strip','per bottle','per packet'],stationery:['per piece','per packet','per dozen','per set'],
+ grocery:['per kg','per litre','per packet','per piece'],bakery:['per piece','per packet','per kg','per dozen','per box'],dairy:['per litre','per kg','per packet','per piece'],
+ household:['per piece','per packet','per litre','per kg','per bottle'],milk:['per litre','per month'],newspaper:['per month','per copy'],water:['per jar','per month'],
+ gas:['per cylinder','per delivery'],laundry:['per piece','per kg','per dozen'],cake:['per kg','per piece','per box'],other:['per piece','per kg','per litre','per packet','fixed price']};
+// Items sold under each Daily Needs service type, with a default unit for each item.
+const ITEMS={
+ veg:[['Tomato','per kg'],['Onion','per kg'],['Potato','per kg'],['Brinjal (Vangi)','per kg'],['Cabbage','per kg'],['Cauliflower','per kg'],['Lady finger (Bhendi)','per kg'],['Carrot','per kg'],['Capsicum','per kg'],['Green beans','per kg'],['Green chilli','per kg'],['Garlic','per kg'],['Ginger','per kg'],['Pumpkin','per kg'],['Bottle gourd','per piece'],['Coriander','per bunch'],['Methi','per bunch'],['Spinach (Palak)','per bunch'],['Banana','per dozen'],['Apple','per kg'],['Orange','per kg'],['Mosambi','per kg'],['Pomegranate','per kg'],['Grapes','per kg'],['Papaya','per piece'],['Watermelon','per piece'],['Chikoo','per kg'],['Guava','per kg']],
+ grocery:[['Rice','per kg'],['Wheat flour (Atta)','per kg'],['Tur dal','per kg'],['Moong dal','per kg'],['Sugar','per kg'],['Salt','per packet'],['Tea powder','per packet'],['Coffee powder','per packet'],['Edible oil','per litre'],['Besan','per kg'],['Rava','per kg'],['Poha','per kg'],['Masala','per packet'],['Turmeric (Haldi)','per packet'],['Biscuits','per packet'],['Matchbox','per packet']],
+ bakery:[['Bread','per piece'],['Pav','per packet'],['Bun','per packet'],['Cake','per kg'],['Puff','per piece'],['Khari','per packet'],['Cookies','per packet'],['Rusk','per packet'],['Shrewsbury','per packet'],['Birthday cake','per kg']],
+ dairy:[['Milk (cow)','per litre'],['Milk (buffalo)','per litre'],['Curd','per kg'],['Paneer','per kg'],['Butter','per packet'],['Ghee','per kg'],['Cheese','per packet'],['Buttermilk','per litre'],['Lassi','per piece'],['Shrikhand','per kg']],
+ household:[['Soap','per piece'],['Detergent powder','per kg'],['Dishwash liquid','per bottle'],['Toothpaste','per piece'],['Shampoo','per packet'],['Phenyl','per litre'],['Toilet cleaner','per bottle'],['Tissue roll','per packet'],['Brush','per piece']],
+ medical:[['Paracetamol','per strip'],['Cough syrup','per bottle'],['Bandage','per piece'],['Cotton roll','per packet'],['Hand sanitizer','per bottle'],['ORS','per packet'],['Thermometer','per piece']],
+ stationery:[['Notebook','per piece'],['Pen','per piece'],['Pencil','per piece'],['Eraser','per piece'],['Geometry box','per set'],['Ruled paper','per packet'],['A4 paper','per packet'],['File','per piece'],['Glue stick','per piece']],
+ milk:[['Cow milk','per litre'],['Buffalo milk','per litre'],['Monthly milk subscription','per month']],
+ water:[['20 litre water jar','per jar'],['Monthly jar subscription','per month']],
+ gas:[['Domestic LPG refill','per cylinder'],['Commercial cylinder','per cylinder'],['Cylinder delivery','per delivery']],
+ newspaper:[['Marathi daily','per month'],['English daily','per month'],['Weekly magazine','per copy']],
+ laundry:[['Shirt','per piece'],['Pant','per piece'],['Saree','per piece'],['Kurta','per piece'],['Bedsheet','per piece'],['Blanket','per piece'],['Ironing only','per piece'],['Wash (per kg)','per kg']]
+};
+const unitOpts=(sub,u)=>[...new Set([u,...(SUBU[sub]||UNITS)])].map(x=>`<option value="${esc(x)}" ${x===u?'selected':''}>${esc(t(x))}</option>`).join('');
+const itemsHtml=l=>{const li=l.items||[];
+ return (SUBS.svc_daily||[]).map(([sub])=>{const cat=ITEMS[sub]||[];const sel=(l.subs||[]).includes(sub);
+  const rows=cat.map(([name,du],i)=>{const f=li.find(x=>x.sub===sub&&x.name===name);
+   return `<div class="irow"><label class="pchip"><input type="checkbox" name="sitem" value="${sub}|${i}"${f?' checked':''}><span>${esc(t(name))}</span></label><input id="ip_${sub}_${i}" class="iprice" inputmode="numeric" placeholder="₹" value="${f?f.price:''}"><select id="iu_${sub}_${i}">${unitOpts(sub,f?f.unit:du)}</select></div>`}).join('');
+  const cf=li.find(x=>x.sub===sub&&!cat.some(it=>it[0]===x.name));
+  const custom=`<div class="irow"><input id="icn_${sub}" placeholder="${esc(t('Other item name'))}" maxlength="40" value="${esc(cf?cf.name:'')}"><input id="icp_${sub}" class="iprice" inputmode="numeric" placeholder="₹" value="${cf?cf.price:''}"><select id="icu_${sub}">${unitOpts(sub,cf?cf.unit:(SUBU[sub]||UNITS)[0])}</select></div>`;
+  return `<div class="igrp" data-sub="${sub}"${sel?'':' hidden'}><div class="pl">${esc(subName('svc_daily',sub))}</div>${rows}${custom}</div>`}).join('')};
+// Reads the ticked items (only for selected service types) with their prices and units.
+const svcItems=subs=>{const out=[];
+ subs.forEach(sub=>{(ITEMS[sub]||[]).forEach((it,i)=>{const cb=document.querySelector(`input[name=sitem][value="${sub}|${i}"]`);
+   if(cb&&cb.checked){const p=+document.getElementById(`ip_${sub}_${i}`).value||0;if(p>0)out.push({sub,name:it[0],price:p,unit:document.getElementById(`iu_${sub}_${i}`).value})}});
+  const cn=(document.getElementById(`icn_${sub}`)?.value||'').trim(),cp=+(document.getElementById(`icp_${sub}`)?.value)||0;
+  if(cn&&cp>0)out.push({sub,name:cn,price:cp,unit:document.getElementById(`icu_${sub}`).value})});
+ return out};
+const selSubs=()=>[...document.querySelectorAll('input[name=ssub]:checked')].map(x=>x.value);
+const svcStepCheck=n=>{if(n!==2)return '';const cat=document.getElementById('scat')?.value;
+ if(cat==='svc_daily')return svcItems(selSubs()).length?'':t('Tick at least one item and enter its price');
+ return (+document.getElementById('sprice')?.value>0)?'':t('Enter the price')};
+const subUnits=(cat,subs)=>{const list=subs&&subs.length?subs:(SUBS[cat]||[]).map(x=>x[0]);const out=[];list.forEach(s=>(SUBU[s]||UNITS).forEach(u=>{if(!out.includes(u))out.push(u)}));return out.length?out:UNITS};
+const unitBox=(cat,subs,cur)=>{const us=subUnits(cat,subs);const c=us.includes(cur)?cur:us[0];return pChips('sunit',us.map(u=>[u,u]),c,false)};
+const needsDetails=c=>c==='svc_travel'||DECL_CATS.includes(c)||c==='svc_sell'||c==='svc_biz';
+document.addEventListener('change',e=>{if(e.target.name!=='ssub')return;const subs=selSubs();
+ document.querySelectorAll('.igrp').forEach(g=>{g.hidden=!subs.includes(g.dataset.sub)});
+ const box=document.getElementById('sunits');if(!box)return;const cat=document.getElementById('scat')?.value;
+ const cur=(document.querySelector('input[name=sunit]:checked')||{}).value;box.innerHTML=unitBox(cat,subs,cur)});
 const SSTEP=['Basic','Price & location','Details','Description & photos'];
-const SREQ=[[['stitle','Service name'],['scat','Category'],['ssub','Service types']],[['sprice','Price'],['sarea','Location / area']],[],[['sdesc','Description']]];
+const SREQ=[[['stitle','Service name'],['scat','Category'],['ssub','Service types']],[['sarea','Location / area']],[],[['sdesc','Description']]];
 CH.scat=el=>{const c=el.value;document.getElementById('ssubs').innerHTML=subBoxes(c,[]);
  document.getElementById('tbox').style.display=c==='svc_travel'?'':'none';
  document.getElementById('dbox').style.display=DECL_CATS.includes(c)?'':'none';
  document.getElementById('sregw').style.display=(c==='svc_eseva'||c==='svc_tiffin')?'':'none';
  document.getElementById('sellbox').style.display=c==='svc_sell'?'':'none';
- document.getElementById('bizbox').style.display=c==='svc_biz'?'':'none'};
+ document.getElementById('bizbox').style.display=c==='svc_biz'?'':'none';
+ document.getElementById('nodet').style.display=needsDetails(c)?'none':'';
+ document.getElementById('sunits').innerHTML=unitBox(c,[],'');document.getElementById('pricebox').style.display=c==='svc_daily'?'none':'';document.getElementById('itembox').style.display=c==='svc_daily'?'':'none';document.querySelectorAll('.igrp').forEach(g=>{g.hidden=true})};
 const declBox=(l,pc)=>{const show=DECL_CATS.includes(pc),regShow=pc==='svc_eseva'||pc==='svc_tiffin';
  return `<div id="dbox" class="grid card pad" style="display:${show?'':'none'}"><b>${t('Declaration')}</b>
  <label id="sregw" style="display:${regShow?'':'none'}">${t('Registration or licence number (if any)')}<input id="sreg" value="${esc(l.regNo||'')}" placeholder="e.g. FSSAI or centre number"></label>
@@ -180,34 +228,37 @@ const bizBox=l=>{const v=k=>esc(l[k]||'');const wd=['','Sunday','Monday','Tuesda
  <div class="two"><label>${t('Opens at')}<input id="sopen" type="time" value="${v('hopen')}"></label><label>${t('Closes at')}<input id="sclose" type="time" value="${v('hclose')}"></label></div>
  <label>${t('Weekly off')}<select id="soff">${wd.map(x=>`<option value="${x}" ${(l.woff||'')===x?'selected':''}>${x?esc(x==='None'?t('No weekly off'):x):'—'}</option>`).join('')}</select></label>
  <label>${t('Business logo')} (${t('optional')})<input id="slogo" type="file" accept="image/*"></label>${l.logo?`<div class="muted">${t('Logo saved. Choose a new one only to replace it.')}</div>`:''}</div>`};
-V.addsvc=()=>{setW('fSvc',SSTEP,SREQ);const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
+V.addsvc=()=>{setW('fSvc',SSTEP,SREQ,svcStepCheck);const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
  const pc=l.cat||S.p.cat||SVC[0][0];
  const s1=`${verifyBadge()}${inp('stitle','Service name',v('title'),{req:1,max:80,ph:'e.g. Patil Plumbing Service'})}
   ${sel('scat','Service category',SVC.map(c=>[c[0],catName(c[0])]),pc,1)}
   ${fl('Service types',`<div id="ssubs">${subBoxes(pc,l.subs||[])}</div>`,1)}`;
- const s2=`${inp('sprice','Price (₹)',v('rent'),{req:1,mode:'numeric'})}
-  ${ch('sunit','Per',UNITS.map(u=>[u,u]),l.unit||(pc==='svc_travel'?'per seat':pc==='svc_sell'?'fixed price':'per visit'))}
+ const s2=`<div id="pricebox" style="display:${pc==='svc_daily'?'none':''}">${inp('sprice','Price (₹)',v('rent'),{mode:'numeric'})}
+  ${fl('Per',`<div id="sunits">${unitBox(pc,l.subs||[],l.unit||(pc==='svc_travel'?'per seat':pc==='svc_sell'?'fixed price':''))}</div>`)}</div>
+  <div id="itembox" style="display:${pc==='svc_daily'?'':'none'}"><div class="note">${t('Tick the items you sell and enter the price for each. You can change the unit.')}</div>${itemsHtml(l)}</div>
   <div class="note">State: ${STATE}</div>
   ${fl('District',selectHtml('sdist',DISTRICT_NAMES,dist))}
   ${fl('City',`<select id="scity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`)}
   ${inp('sarea','Location / area',v('area'),{req:1,ph:'e.g. Station Road'})}`;
- const s3=`${declBox(l,pc)}${travelBox(l,pc)}${sellBox(l,pc)}<div id="bizbox" style="display:${pc==='svc_biz'?'':'none'}">${bizBox(l)}</div>`;
+ const s3=`${declBox(l,pc)}${travelBox(l,pc)}${sellBox(l,pc)}<div id="bizbox" style="display:${pc==='svc_biz'?'':'none'}">${bizBox(l)}</div><div id="nodet" class="muted" style="display:${needsDetails(pc)?'none':''}">${t('No extra details needed for this category. Tap Next.')}</div>`;
  const s4=`${fl('Description',`<textarea id="sdesc" placeholder="${esc(t('What work do you do? Experience, timings, areas you serve.'))}">${v('desc')}</textarea>`,1)}
   ${fl('Photos (up to 4)',`<input id="sphotos" type="file" accept="image/*" multiple>`+(l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''))}
   <div class="note">New and edited services are reviewed by the GharDar team before they appear.</div>`;
  return topbar(l.id?t('Edit'):(pc==='svc_biz'?t('Post business ad'):t('Add Service')),{back:1})+`<main><form id="fSvc" class="pform" data-id="${l.id||''}">${wizHead()}${sec(1,s1)}${sec(2,s2)}${sec(3,s3)}${sec(4,s4)}${wizNav()}</form></main>`};
 CH.sdist=el=>{document.getElementById('scity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
-F.fSvc=async form=>{setW('fSvc',SSTEP,SREQ);const id=form.dataset.id,own=S.user.id,g=i=>{const e=document.getElementById(i);return e?e.value.trim():''};const radio=n=>(document.querySelector(`#fSvc input[name="${n}"]:checked`)||{}).value||'';
+F.fSvc=async form=>{setW('fSvc',SSTEP,SREQ,svcStepCheck);const id=form.dataset.id,own=S.user.id,g=i=>{const e=document.getElementById(i);return e?e.value.trim():''};const radio=n=>(document.querySelector(`#fSvc input[name="${n}"]:checked`)||{}).value||'';
  const title=g('stitle'),area=g('sarea');const set=db().settings;
  for(let n=1;n<=SSTEP.length;n++){const b=pFirstBad(n);if(b){pShow(n);toast(t('Please fill')+': '+t(b[1]));document.getElementById(b[0])?.focus?.();return}}
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
   if(set.maxFree>0&&all.length>=set.maxFree&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
  const subs=[...document.querySelectorAll('input[name=ssub]:checked')].map(x=>x.value);
+ const pe=svcStepCheck(2);if(pe){pShow(2);toast(pe);return}
  const cat=g('scat');const sell=cat==='svc_sell';
  const files=[...document.getElementById('sphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
  const data={kind:'service',title,cat,rent:+g('sprice'),deposit:0,unit:radio('sunit'),subs,state:STATE,district:g('sdist'),city:g('scity'),area,
   address:sell?g('saddr'):'',bhk:sell?(+radio('sbhk')||0):0,bath:sell?(+radio('sbath')||0):0,furn:'',pref:'any',parking:false,desc:g('sdesc'),status:'pending',updated:now()};
+ if(cat==='svc_daily'){const its=svcItems(subs);const best=its.reduce((a,b)=>(!a||b.price<a.price)?b:a,null);Object.assign(data,{items:its,rent:best?best.price:0,unit:best?best.unit:''})}else data.items=[];
  if(sell)Object.assign(data,{carpet:+g('scarpet')||0,builtup:+g('sbuilt')||0,floors:+g('sfloors')||0,facing:radio('sfacing'),age:radio('sage'),own:radio('sown')||g('sown')});
  const bz=cat==='svc_biz'?{whatsapp:g('swa').replace(/\D/g,'').slice(-10),hopen:g('sopen'),hclose:g('sclose'),woff:g('soff')}:{};
  if(cat==='svc_biz'&&bz.whatsapp&&bz.whatsapp.length!==10){pShow(3);toast('WhatsApp number must be 10 digits');return}

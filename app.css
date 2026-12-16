@@ -340,3 +340,9 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .cstep input{width:64px;text-align:center}
 .pnav{position:sticky;bottom:0;display:flex;gap:10px;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
 .pnav>button{flex:1}
+.igrp{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.igrp[hidden]{display:none!important}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 78px 112px;gap:8px;align-items:center}
+.irow .pchip{justify-content:flex-start;min-width:0}
+.irow .pchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iprice{width:100%;text-align:right}
