@@ -22,7 +22,7 @@ V.home=()=>{const ap=filtered();const mo=new Date().getMonth();
  const season=(mo>=5&&mo<=8)?{t:'पावसाळा: गळती, वॉटरप्रूफिंग आणि घर दुरुस्ती',c:'svc_repair',i:'🌧️'}:(mo>=9&&mo<=10)?{t:'दिवाळी: घर साफसफाई आणि रंगकाम',c:'svc_repair',i:'🪔'}:(mo===11||mo<=1)?{t:'लग्नसराई: मंडप, कॅटरिंग आणि फोटोग्राफी',c:'svc_event',i:'💐'}:{t:'उन्हाळा: AC आणि फ्रीज सर्व्हिस',c:'svc_repair',i:'❄️'};
  const liveN=db().listings.filter(isLive).length,verN=db().users.filter(u=>u.verified).length;
  const tiles=[`<button class="ctile" data-act="go" data-r="search"><span class="ci">🏠</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="ctile" data-act="svc" data-v="${c[0]}"><span class="ci">${c[3]}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
- return topbar('GharDar')+`<main>
+ return topbar('<span class="brand">घरदार</span>',{html:1})+`<main>
   <section class="hero2"><span class="loc">📍 ${esc(S.f.district||'कोल्हापूर जिल्हा')}</span>
    <h1>${t('Everything You Need, All in One Place.')}</h1>
    <p>${t('Your city, every need, your trusted digital place.')}</p>
