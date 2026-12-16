@@ -32,7 +32,33 @@ A.del=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);if(!l)r
  db().listings=db().listings.filter(x=>x.id!==id);DB.save();toast('Deleted');render()};
 A.renew=b=>go('plans',{listingId:b.dataset.id});
 
-/* ---- Property add form: 6-step wizard (Step 1 Basic ... Step 6 Photos & submit) ---- */
+/* ---- Shared 'step wizard' helpers, used by Add property and Add service ---- */
+const W={form:'fAdd',steps:[],reqs:[]};
+const setW=(form,steps,reqs)=>{W.form=form;W.steps=steps;W.reqs=reqs};
+const fl=(label,inner,req)=>`<div class="pf"><div class="pl">${t(label)}${req?' <span class="req">*</span>':''}</div>${inner}</div>`;
+const inp=(id,label,val,o={})=>fl(label,`<input id="${id}"${o.type?` type="${o.type}"`:''}${o.mode?` inputmode="${o.mode}"`:''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.max?` maxlength="${o.max}"`:''} value="${val}">`,o.req);
+const sel=(id,label,opts,cur,req)=>fl(label,`<select id="${id}">${opts.map(x=>`<option value="${esc(x[0])}" ${String(cur??'')===String(x[0])?'selected':''}>${esc(t(x[1]))}</option>`).join('')}</select>`,req);
+const sec=(n,body)=>`<section class="pst" data-step="${n}"${n===1?'':' hidden'}><div class="card pad pcard">${body}</div></section>`;
+const cnt=(id,label,n)=>`<div class="cnt"><span>${t(label)}</span><div class="cstep"><button type="button" data-act="pstep" data-d="-1" data-id="${id}" aria-label="-">−</button><input id="${id}" type="number" inputmode="numeric" min="0" max="20" value="${+n||0}"><button type="button" data-act="pstep" data-d="1" data-id="${id}" aria-label="+">+</button></div></div>`;
+const pHas=id=>{const e=document.getElementById(id);if(e)return e.type==='checkbox'?e.checked:e.value.trim()!=='';return !!document.querySelector(`#${W.form} input[name="${id}"]:checked`)};
+const pFirstBad=n=>(W.reqs[n-1]||[]).find(([id])=>!pHas(id));
+const wizHead=()=>`<div class="pwiz"><div class="pbar"><i id="pbi" style="width:${100/W.steps.length}%"></i></div><div class="pinfo"><span id="pno">${t('Step')} 1 / ${W.steps.length}</span><b id="pname">${t(W.steps[0])}</b></div></div>`;
+const wizNav=()=>`<div class="pnav"><button type="button" class="btn ghost" id="pbk" data-act="pprev" hidden>${t('Back')}</button><button type="button" class="btn navy" id="pnx" data-act="pnext">${t('Next')}</button><button class="btn navy" id="psub" hidden>${t('Save')}</button></div>`;
+function pShow(n){const f=document.getElementById(W.form);if(!f)return;const N=W.steps.length;
+ f.querySelectorAll('.pst').forEach(s=>{s.hidden=+s.dataset.step!==n});
+ document.getElementById('pbi').style.width=(n/N*100)+'%';
+ document.getElementById('pno').textContent=t('Step')+' '+n+' / '+N;
+ document.getElementById('pname').textContent=t(W.steps[n-1]);
+ document.getElementById('pbk').hidden=n===1;
+ document.getElementById('pnx').hidden=n===N;
+ document.getElementById('psub').hidden=n!==N;
+ if(n===2)setTimeout(()=>window.dispatchEvent(new Event('resize')),60); // lets the property map pin size itself once its step is visible
+ window.scrollTo(0,0)}
+const pChips=(name,opts,cur,multi)=>{const cs=multi?(cur||[]):null;return `<div class="pchips">${opts.map(([v,l])=>{const on=multi?cs.includes(v):String(cur??'')===String(v);return `<label class="pchip"><input type="${multi?'checkbox':'radio'}" name="${name}" value="${esc(v)}"${on?' checked':''}><span>${esc(t(l))}</span></label>`}).join('')}</div>`};
+const pYB=b=>b==null?'':(b?'1':'0');
+const ch=(name,label,opts,cur,req,multi)=>fl(label,pChips(name,opts,cur,multi),req);
+
+/* ---- Add property: 6 steps ---- */
 const PSTEP=['Basic','Property details','Other details','Furnishing & amenities','Pricing & possession','Photos & submit'];
 const PTYPE=[['house','Independent House'],['flat','Apartment/Flat'],['floor','Independent Floor'],['duplex','Duplex'],['villa','Villa'],['penthouse','Penthouse'],['rk','1RK/Studio'],['farm','Farm House'],['other','Other']];
 const PBHK=[['1','1 BHK'],['2','2 BHK'],['3','3 BHK'],['4','4 BHK'],['0','Other']];
@@ -52,7 +78,7 @@ const PLOCK=[['none','None'],['1','1 month'],['6','6 months'],['custom','Custom'
 const PNEAR=[['railway','Nearby railway station'],['metro','Nearby metro station'],['airport','Nearby airport'],['highway','Nearby highway'],['mall','Nearby mall'],['market','Nearby market'],['school','Nearby school'],['hospital','Nearby hospital']];
 const PAMEN=[['power','Power backup'],['water','Water supply'],['balcony','Balcony'],['pool','Swimming pool'],['gym','Gym'],['lift','Lift'],['intercom','Intercom'],['garden','Garden / Park'],['sports','Sports'],['kids','Kids area'],['cctv','CCTV'],['gated','Gated community'],['club','Club house'],['hall','Community hall'],['water247','24/7 water supply'],['visitor','Visitor parking'],['vastu','Vastu friendly'],['security','Security']];
 const FURN=[['fans','Fans'],['ac','AC'],['tv','TV'],['beds','Beds'],['wardrobe','Wardrobe'],['geyser','Geyser'],['curtains','Curtains'],['exhaust','Exhaust fan'],['dining','Dining table'],['washing','Washing machine'],['sofa','Sofa'],['microwave','Microwave'],['stove','Stove'],['fridge','Fridge'],['purifier','Water purifier'],['chimney','Chimney'],['modular','Modular kitchen']];
-// Required fields per step: [id or radio group name, label]
+// Required fields per step: [id or radio/checkbox group name, label]
 const PREQ=[
  [['atitle','Title'],['acat','Property category'],['ptype','Property type'],['adist','District'],['acity','City']],
  [['aarea','Locality'],['acarpet','Carpet area'],['afloors','Total floors'],['aflat','Flat / House no.'],['aaddr','Full address']],
@@ -60,29 +86,8 @@ const PREQ=[
  [['afurn','Furnish type']],
  [['arent','Rent'],['adep','Security deposit']],
  [['adecl','Owner declaration']]];
-const pHas=id=>{const e=document.getElementById(id);if(e)return e.type==='checkbox'?e.checked:e.value.trim()!=='';return !!document.querySelector(`#fAdd input[name="${id}"]:checked`)};
-const pFirstBad=n=>PREQ[n-1].find(([id])=>!pHas(id));
-function pShow(n){const f=document.getElementById('fAdd');if(!f)return;
- f.querySelectorAll('.pst').forEach(s=>{s.hidden=+s.dataset.step!==n});
- document.getElementById('pbi').style.width=(n/PSTEP.length*100)+'%';
- document.getElementById('pno').textContent=t('Step')+' '+n+' / '+PSTEP.length;
- document.getElementById('pname').textContent=t(PSTEP[n-1]);
- document.getElementById('pbk').hidden=n===1;
- document.getElementById('pnx').hidden=n===PSTEP.length;
- document.getElementById('psub').hidden=n!==PSTEP.length;
- if(n===2)setTimeout(()=>window.dispatchEvent(new Event('resize')),60); // lets the map pin size itself once its step is visible
- window.scrollTo(0,0)}
-const pChips=(name,opts,cur,multi)=>{const cs=multi?(cur||[]):null;return `<div class="pchips">${opts.map(([v,l])=>{const on=multi?cs.includes(v):String(cur??'')===String(v);return `<label class="pchip"><input type="${multi?'checkbox':'radio'}" name="${name}" value="${esc(v)}"${on?' checked':''}><span>${esc(t(l))}</span></label>`}).join('')}</div>`};
-const pYB=b=>b==null?'':(b?'1':'0');
-
-V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};setTimeout(()=>pickerInit(+l.lat,+l.lng),60);
+V.add=()=>{setW('fAdd',PSTEP,PREQ);const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};setTimeout(()=>pickerInit(+l.lat,+l.lng),60);
  const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
- const fl=(label,inner,req)=>`<div class="pf"><div class="pl">${t(label)}${req?' <span class="req">*</span>':''}</div>${inner}</div>`;
- const inp=(id,label,val,o={})=>fl(label,`<input id="${id}"${o.type?` type="${o.type}"`:''}${o.mode?` inputmode="${o.mode}"`:''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.max?` maxlength="${o.max}"`:''} value="${val}">`,o.req);
- const sel=(id,label,opts,cur,req)=>fl(label,`<select id="${id}">${opts.map(x=>`<option value="${esc(x[0])}" ${String(cur??'')===String(x[0])?'selected':''}>${esc(t(x[1]))}</option>`).join('')}</select>`,req);
- const ch=(name,label,opts,cur,req,multi)=>fl(label,pChips(name,opts,cur,multi),req);
- const cnt=(id,label,n)=>`<div class="cnt"><span>${t(label)}</span><div class="cstep"><button type="button" data-act="pstep" data-d="-1" data-id="${id}" aria-label="-">−</button><input id="${id}" type="number" inputmode="numeric" min="0" max="20" value="${+n||0}"><button type="button" data-act="pstep" data-d="1" data-id="${id}" aria-label="+">+</button></div></div>`;
- const sec=(n,body)=>`<section class="pst" data-step="${n}"${n===1?'':' hidden'}><div class="card pad pcard">${body}</div></section>`;
  const park=l.parkType??(l.parking?'car':'');
  const pet=l.pet??(l.amen||[]).includes('pet');
  const s1=`${verifyBadge()}${inp('atitle','Title',v('title'),{req:1,max:80,ph:'e.g. 2 BHK flat near station'})}${sel('acat','Property category',visCats().map(c=>[c[0],catName(c[0])]),l.cat,1)}${ch('ptype','Property type',PTYPE,l.ptype,1)}
@@ -110,18 +115,14 @@ V.add=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};setTimeout(()=
   ${fl('Photos (up to 4)',`<input id="aphotos" type="file" accept="image/*" multiple>`+(l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''))}
   <label class="chk"><input type="checkbox" id="adecl" ${l.declared?'checked':''}> मी या मालमत्तेचा मालक किंवा अधिकृत प्रतिनिधी आहे, आणि माहिती खरी आहे.</label>
   <div class="note">New and edited listings are reviewed by the GharDar team before they appear.</div>`;
- return topbar(l.id?t('Edit'):t('Add Property'),{back:1})+`<main><form id="fAdd" class="pform" data-id="${l.id||''}">
-  <div class="pwiz"><div class="pbar"><i id="pbi" style="width:${100/PSTEP.length}%"></i></div><div class="pinfo"><span id="pno">${t('Step')} 1 / ${PSTEP.length}</span><b id="pname">${t(PSTEP[0])}</b></div></div>
-  ${sec(1,s1)}${sec(2,s2)}${sec(3,s3)}${sec(4,s4)}${sec(5,s5)}${sec(6,s6)}
-  <div class="pnav"><button type="button" class="btn ghost" id="pbk" data-act="pprev" hidden>${t('Back')}</button><button type="button" class="btn navy" id="pnx" data-act="pnext">${t('Next')}</button><button class="btn navy" id="psub" hidden>${t('Save')}</button></div>
- </form></main>`};
-A.pnext=()=>{const cur=document.querySelector('#fAdd .pst:not([hidden])');if(!cur)return;const n=+cur.dataset.step;const b=pFirstBad(n);if(b){toast(t('Please fill')+': '+t(b[1]));document.getElementById(b[0])?.focus?.();return}pShow(n+1)};
-A.pprev=()=>{const cur=document.querySelector('#fAdd .pst:not([hidden])');if(cur)pShow(+cur.dataset.step-1)};
+ return topbar(l.id?t('Edit'):t('Add Property'),{back:1})+`<main><form id="fAdd" class="pform" data-id="${l.id||''}">${wizHead()}${sec(1,s1)}${sec(2,s2)}${sec(3,s3)}${sec(4,s4)}${sec(5,s5)}${sec(6,s6)}${wizNav()}</form></main>`};
+A.pnext=()=>{const cur=document.querySelector(`#${W.form} .pst:not([hidden])`);if(!cur)return;const n=+cur.dataset.step;const b=pFirstBad(n);if(b){toast(t('Please fill')+': '+t(b[1]));document.getElementById(b[0])?.focus?.();return}pShow(n+1)};
+A.pprev=()=>{const cur=document.querySelector(`#${W.form} .pst:not([hidden])`);if(cur)pShow(+cur.dataset.step-1)};
 A.pstep=b=>{const el=document.getElementById(b.dataset.id);if(el)el.value=Math.max(0,Math.min(20,(+el.value||0)+ +b.dataset.d))};
 A.pdep=b=>{const r=+document.getElementById('arent').value||0;document.getElementById('adep').value=Math.round(r*+b.dataset.m)};
 CH.adist=el=>{document.getElementById('acity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
 function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const k=Math.min(1,560/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))};im.onerror=()=>res(null);im.src=r.result};r.onerror=()=>res(null);r.readAsDataURL(file)})}
-F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>{const e=document.getElementById(i);return e?e.value.trim():''};const title=g('atitle'),area=g('aarea');const set=db().settings;
+F.fAdd=async form=>{setW('fAdd',PSTEP,PREQ);const id=form.dataset.id,own=S.user.id,g=i=>{const e=document.getElementById(i);return e?e.value.trim():''};const title=g('atitle'),area=g('aarea');const set=db().settings;
  for(let n=1;n<=PSTEP.length;n++){const b=pFirstBad(n);if(b){pShow(n);toast(t('Please fill')+': '+t(b[1]));document.getElementById(b[0])?.focus?.();return}}
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
@@ -145,9 +146,17 @@ F.fAdd=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>{const e=documen
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
  DB.save();notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
 
-const subBoxes=(cat,sel)=>(SUBS[cat]||[]).map(x=>`<label><input type="checkbox" name="ssub" value="${x[0]}" ${sel.includes(x[0])?'checked':''}>${esc(subName(cat,x[0]))}</label>`).join('');
-CH.scat=el=>{document.getElementById('ssubs').innerHTML=subBoxes(el.value,[]);document.getElementById('tbox').style.display=el.value==='svc_travel'?'':'none';document.getElementById('dbox').style.display=DECL_CATS.includes(el.value)?'':'none';document.getElementById('sregw').style.display=(el.value==='svc_eseva'||el.value==='svc_tiffin')?'':'none'};
+const subBoxes=(cat,cur)=>pChips('ssub',(SUBS[cat]||[]).map(x=>[x[0],subName(cat,x[0])]),cur,true);
 const DECL_CATS=['svc_eseva','svc_jobs','svc_tiffin','svc_sell'];
+const UNITS=['per visit','per day','per hour','per event','per shifting','per month','fixed price','per trip','per seat'];
+const SSTEP=['Basic','Price & location','Details','Description & photos'];
+const SREQ=[[['stitle','Service name'],['scat','Category'],['ssub','Service types']],[['sprice','Price'],['sarea','Location / area']],[],[['sdesc','Description']]];
+CH.scat=el=>{const c=el.value;document.getElementById('ssubs').innerHTML=subBoxes(c,[]);
+ document.getElementById('tbox').style.display=c==='svc_travel'?'':'none';
+ document.getElementById('dbox').style.display=DECL_CATS.includes(c)?'':'none';
+ document.getElementById('sregw').style.display=(c==='svc_eseva'||c==='svc_tiffin')?'':'none';
+ document.getElementById('sellbox').style.display=c==='svc_sell'?'':'none';
+ document.getElementById('bizbox').style.display=c==='svc_biz'?'':'none'};
 const declBox=(l,pc)=>{const show=DECL_CATS.includes(pc),regShow=pc==='svc_eseva'||pc==='svc_tiffin';
  return `<div id="dbox" class="grid card pad" style="display:${show?'':'none'}"><b>${t('Declaration')}</b>
  <label id="sregw" style="display:${regShow?'':'none'}">${t('Registration or licence number (if any)')}<input id="sreg" value="${esc(l.regNo||'')}" placeholder="e.g. FSSAI or centre number"></label>
@@ -159,39 +168,54 @@ const travelBox=(l,pc)=>{const v=k=>esc(l[k]??'');const on=k=>l[k]?'checked':'';
  <div class="two"><label>${t('Seats')}<input id="tseats" type="number" min="1" max="60" value="${v('seats')}" placeholder="e.g. 4"></label><label>${t('Vehicle model')}<input id="tvehicle" value="${v('vehicle')}" placeholder="e.g. Innova, Ertiga"></label></div>
  <label>${t('Departure timings')}<input id="ttime" value="${v('timings')}" placeholder="e.g. 6 AM, 2 PM, 6 PM"></label>
  <div class="row"><label class="chk"><input type="checkbox" id="tac" ${on('ac')}>${t('AC')}</label><label class="chk"><input type="checkbox" id="tdriver" ${on('driver')}>${t('Driver included')}</label><label class="chk"><input type="checkbox" id="tret" ${on('ret')}>${t('Return trip also')}</label></div></div>`};
-const UNITS=['per visit','per day','per hour','per event','per shifting','per month','fixed price','per trip','per seat'];
+const sellBox=(l,pc)=>{const vv=(k,d='')=>esc(l[k]??d);
+ return `<div id="sellbox" class="pcard" style="display:${pc==='svc_sell'?'':'none'}">
+  ${ch('sbhk','BHK type',PBHK,l.bhk!=null&&l.bhk!==''?String(l.bhk):'')}${ch('sbath','Bathrooms',PNUM,l.bath!=null&&l.bath!==''?String(l.bath):'')}
+  ${inp('scarpet','Carpet area (sq ft)',vv('carpet'),{mode:'numeric'})}${inp('sbuilt','Built-up area (sq ft)',vv('builtup'),{mode:'numeric'})}${inp('sfloors','Total floors',vv('floors'),{mode:'numeric'})}
+  ${ch('sfacing','Property facing',PFACING,l.facing)}${ch('sage','Age of property',PAGE,l.age)}${sel('sown','Ownership type',POWN,l.own,0)}
+  ${fl('Full address',`<textarea id="saddr">${vv('address')}</textarea>`)}</div>`};
 const bizBox=l=>{const v=k=>esc(l[k]||'');const wd=['','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','None'];
  return `<div class="card pad grid" style="gap:8px"><b>${t('Business details (only for business ads)')}</b>
  <label>${t('WhatsApp number')}<input id="swa" inputmode="numeric" maxlength="10" value="${v('whatsapp')}" placeholder="10 digits"></label>
  <div class="two"><label>${t('Opens at')}<input id="sopen" type="time" value="${v('hopen')}"></label><label>${t('Closes at')}<input id="sclose" type="time" value="${v('hclose')}"></label></div>
  <label>${t('Weekly off')}<select id="soff">${wd.map(x=>`<option value="${x}" ${(l.woff||'')===x?'selected':''}>${x?esc(x==='None'?t('No weekly off'):x):'—'}</option>`).join('')}</select></label>
  <label>${t('Business logo')} (${t('optional')})<input id="slogo" type="file" accept="image/*"></label>${l.logo?`<div class="muted">${t('Logo saved. Choose a new one only to replace it.')}</div>`:''}</div>`};
-V.addsvc=()=>{const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
- const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
- const pc=l.cat||S.p.cat||'';return topbar(l.id?t('Edit'):(pc==='svc_biz'?t('Post business ad'):t('Add Service')),{back:1})+`<main>${verifyBadge()}<form id="fSvc" class="grid" data-id="${l.id||''}"><label>${t('Service name')}<input id="stitle" value="${v('title')}" required maxlength="80" placeholder="e.g. Patil Plumbing Service"></label>
- <label>${t('Service category')}${sel('scat',SVC.map(c=>[c[0],catName(c[0])]),pc)}</label>
- <div><b>${t('Service types')}</b><div id="ssubs" class="subs">${subBoxes(pc||SVC[0][0],l.subs||[])}</div></div>
- <div class="two"><label>${t('Price')} (₹)<input id="sprice" inputmode="numeric" value="${v('rent')}" required></label><label>${t('Per')}${sel('sunit',UNITS.map(u=>[u,t(u)]),l.unit||(pc==='svc_travel'?'per seat':pc==='svc_sell'?'fixed price':'per visit'))}</label></div>
- <div class="note">State: ${STATE}</div><div class="two"><label>${t('District')}${selectHtml('sdist',DISTRICT_NAMES,dist)}</label><label>${t('City')}<select id="scity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
- <label>${t('Location / area')}<input id="sarea" value="${v('area')}" required placeholder="e.g. Station Road"></label>
- <label>${t('Description')}<textarea id="sdesc" required placeholder="What work do you do? Experience, timings, areas you serve.">${v('desc')}</textarea></label>
- <label>${t('Photos')} (up to 4)<input id="sphotos" type="file" accept="image/*" multiple></label>${l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''}
- ${declBox(l,pc)}${travelBox(l,pc)}${bizBox(l)}<div class="note">New and edited services are reviewed by the GharDar team before they appear.</div><button class="btn full">${t('Save')}</button></form></main>`};
+V.addsvc=()=>{setW('fSvc',SSTEP,SREQ);const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
+ const pc=l.cat||S.p.cat||SVC[0][0];
+ const s1=`${verifyBadge()}${inp('stitle','Service name',v('title'),{req:1,max:80,ph:'e.g. Patil Plumbing Service'})}
+  ${sel('scat','Service category',SVC.map(c=>[c[0],catName(c[0])]),pc,1)}
+  ${fl('Service types',`<div id="ssubs">${subBoxes(pc,l.subs||[])}</div>`,1)}`;
+ const s2=`${inp('sprice','Price (₹)',v('rent'),{req:1,mode:'numeric'})}
+  ${ch('sunit','Per',UNITS.map(u=>[u,u]),l.unit||(pc==='svc_travel'?'per seat':pc==='svc_sell'?'fixed price':'per visit'))}
+  <div class="note">State: ${STATE}</div>
+  ${fl('District',selectHtml('sdist',DISTRICT_NAMES,dist))}
+  ${fl('City',`<select id="scity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`)}
+  ${inp('sarea','Location / area',v('area'),{req:1,ph:'e.g. Station Road'})}`;
+ const s3=`${declBox(l,pc)}${travelBox(l,pc)}${sellBox(l,pc)}<div id="bizbox" style="display:${pc==='svc_biz'?'':'none'}">${bizBox(l)}</div>`;
+ const s4=`${fl('Description',`<textarea id="sdesc" placeholder="${esc(t('What work do you do? Experience, timings, areas you serve.'))}">${v('desc')}</textarea>`,1)}
+  ${fl('Photos (up to 4)',`<input id="sphotos" type="file" accept="image/*" multiple>`+(l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''))}
+  <div class="note">New and edited services are reviewed by the GharDar team before they appear.</div>`;
+ return topbar(l.id?t('Edit'):(pc==='svc_biz'?t('Post business ad'):t('Add Service')),{back:1})+`<main><form id="fSvc" class="pform" data-id="${l.id||''}">${wizHead()}${sec(1,s1)}${sec(2,s2)}${sec(3,s3)}${sec(4,s4)}${wizNav()}</form></main>`};
 CH.sdist=el=>{document.getElementById('scity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
-F.fSvc=async form=>{const id=form.dataset.id,own=S.user.id,g=i=>document.getElementById(i).value.trim();const title=g('stitle'),area=g('sarea');const set=db().settings;
+F.fSvc=async form=>{setW('fSvc',SSTEP,SREQ);const id=form.dataset.id,own=S.user.id,g=i=>{const e=document.getElementById(i);return e?e.value.trim():''};const radio=n=>(document.querySelector(`#fSvc input[name="${n}"]:checked`)||{}).value||'';
+ const title=g('stitle'),area=g('sarea');const set=db().settings;
+ for(let n=1;n<=SSTEP.length;n++){const b=pFirstBad(n);if(b){pShow(n);toast(t('Please fill')+': '+t(b[1]));document.getElementById(b[0])?.focus?.();return}}
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
   if(set.maxFree>0&&all.length>=set.maxFree&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
- const subs=[...document.querySelectorAll('input[name=ssub]:checked')].map(x=>x.value);if(!subs.length){toast(t('Choose at least one service type'));return}
+ const subs=[...document.querySelectorAll('input[name=ssub]:checked')].map(x=>x.value);
+ const cat=g('scat');const sell=cat==='svc_sell';
  const files=[...document.getElementById('sphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
- const data={kind:'service',title,cat:g('scat'),rent:+g('sprice'),deposit:0,unit:g('sunit'),subs,state:STATE,district:g('sdist'),city:g('scity'),area,address:'',bhk:0,bath:0,furn:'',pref:'any',parking:false,desc:g('sdesc'),status:'pending',updated:now()};
- const bz=data.cat==='svc_biz'?{whatsapp:g('swa').replace(/\D/g,'').slice(-10),hopen:g('sopen'),hclose:g('sclose'),woff:g('soff')}:{};
- if(data.cat==='svc_biz'&&bz.whatsapp&&bz.whatsapp.length!==10){toast('WhatsApp number must be 10 digits');return}
- const lf=document.getElementById('slogo')?.files?.[0];if(data.cat==='svc_biz'&&lf)bz.logo=await shrink(lf);
- const tv=data.cat==='svc_travel'?{tfrom:g('tfrom'),tto:g('tto'),seats:+g('tseats')||0,vehicle:g('tvehicle'),timings:g('ttime'),ac:!!document.getElementById('tac')?.checked,driver:!!document.getElementById('tdriver')?.checked,ret:!!document.getElementById('tret')?.checked}:{};
- if(data.cat==='svc_travel'&&(!tv.tfrom||!tv.tto)){toast('Enter the from and to cities');return}
- const dk=DECL_CATS.includes(data.cat);if(dk&&!document.getElementById('sdecl')?.checked){toast(t('Tick the declaration box to continue'));return}
- const rx=(data.cat==='svc_eseva'||data.cat==='svc_tiffin')?{regNo:g('sreg')}:{};const dc=dk?{declared:true}:{};
+ const data={kind:'service',title,cat,rent:+g('sprice'),deposit:0,unit:radio('sunit'),subs,state:STATE,district:g('sdist'),city:g('scity'),area,
+  address:sell?g('saddr'):'',bhk:sell?(+radio('sbhk')||0):0,bath:sell?(+radio('sbath')||0):0,furn:'',pref:'any',parking:false,desc:g('sdesc'),status:'pending',updated:now()};
+ if(sell)Object.assign(data,{carpet:+g('scarpet')||0,builtup:+g('sbuilt')||0,floors:+g('sfloors')||0,facing:radio('sfacing'),age:radio('sage'),own:radio('sown')||g('sown')});
+ const bz=cat==='svc_biz'?{whatsapp:g('swa').replace(/\D/g,'').slice(-10),hopen:g('sopen'),hclose:g('sclose'),woff:g('soff')}:{};
+ if(cat==='svc_biz'&&bz.whatsapp&&bz.whatsapp.length!==10){pShow(3);toast('WhatsApp number must be 10 digits');return}
+ const lf=document.getElementById('slogo')?.files?.[0];if(cat==='svc_biz'&&lf)bz.logo=await shrink(lf);
+ const tv=cat==='svc_travel'?{tfrom:g('tfrom'),tto:g('tto'),seats:+g('tseats')||0,vehicle:g('tvehicle'),timings:g('ttime'),ac:!!document.getElementById('tac')?.checked,driver:!!document.getElementById('tdriver')?.checked,ret:!!document.getElementById('tret')?.checked}:{};
+ if(cat==='svc_travel'&&(!tv.tfrom||!tv.tto)){pShow(3);toast('Enter the from and to cities');return}
+ const dk=DECL_CATS.includes(cat);if(dk&&!document.getElementById('sdecl')?.checked){pShow(3);toast(t('Tick the declaration box to continue'));return}
+ const rx=(cat==='svc_eseva'||cat==='svc_tiffin')?{regNo:g('sreg')}:{};const dc=dk?{declared:true}:{};
  Object.assign(data,bz,tv,rx,dc);
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});

@@ -32,13 +32,17 @@ F.fBook=form=>{const l=db().listings.find(x=>x.id===form.dataset.id);if(!l)retur
  if(!d){toast(t('Choose a travel date'));return}
  const msg=`नमस्कार, GharDar वरून गाडी बुकिंग करायची आहे.\n${l.title}\nमार्ग: ${l.tfrom||''} → ${l.tto||''}\nतारीख: ${d}\nप्रवासी: ${p}\nकृपया उपलब्धता आणि भाडे कळवा.`;
  window.open(`https://wa.me/91${form.dataset.num}?text=${encodeURIComponent(msg)}`,'_blank','noopener')};
+const sellFacts=l=>{if(l.cat!=='svc_sell')return '';const r=[];const add=(k,v)=>{if(v)r.push(`<div><span>${t(k)}</span>${esc(String(v))}</div>`)};
+ add('BHK',l.bhk?l.bhk+' BHK':'');add('Carpet area',l.carpet?l.carpet+' sq ft':'');add('Built-up area',l.builtup?l.builtup+' sq ft':'');add('Total floors',l.floors||'');
+ add('Facing',l.facing?String(l.facing).replace(/-/g,' '):'');add('Age of property',l.age||'');add('Ownership',l.own||'');
+ return r.length?`<div class="kv">${r.join('')}</div>`:''};
 V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
  <div class="row sp"><span class="price" style="font-size:22px">${l.cat==='svc_sell'?'':t('From')+' '}${inr(l.rent)}<span class="muted"> ${esc(t(l.unit||''))}</span></span>${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Not available')}</span></div>
  ${(l.subs||[]).length?`<div class="row">${l.subs.map(x=>`<span class="pill">${esc(subName(l.cat,x))}</span>`).join('')}</div>`:''}<div class="muted">${esc(placeOf(l))}</div>
  <div class="row"><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
- ${l.cat==='svc_biz'?bizInfo(l,u):''}${l.cat==='svc_travel'?travelInfo(l):''}${['svc_eseva','svc_jobs','svc_tiffin','svc_sell'].includes(l.cat)?`<div class="note">${t('GharDar only lists this provider. The service, payment and any guarantee are between you and the provider.')}</div>`:''}${l.regNo?`<div class="muted">${t('Registration or licence number')}: ${esc(l.regNo)}</div>`:''}
+ ${sellFacts(l)}${l.cat==='svc_biz'?bizInfo(l,u):''}${l.cat==='svc_travel'?travelInfo(l):''}${['svc_eseva','svc_jobs','svc_tiffin','svc_sell'].includes(l.cat)?`<div class="note">${t('GharDar only lists this provider. The service, payment and any guarantee are between you and the provider.')}</div>`:''}${l.regNo?`<div class="muted">${t('Registration or licence number')}: ${esc(l.regNo)}</div>`:''}
  <p style="margin:0">${esc(l.desc)}</p>
  <div class="card pad"><b>${esc(o.name||'Provider')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
  ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" data-act="track" data-type="call" data-id="${l.id}" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" data-act="track" data-type="whatsapp" data-id="${l.id}" target="_blank" rel="noopener" href="https://wa.me/91${esc(l.whatsapp||o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on GharDar.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The provider keeps the phone number private. Send an enquiry below.</div>`}
