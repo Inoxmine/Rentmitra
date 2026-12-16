@@ -62,6 +62,13 @@ function areaInsight(l){if(!(l.rent>0))return '';
  const diff=Math.round((l.rent-avg)/avg*100);
  const note=Math.abs(diff)<=5?'सरासरीइतकंच':diff<0?`सरासरीपेक्षा ${-diff}% कमी`:`सरासरीपेक्षा ${diff}% जास्त`;
  return `<div class="card pad grid" style="gap:4px"><b>${esc(l.city)} मधील भाडं</b><div>सरासरी <b>${inr(avg)}</b> / महिना · ${esc(note)}</div><div class="muted">${peers.length} live listings वरून काढलेली माहिती. ही फक्त माहितीसाठी आहे.</div></div>`}
+const capw=s=>s?String(s).charAt(0).toUpperCase()+String(s).slice(1).replace(/-/g,' '):'';
+const factsBox=l=>{const r=[];const add=(k,v)=>{if(v!==undefined&&v!==null&&v!=='')r.push(`<div><span>${t(k)}</span>${esc(String(v))}</div>`)};
+ const yn=b=>b==null?null:(b?t('Yes'):t('No'));
+ add('Property type',l.ptype?capw(l.ptype):null);add('Carpet area',l.carpet?l.carpet+' sq ft':null);add('Built-up area',l.builtup?l.builtup+' sq ft':null);add('Super built-up',l.superBuilt?l.superBuilt+' sq ft':null);
+ add('Floor',l.floors?(l.floor?capw(l.floor)+' / ':'')+l.floors:null);add('Facing',l.facing?capw(l.facing):null);add('Age of property',l.age?l.age+' '+t('years'):null);add('Flooring',l.flooring?capw(l.flooring):null);
+ add('Available from',l.availFrom||null);add('Ownership',l.own?capw(l.own):null);add('Negotiable',yn(l.negotiable));add('Pet friendly',yn(l.pet));add('Lock-in',l.lockin?capw(l.lockin):null);add('Notice period',l.notice?l.notice+' '+t('months'):null);
+ return r.length?`<div class="kv">${r.join('')}</div>`+(l.nearby&&l.nearby.length?`<div class="muted">${esc(l.nearby.map(capw).join(' · '))}</div>`:''):''};
 V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('',{back:1})+'<main class="empty">Not found</main>';if(l.kind==='service')return V.sdetail(l);setTimeout(()=>mapInit(l),60);const o=db().users.find(u=>u.id===l.ownerId)||{};const u=me();
  const canCall=o.showPhone!==false&&o.mobile&&u;const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
@@ -73,6 +80,7 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('
  <div class="row">${l.video&&/^https:\/\//.test(l.video)?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(l.video)}">▶ ${t('Watch video')}</a>`:''}<button class="btn ghost sm" data-act="cmp" data-id="${l.id}">${S.cmp.includes(l.id)?'✓ ':''}${t('Compare')}</button></div>
  <div class="row"><a class="btn ghost sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.address,l.area,l.city,distOf(l),STATE].filter(Boolean).join(', '))}">📍 ${t('Map')}</a><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
  <div class="kv"><div><span>${t('Deposit')}</span>${inr(l.deposit)}</div><div><span>BHK / ${t('Bathrooms')}</span>${l.bhk||'-'} / ${l.bath??'-'}</div><div><span>${t('Furnishing')}</span>${esc(l.furn||'-')}</div><div><span>${t('Preference')}</span>${esc(l.pref||'-')}</div><div><span>${t('Parking')}</span>${l.parking?'Yes':'No'}</div><div><span>${t('Expires on')}</span>${dt(expAt(l))}</div></div>
+ ${factsBox(l)}
  ${areaInsight(l)}
  <p style="margin:0">${esc(l.desc)}</p>
  <div class="card pad"><b>${esc(o.name||'Owner')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
