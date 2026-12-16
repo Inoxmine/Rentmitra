@@ -36,7 +36,10 @@ const sellFacts=l=>{if(l.cat!=='svc_sell')return '';const r=[];const add=(k,v)=>
  add('BHK',l.bhk?l.bhk+' BHK':'');add('Carpet area',l.carpet?l.carpet+' sq ft':'');add('Built-up area',l.builtup?l.builtup+' sq ft':'');add('Total floors',l.floors||'');
  add('Facing',l.facing?String(l.facing).replace(/-/g,' '):'');add('Age of property',l.age||'');add('Ownership',l.own||'');
  return r.length?`<div class="kv">${r.join('')}</div>`:''};
-const itemsList=l=>(l.items&&l.items.length)?`<div class="card pad"><b>${t('Price list')}</b>${l.items.map(i=>`<div class="row sp"><span>${esc(i.name)}</span><span>${inr(i.price)} ${esc(t(i.unit||''))}</span></div>`).join('')}</div>`:'';
+const MODES={delivery:'Home delivery',pickup:'Pickup from shop',both:'Delivery and pickup'};
+const itemsList=l=>{const mode=l.mode?`<div class="row sp"><b>${t('Service mode')}</b><span>${esc(t(MODES[l.mode]||l.mode))}</span></div>`:'';
+ const list=(l.items&&l.items.length)?l.items.map(i=>`<div class="row sp"><span>${esc(i.name)}</span><span>${inr(i.price)} ${esc(t(i.unit||''))}</span></div>`).join(''):'';
+ return (mode||list)?`<div class="card pad"><b>${t('Price list')}</b>${mode}${list}</div>`:''};
 V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
  <div class="row sp"><span class="price" style="font-size:22px">${l.cat==='svc_sell'?'':t('From')+' '}${inr(l.rent)}<span class="muted"> ${esc(t(l.unit||''))}</span></span>${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>

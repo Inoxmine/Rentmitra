@@ -153,7 +153,8 @@ const UNITS=['per visit','per day','per hour','per event','per shifting','per mo
 const SUBU={veg:['per kg','per dozen','per bunch','per piece'],medical:['per piece','per strip','per bottle','per packet'],stationery:['per piece','per packet','per dozen','per set'],
  grocery:['per kg','per litre','per packet','per piece'],bakery:['per piece','per packet','per kg','per dozen','per box'],dairy:['per litre','per kg','per packet','per piece'],
  household:['per piece','per packet','per litre','per kg','per bottle'],milk:['per litre','per month'],newspaper:['per month','per copy'],water:['per jar','per month'],
- gas:['per cylinder','per delivery'],laundry:['per piece','per kg','per dozen'],cake:['per kg','per piece','per box'],other:['per piece','per kg','per litre','per packet','fixed price']};
+ gas:['per cylinder','per delivery'],laundry:['per piece','per kg','per dozen'],cake:['per kg','per piece','per box'],other:['per piece','per kg','per litre','per packet','fixed price'],
+ meals:['per plate','per piece','per month'],tiffin:['per tiffin','per day','per month'],breakfast:['per plate','per cup','per month'],office:['per tiffin','per month'],mess:['per tiffin','per month'],monthly:['per month']};
 // Items sold under each Daily Needs service type, with a default unit for each item.
 const ITEMS={
  veg:[['Tomato','per kg'],['Onion','per kg'],['Potato','per kg'],['Brinjal (Vangi)','per kg'],['Cabbage','per kg'],['Cauliflower','per kg'],['Lady finger (Bhendi)','per kg'],['Carrot','per kg'],['Capsicum','per kg'],['Green beans','per kg'],['Green chilli','per kg'],['Garlic','per kg'],['Ginger','per kg'],['Pumpkin','per kg'],['Bottle gourd','per piece'],['Coriander','per bunch'],['Methi','per bunch'],['Spinach (Palak)','per bunch'],['Banana','per dozen'],['Apple','per kg'],['Orange','per kg'],['Mosambi','per kg'],['Pomegranate','per kg'],['Grapes','per kg'],['Papaya','per piece'],['Watermelon','per piece'],['Chikoo','per kg'],['Guava','per kg']],
@@ -167,16 +168,23 @@ const ITEMS={
  water:[['20 litre water jar','per jar'],['Monthly jar subscription','per month']],
  gas:[['Domestic LPG refill','per cylinder'],['Commercial cylinder','per cylinder'],['Cylinder delivery','per delivery']],
  newspaper:[['Marathi daily','per month'],['English daily','per month'],['Weekly magazine','per copy']],
- laundry:[['Shirt','per piece'],['Pant','per piece'],['Saree','per piece'],['Kurta','per piece'],['Bedsheet','per piece'],['Blanket','per piece'],['Ironing only','per piece'],['Wash (per kg)','per kg']]
+ laundry:[['Shirt','per piece'],['Pant','per piece'],['Saree','per piece'],['Kurta','per piece'],['Bedsheet','per piece'],['Blanket','per piece'],['Ironing only','per piece'],['Wash (per kg)','per kg']],
+ meals:[['Veg thali (lunch / dinner)','per plate'],['Non-veg thali','per plate'],['Extra chapati','per piece'],['Extra rice','per plate'],['Extra dal / bhaji','per plate']],
+ tiffin:[['Lunch tiffin','per tiffin'],['Dinner tiffin','per tiffin'],['Lunch + dinner tiffin','per day'],['Monthly lunch tiffin','per month'],['Monthly lunch + dinner tiffin','per month']],
+ breakfast:[['Poha','per plate'],['Upma','per plate'],['Idli sambar','per plate'],['Misal pav','per plate'],['Sabudana khichdi','per plate'],['Tea','per cup']],
+ office:[['Office lunch tiffin','per tiffin'],['Office tiffin (monthly)','per month']],
+ mess:[['Mess lunch','per tiffin'],['Mess dinner','per tiffin'],['Monthly mess (lunch + dinner)','per month']],
+ monthly:[['Veg monthly plan','per month'],['Non-veg monthly plan','per month'],['Lunch + dinner monthly plan','per month']]
 };
 const unitOpts=(sub,u)=>[...new Set([u,...(SUBU[sub]||UNITS)])].map(x=>`<option value="${esc(x)}" ${x===u?'selected':''}>${esc(t(x))}</option>`).join('');
-const itemsHtml=l=>{const li=l.items||[];
- return (SUBS.svc_daily||[]).map(([sub])=>{const cat=ITEMS[sub]||[];const sel=(l.subs||[]).includes(sub);
+const ITEM_CATS=['svc_daily','svc_tiffin'];
+const itemsHtml=(l,pc)=>{const li=l.items||[];
+ return ITEM_CATS.flatMap(c=>(SUBS[c]||[]).map(([sub])=>{const cat=ITEMS[sub]||[];const sel=c===pc&&(l.subs||[]).includes(sub);
   const rows=cat.map(([name,du],i)=>{const f=li.find(x=>x.sub===sub&&x.name===name);
    return `<div class="irow"><label class="pchip"><input type="checkbox" name="sitem" value="${sub}|${i}"${f?' checked':''}><span>${esc(t(name))}</span></label><input id="ip_${sub}_${i}" class="iprice" inputmode="numeric" placeholder="₹" value="${f?f.price:''}"><select id="iu_${sub}_${i}">${unitOpts(sub,f?f.unit:du)}</select></div>`}).join('');
   const cf=li.find(x=>x.sub===sub&&!cat.some(it=>it[0]===x.name));
   const custom=`<div class="irow"><input id="icn_${sub}" placeholder="${esc(t('Other item name'))}" maxlength="40" value="${esc(cf?cf.name:'')}"><input id="icp_${sub}" class="iprice" inputmode="numeric" placeholder="₹" value="${cf?cf.price:''}"><select id="icu_${sub}">${unitOpts(sub,cf?cf.unit:(SUBU[sub]||UNITS)[0])}</select></div>`;
-  return `<div class="igrp" data-sub="${sub}"${sel?'':' hidden'}><div class="pl">${esc(subName('svc_daily',sub))}</div>${rows}${custom}</div>`}).join('')};
+  return `<div class="igrp" data-cat="${c}" data-sub="${sub}"${sel?'':' hidden'}><div class="pl">${esc(subName(c,sub))}</div>${rows}${custom}</div>`})).join('')};
 // Reads the ticked items (only for selected service types) with their prices and units.
 const svcItems=subs=>{const out=[];
  subs.forEach(sub=>{(ITEMS[sub]||[]).forEach((it,i)=>{const cb=document.querySelector(`input[name=sitem][value="${sub}|${i}"]`);
@@ -186,13 +194,13 @@ const svcItems=subs=>{const out=[];
  return out};
 const selSubs=()=>[...document.querySelectorAll('input[name=ssub]:checked')].map(x=>x.value);
 const svcStepCheck=n=>{if(n!==2)return '';const cat=document.getElementById('scat')?.value;
- if(cat==='svc_daily')return svcItems(selSubs()).length?'':t('Tick at least one item and enter its price');
+ if(ITEM_CATS.includes(cat))return svcItems(selSubs()).length?'':t('Tick at least one item and enter its price');
  return (+document.getElementById('sprice')?.value>0)?'':t('Enter the price')};
 const subUnits=(cat,subs)=>{const list=subs&&subs.length?subs:(SUBS[cat]||[]).map(x=>x[0]);const out=[];list.forEach(s=>(SUBU[s]||UNITS).forEach(u=>{if(!out.includes(u))out.push(u)}));return out.length?out:UNITS};
 const unitBox=(cat,subs,cur)=>{const us=subUnits(cat,subs);const c=us.includes(cur)?cur:us[0];return pChips('sunit',us.map(u=>[u,u]),c,false)};
 const needsDetails=c=>c==='svc_travel'||DECL_CATS.includes(c)||c==='svc_sell'||c==='svc_biz';
 document.addEventListener('change',e=>{if(e.target.name!=='ssub')return;const subs=selSubs();
- document.querySelectorAll('.igrp').forEach(g=>{g.hidden=!subs.includes(g.dataset.sub)});
+ const scat=document.getElementById('scat')?.value;document.querySelectorAll('.igrp').forEach(g=>{g.hidden=!(g.dataset.cat===scat&&subs.includes(g.dataset.sub))});
  const box=document.getElementById('sunits');if(!box)return;const cat=document.getElementById('scat')?.value;
  const cur=(document.querySelector('input[name=sunit]:checked')||{}).value;box.innerHTML=unitBox(cat,subs,cur)});
 const SSTEP=['Basic','Price & location','Details','Description & photos'];
@@ -204,7 +212,7 @@ CH.scat=el=>{const c=el.value;document.getElementById('ssubs').innerHTML=subBoxe
  document.getElementById('sellbox').style.display=c==='svc_sell'?'':'none';
  document.getElementById('bizbox').style.display=c==='svc_biz'?'':'none';
  document.getElementById('nodet').style.display=needsDetails(c)?'none':'';
- document.getElementById('sunits').innerHTML=unitBox(c,[],'');document.getElementById('pricebox').style.display=c==='svc_daily'?'none':'';document.getElementById('itembox').style.display=c==='svc_daily'?'':'none';document.querySelectorAll('.igrp').forEach(g=>{g.hidden=true})};
+ document.getElementById('sunits').innerHTML=unitBox(c,[],'');document.getElementById('pricebox').style.display=ITEM_CATS.includes(c)?'none':'';document.getElementById('itembox').style.display=ITEM_CATS.includes(c)?'':'none';document.getElementById('modebox').style.display=ITEM_CATS.includes(c)?'':'none';document.querySelectorAll('.igrp').forEach(g=>{g.hidden=true})};
 const declBox=(l,pc)=>{const show=DECL_CATS.includes(pc),regShow=pc==='svc_eseva'||pc==='svc_tiffin';
  return `<div id="dbox" class="grid card pad" style="display:${show?'':'none'}"><b>${t('Declaration')}</b>
  <label id="sregw" style="display:${regShow?'':'none'}">${t('Registration or licence number (if any)')}<input id="sreg" value="${esc(l.regNo||'')}" placeholder="e.g. FSSAI or centre number"></label>
@@ -233,9 +241,10 @@ V.addsvc=()=>{setW('fSvc',SSTEP,SREQ,svcStepCheck);const l=S.p.id?db().listings.
  const s1=`${verifyBadge()}${inp('stitle','Service name',v('title'),{req:1,max:80,ph:'e.g. Patil Plumbing Service'})}
   ${sel('scat','Service category',SVC.map(c=>[c[0],catName(c[0])]),pc,1)}
   ${fl('Service types',`<div id="ssubs">${subBoxes(pc,l.subs||[])}</div>`,1)}`;
- const s2=`<div id="pricebox" style="display:${pc==='svc_daily'?'none':''}">${inp('sprice','Price (₹)',v('rent'),{mode:'numeric'})}
+ const s2=`<div id="pricebox" style="display:${ITEM_CATS.includes(pc)?'none':''}">${inp('sprice','Price (₹)',v('rent'),{mode:'numeric'})}
   ${fl('Per',`<div id="sunits">${unitBox(pc,l.subs||[],l.unit||(pc==='svc_travel'?'per seat':pc==='svc_sell'?'fixed price':''))}</div>`)}</div>
-  <div id="itembox" style="display:${pc==='svc_daily'?'':'none'}"><div class="note">${t('Tick the items you sell and enter the price for each. You can change the unit.')}</div>${itemsHtml(l)}</div>
+  <div id="itembox" style="display:${ITEM_CATS.includes(pc)?'':'none'}"><div class="note">${t('Tick the items you sell and enter the price for each. You can change the unit.')}</div>${itemsHtml(l,pc)}</div>
+  <div id="modebox" style="display:${ITEM_CATS.includes(pc)?'':'none'}">${ch('smode',t('Service mode'),[['delivery','Home delivery'],['pickup','Pickup from shop'],['both','Delivery and pickup']],l.mode||'',0)}</div>
   <div class="note">State: ${STATE}</div>
   ${fl('District',selectHtml('sdist',DISTRICT_NAMES,dist))}
   ${fl('City',`<select id="scity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`)}
@@ -258,7 +267,8 @@ F.fSvc=async form=>{setW('fSvc',SSTEP,SREQ,svcStepCheck);const id=form.dataset.i
  const files=[...document.getElementById('sphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
  const data={kind:'service',title,cat,rent:+g('sprice'),deposit:0,unit:radio('sunit'),subs,state:STATE,district:g('sdist'),city:g('scity'),area,
   address:sell?g('saddr'):'',bhk:sell?(+radio('sbhk')||0):0,bath:sell?(+radio('sbath')||0):0,furn:'',pref:'any',parking:false,desc:g('sdesc'),status:'pending',updated:now()};
- if(cat==='svc_daily'){const its=svcItems(subs);const best=its.reduce((a,b)=>(!a||b.price<a.price)?b:a,null);Object.assign(data,{items:its,rent:best?best.price:0,unit:best?best.unit:''})}else data.items=[];
+ if(ITEM_CATS.includes(cat)){const its=svcItems(subs);const best=its.reduce((a,b)=>(!a||b.price<a.price)?b:a,null);Object.assign(data,{items:its,rent:best?best.price:0,unit:best?best.unit:''})}else data.items=[];
+ data.mode=ITEM_CATS.includes(cat)?radio('smode'):'';
  if(sell)Object.assign(data,{carpet:+g('scarpet')||0,builtup:+g('sbuilt')||0,floors:+g('sfloors')||0,facing:radio('sfacing'),age:radio('sage'),own:radio('sown')||g('sown')});
  const bz=cat==='svc_biz'?{whatsapp:g('swa').replace(/\D/g,'').slice(-10),hopen:g('sopen'),hclose:g('sclose'),woff:g('soff')}:{};
  if(cat==='svc_biz'&&bz.whatsapp&&bz.whatsapp.length!==10){pShow(3);toast('WhatsApp number must be 10 digits');return}
