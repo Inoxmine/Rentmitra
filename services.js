@@ -36,6 +36,30 @@ const sellFacts=l=>{if(l.cat!=='svc_sell')return '';const r=[];const add=(k,v)=>
  add('BHK',l.bhk?l.bhk+' BHK':'');add('Carpet area',l.carpet?l.carpet+' sq ft':'');add('Built-up area',l.builtup?l.builtup+' sq ft':'');add('Total floors',l.floors||'');
  add('Facing',l.facing?String(l.facing).replace(/-/g,' '):'');add('Age of property',l.age||'');add('Ownership',l.own||'');
  return r.length?`<div class="kv">${r.join('')}</div>`:''};
+// Business ad details: the fields shown for each business type. Used by the add form and the listing page.
+const RET=[['products','text','Products you sell'],['brands','text','Brands (optional)'],['home','yn','Home delivery']];
+const RET_REPAIR=[...RET,['repair','yn','Repair service']];
+export const BIZF={
+ gym:[['batches','text','Batch timings (e.g. 6-7 AM, 7-8 PM)'],['facilities','chips','Facilities',[['ac','AC'],['parking','Parking'],['locker','Locker'],['shower','Shower'],['trainer','Personal trainer'],['cardio','Cardio'],['weights','Weights'],['zumba','Zumba'],['yoga','Yoga'],['ladies','Ladies batch'],['sauna','Steam / sauna']]],['trial','yn','Free trial available'],['admission','num','Admission fee (₹)'],['plans','rows','Membership plans',['per month','per 3 months','per 6 months','per year','per day']]],
+ restaurant:[['cuisine','chips','Cuisine',[['veg','Pure veg'],['nonveg','Non-veg'],['maha','Maharashtrian'],['south','South Indian'],['punjabi','Punjabi'],['chinese','Chinese'],['fast','Fast food'],['tea','Tea and snacks']]],['dine','yn','Dine-in seating'],['home','yn','Home delivery'],['cost','num','Average cost for two (₹)']],
+ salon:[['gender','chip1','For',[['ladies','Ladies'],['gents','Gents'],['unisex','Unisex']]],['appt','yn','Appointment needed'],['plans','rows','Services and prices',['per service','per visit']]],
+ clinic:[['doctor','text','Doctor name'],['spec','text','Specialist in'],['opd','text','OPD timings'],['fee','num','Consultation fee (₹)'],['emergency','yn','24 hour emergency']],
+ office:[['plans','rows','Services and prices',['per month','per project','per visit','fixed price']]],
+ electronics:RET_REPAIR,electrical:RET_REPAIR,furniture:RET_REPAIR,
+ shop:RET,showroom:RET,bazar:RET,clothing:RET,fashion:RET,bag:RET,footwear:RET,homedecor:RET,gift:RET,books:RET,other:RET,bakery:RET,cake:RET,dairy:RET
+};
+const bizDetails=l=>{const bi=l.bi||{};
+ return Object.keys(bi).filter(sub=>Object.keys(bi[sub]||{}).length).map(sub=>{const o=bi[sub];
+  const lines=(BIZF[sub]||BIZF.other).map(([k,type,label,opt])=>{const v=o[k];if(v==null||v===''||(Array.isArray(v)&&!v.length))return '';
+   if(type==='rows')return `<b>${t(label)}</b>`+v.map(p=>`<div class="row sp"><span>${esc(p.name)}</span><span>${inr(p.price)} ${esc(t(p.unit||''))}</span></div>`).join('');
+   let vs;
+   if(type==='yn')vs=v?t('Yes'):t('No');
+   else if(type==='chips')vs=v.map(x=>{const f=(opt||[]).find(y=>y[0]===x);return f?t(f[1]):x}).join(', ');
+   else if(type==='chip1'){const f=(opt||[]).find(y=>y[0]===v);vs=f?t(f[1]):String(v)}
+   else if(type==='num')vs=inr(v);
+   else vs=String(v);
+   return `<div class="row sp"><span class="muted">${t(label)}</span><span>${esc(vs)}</span></div>`}).join('');
+  return `<div class="card pad"><b>${t(subName('svc_biz',sub))}</b>${lines}</div>`}).join('')};
 const MODES={delivery:'Home delivery',pickup:'Pickup from shop',both:'Delivery and pickup'};
 const itemsList=l=>{const mode=l.mode?`<div class="row sp"><b>${t('Service mode')}</b><span>${esc(t(MODES[l.mode]||l.mode))}</span></div>`:'';
  const list=(l.items&&l.items.length)?l.items.map(i=>`<div class="row sp"><span>${esc(i.name)}</span><span>${inr(i.price)} ${esc(t(i.unit||''))}</span></div>`).join(''):'';
@@ -46,7 +70,7 @@ V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.i
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Not available')}</span></div>
  ${(l.subs||[]).length?`<div class="row">${l.subs.map(x=>`<span class="pill">${esc(subName(l.cat,x))}</span>`).join('')}</div>`:''}<div class="muted">${esc(placeOf(l))}</div>
  <div class="row"><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
- ${itemsList(l)}${sellFacts(l)}${l.cat==='svc_biz'?bizInfo(l,u):''}${l.cat==='svc_travel'?travelInfo(l):''}${['svc_eseva','svc_jobs','svc_tiffin','svc_sell'].includes(l.cat)?`<div class="note">${t('GharDar only lists this provider. The service, payment and any guarantee are between you and the provider.')}</div>`:''}${l.regNo?`<div class="muted">${t('Registration or licence number')}: ${esc(l.regNo)}</div>`:''}
+ ${itemsList(l)}${sellFacts(l)}${l.cat==='svc_biz'?bizDetails(l)+bizInfo(l,u):''}${l.cat==='svc_travel'?travelInfo(l):''}${['svc_eseva','svc_jobs','svc_tiffin','svc_sell'].includes(l.cat)?`<div class="note">${t('GharDar only lists this provider. The service, payment and any guarantee are between you and the provider.')}</div>`:''}${l.regNo?`<div class="muted">${t('Registration or licence number')}: ${esc(l.regNo)}</div>`:''}
  <p style="margin:0">${esc(l.desc)}</p>
  <div class="card pad"><b>${esc(o.name||'Provider')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
  ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" data-act="track" data-type="call" data-id="${l.id}" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" data-act="track" data-type="whatsapp" data-id="${l.id}" target="_blank" rel="noopener" href="https://wa.me/91${esc(l.whatsapp||o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on GharDar.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The provider keeps the phone number private. Send an enquiry below.</div>`}

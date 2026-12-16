@@ -1,5 +1,6 @@
 // GharDar owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
 import {pickerInit} from './geo.js';
+import {BIZF} from './services.js';
 import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName,AMEN,needMobile} from './core.js';
 
 const clk=(id,type)=>(DB.mem.clicks||[]).filter(c=>c.listingId===id&&c.type===type).length;
@@ -230,6 +231,25 @@ const sellBox=(l,pc)=>{const vv=(k,d='')=>esc(l[k]??d);
   ${inp('scarpet','Carpet area (sq ft)',vv('carpet'),{mode:'numeric'})}${inp('sbuilt','Built-up area (sq ft)',vv('builtup'),{mode:'numeric'})}${inp('sfloors','Total floors',vv('floors'),{mode:'numeric'})}
   ${ch('sfacing','Property facing',PFACING,l.facing)}${ch('sage','Age of property',PAGE,l.age)}${sel('sown','Ownership type',POWN,l.own,0)}
   ${fl('Full address',`<textarea id="saddr">${vv('address')}</textarea>`)}</div>`};
+// Business-type specific fields (gym batches and membership plans, restaurant cuisine, salon services, clinic doctor and so on)
+const planRows=(sub,plans,units)=>Array.from({length:5},(_,i)=>{const p=plans[i]||{};return `<div class="irow"><input id="bxp_${sub}_${i}_n" placeholder="${esc(t('Name'))}" maxlength="40" value="${esc(p.name||'')}"><input id="bxp_${sub}_${i}_p" class="iprice" inputmode="numeric" placeholder="₹" value="${p.price||''}"><select id="bxp_${sub}_${i}_u">${units.map(u=>`<option value="${esc(u)}" ${(p.unit||units[0])===u?'selected':''}>${esc(t(u))}</option>`).join('')}</select></div>`}).join('');
+const bizExtra=(l,pc)=>SUBS.svc_biz.map(([sub])=>{const bi=(l.bi||{})[sub]||{};
+ const body=(BIZF[sub]||BIZF.other).map(([k,type,label,opt])=>{const nm=`bx_${sub}_${k}`;
+   if(type==='text')return inp(nm,label,esc(bi[k]||''));
+   if(type==='num')return inp(nm,label,esc(bi[k]||''),{mode:'numeric'});
+   if(type==='yn')return ch(nm,label,PYN,pYB(bi[k]));
+   if(type==='chips')return ch(nm,label,opt,bi[k]||[],0,1);
+   if(type==='chip1')return ch(nm,label,opt,bi[k]||'',0,0);
+   return fl(label,planRows(sub,bi.plans||[],opt))}).join('');
+ return `<div class="igrp" data-cat="svc_biz" data-sub="${sub}"${pc==='svc_biz'&&(l.subs||[]).includes(sub)?'':' hidden'}><div class="pl">${esc(subName('svc_biz',sub))}</div>${body}</div>`}).join('');
+const bizRead=subs=>{const out={};subs.forEach(sub=>{const o={};(BIZF[sub]||BIZF.other).forEach(([k,type])=>{const nm=`bx_${sub}_${k}`;
+ if(type==='text'||type==='num'){const v=(document.getElementById(nm)?.value||'').trim();if(v)o[k]=type==='num'?(+v||0):v}
+ else if(type==='yn'){const r=(document.querySelector(`input[name="${nm}"]:checked`)||{}).value;if(r!=null)o[k]=r==='1'}
+ else if(type==='chips'){const c=[...document.querySelectorAll(`input[name="${nm}"]:checked`)].map(x=>x.value);if(c.length)o[k]=c}
+ else if(type==='chip1'){const r=(document.querySelector(`input[name="${nm}"]:checked`)||{}).value;if(r)o[k]=r}
+ else if(type==='rows'){const plans=[];for(let i=0;i<5;i++){const n=(document.getElementById(`bxp_${sub}_${i}_n`)?.value||'').trim();const p=+(document.getElementById(`bxp_${sub}_${i}_p`)?.value)||0;
+   if(n&&p>0)plans.push({name:n,price:p,unit:document.getElementById(`bxp_${sub}_${i}_u`).value})}if(plans.length)o.plans=plans}
+ });out[sub]=o});return out};
 const bizBox=l=>{const v=k=>esc(l[k]||'');const wd=['','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','None'];
  return `<div class="card pad grid" style="gap:8px"><b>${t('Business details (only for business ads)')}</b>
  <label>${t('WhatsApp number')}<input id="swa" inputmode="numeric" maxlength="10" value="${v('whatsapp')}" placeholder="10 digits"></label>
@@ -249,7 +269,7 @@ V.addsvc=()=>{setW('fSvc',SSTEP,SREQ,svcStepCheck);const l=S.p.id?db().listings.
   ${fl('District',selectHtml('sdist',DISTRICT_NAMES,dist))}
   ${fl('City',`<select id="scity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`)}
   ${inp('sarea','Location / area',v('area'),{req:1,ph:'e.g. Station Road'})}`;
- const s3=`${declBox(l,pc)}${travelBox(l,pc)}${sellBox(l,pc)}<div id="bizbox" style="display:${pc==='svc_biz'?'':'none'}">${bizBox(l)}</div><div id="nodet" class="muted" style="display:${needsDetails(pc)?'none':''}">${t('No extra details needed for this category. Tap Next.')}</div>`;
+ const s3=`${declBox(l,pc)}${travelBox(l,pc)}${sellBox(l,pc)}<div id="bizbox" style="display:${pc==='svc_biz'?'':'none'}">${bizBox(l)}${bizExtra(l,pc)}</div><div id="nodet" class="muted" style="display:${needsDetails(pc)?'none':''}">${t('No extra details needed for this category. Tap Next.')}</div>`;
  const s4=`${fl('Description',`<textarea id="sdesc" placeholder="${esc(t('What work do you do? Experience, timings, areas you serve.'))}">${v('desc')}</textarea>`,1)}
   ${fl('Photos (up to 4)',`<input id="sphotos" type="file" accept="image/*" multiple>`+(l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''))}
   <div class="note">New and edited services are reviewed by the GharDar team before they appear.</div>`;
@@ -269,6 +289,7 @@ F.fSvc=async form=>{setW('fSvc',SSTEP,SREQ,svcStepCheck);const id=form.dataset.i
   address:sell?g('saddr'):'',bhk:sell?(+radio('sbhk')||0):0,bath:sell?(+radio('sbath')||0):0,furn:'',pref:'any',parking:false,desc:g('sdesc'),status:'pending',updated:now()};
  if(ITEM_CATS.includes(cat)){const its=svcItems(subs);const best=its.reduce((a,b)=>(!a||b.price<a.price)?b:a,null);Object.assign(data,{items:its,rent:best?best.price:0,unit:best?best.unit:''})}else data.items=[];
  data.mode=ITEM_CATS.includes(cat)?radio('smode'):'';
+ if(cat==='svc_biz')data.bi=bizRead(subs);
  if(sell)Object.assign(data,{carpet:+g('scarpet')||0,builtup:+g('sbuilt')||0,floors:+g('sfloors')||0,facing:radio('sfacing'),age:radio('sage'),own:radio('sown')||g('sown')});
  const bz=cat==='svc_biz'?{whatsapp:g('swa').replace(/\D/g,'').slice(-10),hopen:g('sopen'),hclose:g('sclose'),woff:g('soff')}:{};
  if(cat==='svc_biz'&&bz.whatsapp&&bz.whatsapp.length!==10){pShow(3);toast('WhatsApp number must be 10 digits');return}
