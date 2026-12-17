@@ -45,13 +45,13 @@ ${l.kind==='service'?`<div><b>Types:</b> ${esc((l.subs||[]).map(x=>subName(l.cat
 <div><b>Area:</b> ${esc(placeOf(l)||'-')}</div>
 <div><b>Address:</b> ${esc(l.address||'-')}</div>
 <div><b>Owner mobile:</b> ${esc((userById(l.ownerId)||{}).mobile||'-')}</div>
-${l.rent?`<div><b>Price:</b> ${inr(l.rent)}${l.unit?' '+esc(l.unit):''}</div>`:'<div><b>Price:</b> not set (free ad)</div>'}
+${l.rent?`<div><b>Price:</b> ${inr(l.rent)}${l.unit?' '+esc(l.unit):''}</div>`:(l.cat==='svc_biz'?'':'<div><b>Price:</b> not set (free ad)</div>')}
 <div><b>Description:</b> ${esc(l.desc||'-')}</div>
 <div class="row" style="flex-wrap:wrap;gap:6px">${imgs(l).slice(0,4).map(s=>`<img src="${s}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:10px">`).join('')}</div>
 </div></details>`;
 V.a_listings=()=>{const tab=S.ltab||'pending';const ls=db().listings.filter(l=>tab==='all'||stateOf(l)===tab).sort((a,b)=>(b.created||0)-(a.created||0));
  return `<div class="tabs">${LT.map(x=>`<button class="${tab===x[0]?'on':''}" data-act="ltab" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
- ${ls.map(l=>{const s=stateOf(l);return `<div class="card pad grid" style="gap:8px"><div class="row sp"><b class="grow">${esc(l.title)}</b>${statusPill(l)}</div><div class="muted">${inr(l.rent)} · ${esc(placeOf(l))} · ${esc(ownerName(l.ownerId))}</div>
+ ${ls.map(l=>{const s=stateOf(l);return `<div class="card pad grid" style="gap:8px"><div class="row sp"><b class="grow">${esc(l.title)}</b>${statusPill(l)}</div><div class="muted">${l.cat==='svc_biz'&&!l.rent?'':inr(l.rent)+' · '}${esc(placeOf(l))} · ${esc(ownerName(l.ownerId))}</div>
  <div class="muted">${s==='approved'||s==='expired'?'Expires '+dt(expAt(l))+(isFeat(l)?' · Featured till '+dt(l.featuredUntil):''):''}${l.rejectReason?' Reason: '+esc(l.rejectReason):''}</div>
  ${det(l)}<div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button>
  ${s!=='approved'?`<button class="btn sm" data-act="lapprove" data-id="${l.id}">Approve</button>`:`<button class="btn ghost sm" data-act="lextend" data-id="${l.id}">+30 days</button>`}

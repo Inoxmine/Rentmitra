@@ -20,7 +20,7 @@ const TABS=[['all','All'],['pending','Pending'],['approved','Approved'],['reject
 V.listings=()=>{const tab=S.tab&&TABS.some(x=>x[0]===S.tab)?S.tab:'all';const ls=mine().filter(l=>tab==='all'||stateOf(l)===tab);
  return topbar(t('My Listings'))+`<main><div class="tabs">${TABS.map(x=>`<button class="${tab===x[0]?'on':''}" data-act="otab" data-v="${x[0]}">${t(x[1])}</button>`).join('')}</div>
  ${ls.length?ls.map(l=>`<div class="card pad grid" style="gap:8px"><div class="row sp"><b class="grow">${esc(l.title)}</b>${statusPill(l)}</div>
- <div class="muted">${inr(l.rent)} · ${esc(placeOf(l))} · ${t('Views')} ${l.views||0}</div>${l.cat==='svc_biz'?`<div class="muted">📞 ${clk(l.id,'call')} · 💬 ${clk(l.id,'whatsapp')} · 📍 ${clk(l.id,'directions')}</div>`:''}
+ <div class="muted">${l.cat==='svc_biz'&&!l.rent?'':inr(l.rent)+' · '}${esc(placeOf(l))} · ${t('Views')} ${l.views||0}</div>${l.cat==='svc_biz'?`<div class="muted">📞 ${clk(l.id,'call')} · 💬 ${clk(l.id,'whatsapp')} · 📍 ${clk(l.id,'directions')}</div>`:''}
  ${l.status==='rejected'&&l.rejectReason?`<div class="note warn">Rejected: ${esc(l.rejectReason)}</div>`:''}${l.status==='suspended'?`<div class="note warn">Suspended by the GharDar team. Contact support.</div>`:''}
  <div class="muted">${l.status==='approved'?t('Expires on')+' '+dt(expAt(l))+(isFeat(l)?' · Featured till '+dt(l.featuredUntil):''):'Not live'}</div>
  <div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button><button class="btn ghost sm" data-act="edit" data-id="${l.id}" ${l.status==='suspended'?'disabled':''}>${t('Edit')}</button><button class="btn ghost sm" data-act="avail" data-id="${l.id}">${l.kind==='service'?(l.avail?t('Not available'):t('Available')):(l.avail?t('Rented out'):t('Available'))}</button><button class="btn sm" data-act="renew" data-id="${l.id}">${t('Renew')}</button><button class="btn bad sm" data-act="del" data-id="${l.id}">${t('Delete')}</button></div></div>`).join(''):'<div class="empty">No listings here.</div>'}</main>`+nav()};
@@ -194,7 +194,7 @@ const svcItems=subs=>{const out=[];
   if(cn&&cp>0)out.push({sub,name:cn,price:cp,unit:document.getElementById(`icu_${sub}`).value})});
  return out};
 const selSubs=()=>[...document.querySelectorAll('input[name=ssub]:checked')].map(x=>x.value);
-const svcStepCheck=n=>{if(n!==2)return '';const cat=document.getElementById('scat')?.value;
+const svcStepCheck=n=>{if(n!==2)return '';const cat=document.getElementById('scat')?.value;if(cat==='svc_biz')return '';
  if(ITEM_CATS.includes(cat))return svcItems(selSubs()).length?'':t('Tick at least one item and enter its price');
  return (+document.getElementById('sprice')?.value>0)?'':t('Enter the price')};
 const subUnits=(cat,subs)=>{const list=subs&&subs.length?subs:(SUBS[cat]||[]).map(x=>x[0]);const out=[];list.forEach(s=>(SUBU[s]||UNITS).forEach(u=>{if(!out.includes(u))out.push(u)}));return out.length?out:UNITS};
@@ -213,7 +213,7 @@ CH.scat=el=>{const c=el.value;document.getElementById('ssubs').innerHTML=subBoxe
  document.getElementById('sellbox').style.display=c==='svc_sell'?'':'none';
  document.getElementById('bizbox').style.display=c==='svc_biz'?'':'none';
  document.getElementById('nodet').style.display=needsDetails(c)?'none':'';
- document.getElementById('sunits').innerHTML=unitBox(c,[],'');document.getElementById('pricebox').style.display=ITEM_CATS.includes(c)?'none':'';document.getElementById('itembox').style.display=ITEM_CATS.includes(c)?'':'none';document.getElementById('modebox').style.display=ITEM_CATS.includes(c)?'':'none';document.querySelectorAll('.igrp').forEach(g=>{g.hidden=true})};
+ document.getElementById('sunits').innerHTML=unitBox(c,[],'');document.getElementById('pricebox').style.display=(ITEM_CATS.includes(c)||c==='svc_biz')?'none':'';document.getElementById('itembox').style.display=ITEM_CATS.includes(c)?'':'none';document.getElementById('modebox').style.display=ITEM_CATS.includes(c)?'':'none';document.querySelectorAll('.igrp').forEach(g=>{g.hidden=true})};
 const declBox=(l,pc)=>{const show=DECL_CATS.includes(pc),regShow=pc==='svc_eseva'||pc==='svc_tiffin';
  return `<div id="dbox" class="grid card pad" style="display:${show?'':'none'}"><b>${t('Declaration')}</b>
  <label id="sregw" style="display:${regShow?'':'none'}">${t('Registration or licence number (if any)')}<input id="sreg" value="${esc(l.regNo||'')}" placeholder="e.g. FSSAI or centre number"></label>
@@ -261,7 +261,7 @@ V.addsvc=()=>{setW('fSvc',SSTEP,SREQ,svcStepCheck);const l=S.p.id?db().listings.
  const s1=`${verifyBadge()}${inp('stitle','Service name',v('title'),{req:1,max:80,ph:'e.g. Patil Plumbing Service'})}
   ${sel('scat','Service category',SVC.map(c=>[c[0],catName(c[0])]),pc,1)}
   ${fl('Service types',`<div id="ssubs">${subBoxes(pc,l.subs||[])}</div>`,1)}`;
- const s2=`<div id="pricebox" style="display:${ITEM_CATS.includes(pc)?'none':''}">${inp('sprice','Price (₹)',v('rent'),{mode:'numeric'})}
+ const s2=`<div id="pricebox" style="display:${(ITEM_CATS.includes(pc)||pc==='svc_biz')?'none':''}">${inp('sprice','Price (₹)',v('rent'),{mode:'numeric'})}
   ${fl('Per',`<div id="sunits">${unitBox(pc,l.subs||[],l.unit||(pc==='svc_travel'?'per seat':pc==='svc_sell'?'fixed price':''))}</div>`)}</div>
   <div id="itembox" style="display:${ITEM_CATS.includes(pc)?'':'none'}"><div class="note">${t('Tick the items you sell and enter the price for each. You can change the unit.')}</div>${itemsHtml(l,pc)}</div>
   <div id="modebox" style="display:${ITEM_CATS.includes(pc)?'':'none'}">${ch('smode',t('Service mode'),[['delivery','Home delivery'],['pickup','Pickup from shop'],['both','Delivery and pickup']],l.mode||'',0)}</div>
@@ -287,6 +287,7 @@ F.fSvc=async form=>{setW('fSvc',SSTEP,SREQ,svcStepCheck);const id=form.dataset.i
  const files=[...document.getElementById('sphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
  const data={kind:'service',title,cat,rent:+g('sprice'),deposit:0,unit:radio('sunit'),subs,state:STATE,district:g('sdist'),city:g('scity'),area,
   address:sell?g('saddr'):'',bhk:sell?(+radio('sbhk')||0):0,bath:sell?(+radio('sbath')||0):0,furn:'',pref:'any',parking:false,desc:g('sdesc'),status:'pending',updated:now()};
+ if(cat==='svc_biz')Object.assign(data,{rent:0,unit:''});
  if(ITEM_CATS.includes(cat)){const its=svcItems(subs);const best=its.reduce((a,b)=>(!a||b.price<a.price)?b:a,null);Object.assign(data,{items:its,rent:best?best.price:0,unit:best?best.unit:''})}else data.items=[];
  data.mode=ITEM_CATS.includes(cat)?radio('smode'):'';
  if(cat==='svc_biz')data.bi=bizRead(subs);

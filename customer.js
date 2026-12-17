@@ -114,7 +114,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hq'){
 /* share, zoom, shared links */
 A.share=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);if(!l)return;
  const url=location.origin+location.pathname+'#l='+l.id;
- const text='GharDar: '+l.title+' - '+(l.kind==='service'?'from '+inr(l.rent)+' '+(l.unit||''):inr(l.rent)+'/mo')+', '+placeOf(l);
+ const text='GharDar: '+l.title+(l.cat==='svc_biz'&&!l.rent?'':' - '+(l.kind==='service'?'from '+inr(l.rent)+' '+(l.unit||''):inr(l.rent)+'/mo'))+', '+placeOf(l);
  if(navigator.share){navigator.share({title:l.title,text,url}).catch(()=>{})}
  else window.open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank')};
 A.zoom=b=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return;const i=+b.dataset.i||0;
