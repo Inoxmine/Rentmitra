@@ -353,3 +353,5 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .irow .pchip{justify-content:flex-start;min-width:0}
 .irow .pchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iprice{width:100%;text-align:right}
+.madat-log{display:grid;gap:8px;padding:12px 0}
+.madat-r{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}

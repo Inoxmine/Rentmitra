@@ -3,6 +3,7 @@ import {talukaOf,KOLHAPUR_TALUKAS} from './maharashtra.js';
 import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser,AMEN,revsFor,saveRev,needMobile} from './core.js';
 import './chat.js';
 import './services.js';
+import './madat.js';
 import {areaBox,mapInit} from './geo.js';
 
 const allCities=()=>[...new Set(DISTRICT_NAMES.flatMap(d=>DISTRICTS[d]))].sort();
@@ -23,7 +24,7 @@ V.home=()=>{const ap=filtered();const mo=new Date().getMonth();
  const liveN=db().listings.filter(isLive).length,verN=db().users.filter(u=>u.verified).length;
  const tiles=[`<button class="ctile" data-act="go" data-r="search"><span class="ci">🏠</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="ctile" data-act="svc" data-v="${c[0]}"><span class="ci">${c[3]}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
  return topbar('<span class="brand">घरदार</span>',{html:1})+`<main>
-  <section class="hero2"><span class="loc">📍 ${esc(S.f.district||'कोल्हापूर जिल्हा')}</span>
+  <section class="hero2"><span class="loc">📍 ${esc(S.f.district||'कोल्हापूर जिल्हा')}</span><button class="chip" data-act="go" data-r="madat">💬 मदत शोधा</button>
    <h1>${t('Everything You Need, All in One Place.')}</h1>
    <p>${t('Your city, every need, your trusted digital place.')}</p>
    <input id="hq" placeholder="${t('Search place, city or area')}" value="${esc(S.f.q)}">

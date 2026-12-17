@@ -191,7 +191,7 @@ V.welcome=()=>`<div class="wtop"><div class="wlogo"><i></i><span class="brand">�
 <div class="wbanner"><div class="wbt"><h1>${t('Everything You Need, All in One Place.')}</h1><p>${t('Your city, every need, your trusted digital place.')}</p></div>
 <svg class="wart" viewBox="0 0 120 96" aria-hidden="true"><path d="M60 8 L108 46 H96 V88 H24 V46 H12 Z" fill="#fff" opacity=".95"/><rect x="50" y="60" width="20" height="28" rx="3" fill="#e8741a"/><rect x="34" y="52" width="12" height="12" rx="2" fill="#12305a"/><rect x="74" y="52" width="12" height="12" rx="2" fill="#12305a"/><circle cx="92" cy="18" r="5" fill="#f6b15c"/><path d="M84 30 l14 -14" stroke="#f6b15c" stroke-width="3" stroke-linecap="round"/></svg></div>
 <form id="wsearch" class="wsearch" autocomplete="off"><input id="wq" name="q" placeholder="${t('Search place, city or area')}" aria-label="${t('Search place, city or area')}"><button class="btn navy" type="submit">${t('Search')}</button></form>
-<div class="wquick"><button class="chip" data-act="go" data-r="map">📍 ${t('View on map')}</button><button class="chip" data-act="svc" data-v="svc_repair">🔧 ${t('Home repair and maintenance')}</button></div>
+<div class="wquick"><button class="chip" data-act="go" data-r="map">📍 ${t('View on map')}</button><button class="chip" data-act="go" data-r="madat">💬 मदत</button><button class="chip" data-act="svc" data-v="svc_repair">🔧 ${t('Home repair and maintenance')}</button></div>
 </div>
 <main class="wmenu">
 <button class="mcard" data-act="guest"><span class="mi">🏠</span><span class="mt"><b>${t('Search rental homes')}</b><small>${t('Room, flat, PG, hostel, shop, office')}</small></span><span class="ma">›</span></button>
@@ -312,7 +312,7 @@ export function boot(){
  render();listen(null,null,{});
  setTimeout(()=>{if(S.route==='splash')go(S.user?home():'welcome',{},false)},2600);
  onAuthStateChanged(auth,async u=>{if(S.registering)return;
-  if(u){await startSession(u.uid)}else{S.user=null;S.hist=[];const pub=['home','search','detail','welcome','login','register','help','privacy'];if(S.route!=='splash'&&!pub.includes(S.route)){S.route='welcome';S.p={}}listen(null,null,{});if(S.route!=='splash')render()}})}
+  if(u){await startSession(u.uid)}else{S.user=null;S.hist=[];const pub=['home','search','detail','welcome','login','register','help','privacy','madat'];if(S.route!=='splash'&&!pub.includes(S.route)){S.route='welcome';S.p={}}listen(null,null,{});if(S.route!=='splash')render()}})}
 
 /* delete account: reconfirm the password (or Google), then remove the person's listings, profile and account */
 V.delacc=()=>{const u=me();if(!u||!(u.role==='customer'||u.role==='owner'))return V.profile();
