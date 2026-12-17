@@ -184,7 +184,9 @@ async function googleLogin(){S.registering=true;try{const c=await signInWithPopu
  if(!s.exists()){const name=c.user.displayName||'User';const role='customer';await setDoc(doc(fdb,'users',id),{name,mobile:'',email:c.user.email||'',role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false})}
  S.registering=false;await startSession(id)}catch(err){S.registering=false;aerr(err)}}
 
-V.splash=()=>`<div class="splash"><div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9H3z"/><path d="M10 20v-6h4v6"/></svg></div><h1 class="brand brand-xl">घरदार</h1><p style="opacity:.85;margin:0">${t('Find Your Space. Rent With Confidence.')}</p></div>`;
+const SPLASH_TILES=[['🏠','घर भाड्याने'],['💰','घर विक्री'],['🛒','किराणा'],['💼','व्यवसाय'],['🏪','दुकान'],['🍽️','हॉटेल']];
+V.splash=()=>`<div class="splash" data-act="skipsplash"><div class="logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9H3z"/><path d="M10 20v-6h4v6"/></svg></div><h1 class="brand brand-xl">घरदार</h1><p style="opacity:.85;margin:0">${t('Find Your Space. Rent With Confidence.')}</p><div class="st-grid">${SPLASH_TILES.map(([i,l],k)=>`<div class="st" style="animation-delay:${0.35+k*0.18}s"><span class="st-i">${i}</span><span class="st-l">${l}</span></div>`).join('')}</div><small class="st-skip">${t('Tap to skip')}</small></div>`;
+A.skipsplash=()=>{if(S.route==='splash')go(S.user?home():'welcome',{},false)};
 V.welcome=()=>`<div class="wtop"><div class="wlogo"><i></i><span class="brand">घरदार</span></div>
 <div class="wbanner"><div class="wbt"><h1>${t('Everything You Need, All in One Place.')}</h1><p>${t('Your city, every need, your trusted digital place.')}</p></div>
 <svg class="wart" viewBox="0 0 120 96" aria-hidden="true"><path d="M60 8 L108 46 H96 V88 H24 V46 H12 Z" fill="#fff" opacity=".95"/><rect x="50" y="60" width="20" height="28" rx="3" fill="#e8741a"/><rect x="34" y="52" width="12" height="12" rx="2" fill="#12305a"/><rect x="74" y="52" width="12" height="12" rx="2" fill="#12305a"/><circle cx="92" cy="18" r="5" fill="#f6b15c"/><path d="M84 30 l14 -14" stroke="#f6b15c" stroke-width="3" stroke-linecap="round"/></svg></div>
@@ -308,7 +310,7 @@ export function boot(){
   if(n-lastBack<2000){history.back();return}
   lastBack=n;history.pushState({rm:1},'');toast(t('Press back again to exit'))});
  render();listen(null,null,{});
- setTimeout(()=>{if(S.route==='splash')go(S.user?home():'welcome',{},false)},1400);
+ setTimeout(()=>{if(S.route==='splash')go(S.user?home():'welcome',{},false)},2600);
  onAuthStateChanged(auth,async u=>{if(S.registering)return;
   if(u){await startSession(u.uid)}else{S.user=null;S.hist=[];const pub=['home','search','detail','welcome','login','register','help','privacy'];if(S.route!=='splash'&&!pub.includes(S.route)){S.route='welcome';S.p={}}listen(null,null,{});if(S.route!=='splash')render()}})}
 
