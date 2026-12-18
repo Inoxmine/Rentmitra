@@ -59,14 +59,17 @@ function reply(q){
  return {html:`${esc(p.kind.label)}${where} ${res.length} listing सापडल्या:${res.map(card).join('')}<div class="muted" style="margin-top:6px">फक्त app मधील मंजूर listings मधून उत्तर. भेटीआधी स्वतः खात्री करा.</div>`};
 }
 
+import {feedAwait} from './core.js';
 let MSGS=[];
 const INTRO='नमस्कार! काय शोधताय? उदा. "जयसिंगपूर मध्ये जिम" किंवा "कोल्हापूर मध्ये टिफिन".';
 
-function ask(q){
+async function ask(q){
  q=String(q||'').trim().slice(0,100);
  if(!q)return;
  MSGS.push({me:true,html:esc(q)});
- MSGS.push({me:false,html:reply(q).html});
+ const ph={me:false,html:'<span class="muted">शोधत आहे…</span>'};MSGS.push(ph);render();
+ const p0=parse(q);if(p0.kind)await feedAwait(p0.kind.prop?'pub':'svc',()=>find(p0.kind,p0.place).length,5);
+ ph.html=reply(q).html;
  MSGS=MSGS.slice(-30);
  render();
 }

@@ -1,4 +1,5 @@
 // GharDar owner screens: dashboard, my listings, add/edit listing, enquiries received, plans and payments.
+import {dropListing} from './core.js';
 import {pickerInit} from './geo.js';
 import {BIZF} from './services.js';
 import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName,AMEN,needMobile} from './core.js';
@@ -30,7 +31,7 @@ A.edit=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);go(l&&l.kind==='se
 A.avail=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);l.avail=!l.avail;DB.save();render()};
 A.del=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);if(!l)return;
  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.sure='';b.textContent=t('Delete')},3000);return}
- db().listings=db().listings.filter(x=>x.id!==id);DB.save();toast('Deleted');render()};
+ db().listings=db().listings.filter(x=>x.id!==id);dropListing(id);DB.save();toast('Deleted');render()};
 A.renew=b=>go('plans',{listingId:b.dataset.id});
 
 /* ---- Shared 'step wizard' helpers, used by Add property and Add service ---- */

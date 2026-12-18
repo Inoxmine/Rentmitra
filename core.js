@@ -1,7 +1,7 @@
 // GharDar core: Firebase, login, roles, shared screens. Other files add their screens to V (views) and A (actions).
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,deleteUser,reauthenticateWithCredential,reauthenticateWithPopup,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDocs,deleteField} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDocs,deleteField,orderBy,limit,startAfter,getCountFromServer} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {DISTRICTS,DISTRICT_NAMES,STATE,districtOfCity} from './maharashtra.js';
 export {DISTRICTS,DISTRICT_NAMES,STATE,doc,setDoc,updateDoc,deleteDoc,getDoc};
 
@@ -79,12 +79,12 @@ export const aerr=e=>{const ref=Math.random().toString(36).slice(2,8).toUpperCas
 export const DB={last:{},mem:{users:[],listings:[],enquiries:[],messages:[],reports:[],notifs:[],payments:[],plans:[],adminLogs:[],settings:{freeDays:90,maxFree:0,upi:'',payNote:''}},
  load(){return this.mem},
  save(){COLS.forEach(c=>{const cur=new Map(this.mem[c].map(d=>[d.id,JSON.stringify(d)]));
-  cur.forEach((j,id)=>{if(this.last[c+'/'+id]!==j){this.last[c+'/'+id]=j;setDoc(doc(fdb,c,id),JSON.parse(j)).catch(onErr)}});
+  cur.forEach((j,id)=>{if(this.last[c+'/'+id]!==j){this.last[c+'/'+id]=j;if(c==='listings')syncListing(this.mem.listings.find(x=>x.id===id));setDoc(doc(fdb,c,id),JSON.parse(j)).catch(onErr)}});
   Object.keys(this.last).filter(k=>k.startsWith(c+'/')).forEach(k=>{const id=k.slice(c.length+1);if(!cur.has(id)){delete this.last[k];deleteDoc(doc(fdb,c,id)).catch(onErr)}})})}};
 export const db=()=>DB.mem;
 const SRC={},U={own:null,profiles:[],all:[]};let UNSUBS=[];
 function setSrc(col,key,snap){(SRC[col]=SRC[col]||{})[key]=snap.docs.map(d=>({...d.data(),id:d.id}));rebuild(col)}
-function rebuild(col){const m=new Map();Object.values(SRC[col]||{}).forEach(a=>a.forEach(d=>m.set(d.id,d)));DB.mem[col]=[...m.values()];
+function rebuild(col){const m=new Map();Object.keys(SRC[col]||{}).sort((a,b)=>(a.startsWith('s:')?0:1)-(b.startsWith('s:')?0:1)).forEach(k=>SRC[col][k].forEach(d=>m.set(d.id,d)));DB.mem[col]=[...m.values()];
  Object.keys(DB.last).filter(k=>k.startsWith(col+'/')).forEach(k=>delete DB.last[k]);DB.mem[col].forEach(d=>DB.last[col+'/'+d.id]=JSON.stringify(d));refresh()}
 function rebuildUsers(){const m=new Map();U.profiles.forEach(p=>m.set(p.id,{id:p.id,name:p.name,verified:!!p.verified,showPhone:p.showPhone!==false,mobile:'',brokerUntil:p.brokerUntil||0}));
  U.all.forEach(u=>m.set(u.id,{...m.get(u.id),...u}));if(U.own)m.set(U.own.id,{...m.get(U.own.id),...U.own});DB.mem.users=[...m.values()];refresh()}
@@ -98,8 +98,7 @@ function listen(uid,role,perms){UNSUBS.forEach(u=>u());UNSUBS=[];DB.mem.messages
  on(doc(fdb,'settings','main'),s=>{if(s.exists()){DB.mem.settings={...DB.mem.settings,...s.data()};refresh()}});
  on(C('plans'),s=>setSrc('plans','all',s));
  on(C('offers'),s=>setSrc('offers','all',s));
- if(staff&&(pm('listings')||pm('payments')))on(C('listings'),s=>setSrc('listings','all',s));
- else on(query(C('listings'),where('status','==','approved')),s=>setSrc('listings','pub',s));
+ feedStart(staff,pm);
  if(uid){
   on(doc(fdb,'users',uid),s=>{U.own=s.exists()?{...s.data(),id:uid}:null;rebuildUsers();
    if(U.own&&S.user&&S.user.id===uid&&(U.own.role!==S.user.role||JSON.stringify(U.own.perms||{})!==JSON.stringify(S.user.perms||{}))){S.user.role=U.own.role;S.user.perms=U.own.perms||{};listen(uid,S.user.role,S.user.perms);render()}});
@@ -112,6 +111,58 @@ function listen(uid,role,perms){UNSUBS.forEach(u=>u());UNSUBS=[];DB.mem.messages
    if(pm('reports'))on(C('reports'),s=>setSrc('reports','all',s));
    if(pm('payments'))on(C('payments'),s=>setSrc('payments','all',s));
    if(role==='founder')on(C('adminLogs'),s=>{DB.mem.adminLogs=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);refresh()})}}}
+/* ===== Listing feed: 20 listings per page (limit + startAfter). Only loaded pages stay in memory. ===== */
+const PAGE=20,AUTO_MAX=3;
+const FEEDS={},HYD={};
+export const ADMC={pending:0,live:0};
+export function feedState(key){return FEEDS[key]||(FEEDS[key]={rows:[],last:null,done:false,loaded:false,busy:false,p:null,gen:0,auto:0})}
+function feedQ(key,after){const c=[];
+ if(key==='svc')c.push(where('status','==','approved'),where('kind','==','service'));
+ else if(key==='pub'||key==='adm:expired')c.push(where('status','==','approved'));
+ else if(key!=='adm:all')c.push(where('status','==',key.slice(4)));
+ c.push(orderBy('created','desc'));if(after)c.push(startAfter(after));c.push(limit(PAGE));
+ return query(collection(fdb,'listings'),...c)}
+export function feedMore(key='pub'){const f=feedState(key);if(f.p)return f.p;if(f.done)return Promise.resolve();
+ const g=f.gen;f.busy=true;
+ f.p=getDocs(feedQ(key,f.last)).then(s=>{if(g!==f.gen)return;
+   const seen=new Set(f.rows.map(r=>r.id));
+   s.docs.forEach(d=>{if(!seen.has(d.id)){seen.add(d.id);f.rows.push({...d.data(),id:d.id})}});
+   if(s.docs.length)f.last=s.docs[s.docs.length-1];
+   f.done=s.docs.length<PAGE;f.loaded=true;f.busy=false;f.p=null;
+   (SRC.listings=SRC.listings||{})['s:'+key]=f.rows;rebuild('listings');
+ },e=>{if(g!==f.gen)return;console.error('[REDACTED]',(e&&e.code)||'error');f.busy=false;f.p=null;f.loaded=true;toast('Listings लोड झाली नाहीत. Internet तपासा.');refresh()});
+ return f.p}
+export function feedReset(key){const f=feedState(key);f.gen++;f.rows=[];f.last=null;f.done=false;f.loaded=false;f.busy=false;f.p=null;f.auto=0;
+ if(SRC.listings){delete SRC.listings['s:'+key];rebuild('listings')}}
+export function feedAuto(key,have,need){const f=feedState(key);if(f.done||f.busy||have>=need||f.auto>=AUTO_MAX)return;f.auto++;feedMore(key)}
+export async function feedAwait(key,have,need){for(let i=0;i<=AUTO_MAX;i++){const f=feedState(key);if(f.done||have()>=need)return;await feedMore(key)}}
+export function feedBtn(key){const f=feedState(key);
+ if(!f.loaded||f.busy)return '<div class="feed-load"><span class="spin"></span>लोड होत आहे…</div>';
+ if(f.done)return f.rows.length?'<div class="feed-end">सर्व listings दाखवून झाल्या</div>':'';
+ return `<button class="btn ghost full feed-more" data-act="feedmore" data-v="${key}">आणखी ${PAGE} listings दाखवा</button>`}
+export function admCounts(){return getCountFromServer(query(collection(fdb,'listings'),where('status','==','pending'))).then(a=>{ADMC.pending=a.data().count;refresh()}).catch(e=>console.error('[REDACTED]',(e&&e.code)||'error'))}
+function counts(admin){
+ getCountFromServer(query(collection(fdb,'listings'),where('status','==','approved'),where('expiresAt','>',now()))).then(a=>{ADMC.live=a.data().count;refresh()}).catch(e=>console.error('[REDACTED]',(e&&e.code)||'error'));
+ if(admin)admCounts()}
+function feedStart(staff,pm){Object.keys(FEEDS).forEach(k=>feedReset(k));Object.keys(HYD).forEach(k=>delete HYD[k]);
+ feedMore('pub');feedMore('svc');counts(staff&&pm('listings'))}
+export const hydState=id=>HYD[id]||'';
+/* listings that are not loaded yet (favourites, enquiries, offers, a shared link): fetch them by id, once */
+export function needIds(ids){const have=new Set(DB.mem.listings.map(l=>l.id));
+ const miss=[...new Set((ids||[]).filter(Boolean))].filter(id=>!have.has(id)&&!HYD[id]);
+ if(!miss.length)return;miss.forEach(id=>HYD[id]='loading');
+ Promise.all(miss.map(id=>getDoc(doc(fdb,'listings',id)).then(s=>{HYD[id]='done';return s.exists()?{...s.data(),id:s.id}:null},()=>{HYD[id]='done';return null})))
+  .then(rs=>{const ok=rs.filter(Boolean);
+   if(ok.length){SRC.listings=SRC.listings||{};SRC.listings['s:hyd']=[...(SRC.listings['s:hyd']||[]),...ok];rebuild('listings')}else refresh()})}
+/* keep every loaded copy of a listing pointing at the same object, so an admin or owner change is never undone by an older copy */
+export function syncListing(l){Object.values(SRC.listings||{}).forEach(a=>{const i=a.findIndex(x=>x.id===l.id);if(i>=0)a[i]=l})}
+export function dropListing(id){Object.values(SRC.listings||{}).forEach(a=>{for(let i=a.length-1;i>=0;i--)if(a[i].id===id)a.splice(i,1)})}
+A.feedmore=b=>{const k=b.dataset.v;feedState(k).auto=0;feedMore(k)};
+A.feedrefresh=b=>{const k=b.dataset.v;feedReset(k);feedMore(k);if(k.startsWith('adm:'))admCounts()};
+let HIDDEN_AT=0;
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden'){HIDDEN_AT=Date.now();return}
+ if(HIDDEN_AT&&Date.now()-HIDDEN_AT>5*60*1000){HIDDEN_AT=0;['pub','svc'].forEach(k=>{feedReset(k);feedMore(k)})}});
 export function notify(to,text){const id=uid();const n={id,to,text:String(text).slice(0,280),from:S.user?S.user.id:'',date:now()};DB.mem.notifs.unshift(n);DB.last['notifs/'+id]=JSON.stringify(n);setDoc(doc(fdb,'notifs',id),n).catch(onErr)}
 export function logAct(action,target,detail){if(!isStaff())return;const id=uid();setDoc(doc(fdb,'adminLogs',id),{by:S.user.id,byName:(me()||{}).name||'',role:S.user.role,action,target:target||'',detail:String(detail||'').slice(0,200),at:now()}).catch(e=>console.error('[REDACTED]',(e&&e.code)||'error'))}
 
@@ -119,7 +170,7 @@ export function logAct(action,target,detail){if(!isStaff())return;const id=uid()
 export const expAt=l=>l.expiresAt||((l.created||0)+30*DAY);
 export const isLive=l=>l.status==='approved'&&expAt(l)>now();
 export const isFeat=l=>(l.featuredUntil||0)>now()&&isLive(l);
-export const liveOffers=()=>(DB.mem.offers||[]).filter(o=>o.expiresAt>now()&&db().listings.some(l=>l.id===o.listingId&&isLive(l))).sort((a,b)=>(b.created||0)-(a.created||0));
+export const liveOffers=()=>{needIds((DB.mem.offers||[]).filter(o=>o.expiresAt>now()).map(o=>o.listingId));return (DB.mem.offers||[]).filter(o=>o.expiresAt>now()&&db().listings.some(l=>l.id===o.listingId&&isLive(l))).sort((a,b)=>(b.created||0)-(a.created||0))};
 export const daysLeft=l=>Math.ceil((expAt(l)-now())/DAY);
 export const distOf=l=>l.district||districtOfCity(l.city)||'';
 export const placeOf=l=>[l.area,l.city,distOf(l)!==l.city?distOf(l):''].filter(Boolean).join(', ');
@@ -335,7 +386,7 @@ F.fDelAcc=async()=>{const u=me();if(!u||!(u.role==='customer'||u.role==='owner')
   if(isPw){const pw=document.getElementById('dpw').value;await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,pw))}
   else{await reauthenticateWithPopup(user,new GoogleAuthProvider())}
   const id=user.uid;
-  for(const l of db().listings.filter(x=>x.ownerId===id)){await deleteDoc(doc(fdb,'listings',l.id))}
+  for(const l of db().listings.filter(x=>x.ownerId===id)){await deleteDoc(doc(fdb,'listings',l.id));dropListing(l.id)}
   // enquiries and chat messages stay for the other side, but the person's name and number are removed
   for(const d of (await getDocs(query(collection(fdb,'enquiries'),where('customerId','==',id)))).docs){await updateDoc(d.ref,{customerName:'Deleted user',customerMobile:''})}
   for(const d of (await getDocs(query(collection(fdb,'messages'),where('from','==',id)))).docs){await updateDoc(d.ref,{text:'[deleted]',fromName:'Deleted user'})}

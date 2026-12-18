@@ -355,3 +355,12 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .iprice{width:100%;text-align:right}
 .madat-log{display:grid;gap:8px;padding:12px 0}
 .madat-r{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+
+/* listing pages: loader and "more" button */
+.feedbar{margin-top:10px}
+.feed-load{display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;color:var(--muted);font-size:14px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--navy);border-radius:50%;animation:feedspin .8s linear infinite;flex:none}
+@keyframes feedspin{to{transform:rotate(360deg)}}
+.feed-end{text-align:center;color:var(--muted);font-size:13px;padding:12px}
+.feed-more{margin-top:6px}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}

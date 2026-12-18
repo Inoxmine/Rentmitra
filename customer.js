@@ -2,6 +2,8 @@
 import {talukaOf,KOLHAPUR_TALUKAS} from './maharashtra.js';
 import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser,AMEN,revsFor,saveRev,needMobile} from './core.js';
 import './chat.js';
+import {feedAuto,feedBtn,needIds,hydState,ADMC} from './core.js';
+import {increment} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import './services.js';
 import './madat.js';
 import {areaBox,mapInit} from './geo.js';
@@ -12,16 +14,16 @@ function filtered(){const f=S.f;const q=f.q.toLowerCase(),ar=f.area.toLowerCase(
  return db().listings.filter(isLive).filter(l=>l.kind!=='service').filter(l=>(!f.district||distOf(l)===f.district)&&(!f.city||l.city===f.city)&&(!f.taluka||(l.taluka||talukaOf(l.city))===f.taluka)&&(!ar||((l.area||'')+' '+(l.address||'')).toLowerCase().includes(ar))&&(!f.cat||l.cat===f.cat)
   &&(!f.min||l.rent>=+f.min)&&(!f.max||l.rent<=+f.max)&&(!f.dmax||l.deposit<=+f.dmax)&&(!f.bhk||l.bhk>=+f.bhk)&&(!f.furn||l.furn===f.furn)&&(!f.pref||l.pref===f.pref||l.pref==='any')&&(!f.park||l.parking)&&(f.avail!=='1'||l.avail)&&(!(f.amen&&f.amen.length)||f.amen.every(a=>(l.amen||[]).includes(a)))
   &&(!q||((l.title||'')+(l.area||'')+(l.city||'')+(l.address||'')+(l.desc||'')).toLowerCase().includes(q))).sort((a,b)=>isFeat(b)-isFeat(a)||(f.sort==='low'?(a.rent||0)-(b.rent||0):f.sort==='high'?(b.rent||0)-(a.rent||0):0)||(b.created||0)-(a.created||0))}
-V.searchResults=()=>list(filtered());
+V.searchResults=()=>{const r=filtered();feedAuto('pub',r.length,12);return list(r)+`<div class="feedbar">${feedBtn('pub')}</div>`};
 
 const offerCard=o=>{const l=db().listings.find(x=>x.id===o.listingId)||{};return `<article class="card pad grid" data-act="open" data-id="${o.listingId}" style="cursor:pointer;gap:4px"><div class="kind">${esc(l.title||'')}</div><div class="ttl">${esc(o.title)}</div>${o.discount?`<div><span class="pill or">${esc(o.discount)}</span></div>`:''}${o.desc?`<div class="loc">${esc(o.desc)}</div>`:''}<div class="muted">${t('Valid till')}: ${dt(o.expiresAt)}</div></article>`};
 const svcAll=()=>db().listings.filter(isLive).filter(l=>l.kind==='service'&&(!S.f.district||distOf(l)===S.f.district)).sort((a,b)=>isFeat(b)-isFeat(a)||(b.created||0)-(a.created||0));
 const svcOf=c=>svcAll().filter(l=>l.cat===c).slice(0,10);
 const otherSvc=()=>svcAll().filter(l=>l.cat!=='svc_travel'&&l.cat!=='svc_biz'&&l.cat!=='svc_sell').slice(0,10);
 const hsec=(title,ls,seeAll)=>ls.length?`<div class="row sp" style="margin:18px 0 8px"><h3 style="margin:0">${title}</h3>${seeAll}</div><div class="hslide">${ls.map(l=>`<div>${card(l)}</div>`).join('')}</div>`:'';
-V.home=()=>{const ap=filtered();const mo=new Date().getMonth();
+V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcAll().length,20);const mo=new Date().getMonth();
  const season=(mo>=5&&mo<=8)?{t:'पावसाळा: गळती, वॉटरप्रूफिंग आणि घर दुरुस्ती',c:'svc_repair',i:'🌧️'}:(mo>=9&&mo<=10)?{t:'दिवाळी: घर साफसफाई आणि रंगकाम',c:'svc_repair',i:'🪔'}:(mo===11||mo<=1)?{t:'लग्नसराई: मंडप, कॅटरिंग आणि फोटोग्राफी',c:'svc_event',i:'💐'}:{t:'उन्हाळा: AC आणि फ्रीज सर्व्हिस',c:'svc_repair',i:'❄️'};
- const liveN=db().listings.filter(isLive).length,verN=db().users.filter(u=>u.verified).length;
+ const liveN=ADMC.live,verN=db().users.filter(u=>u.verified).length;
  const tiles=[`<button class="ctile" data-act="go" data-r="search"><span class="ci">🏠</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="ctile" data-act="svc" data-v="${c[0]}"><span class="ci">${c[3]}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
  return topbar('<span class="brand">घरदार</span>',{html:1})+`<main>
   <section class="hero2"><span class="loc">📍 ${esc(S.f.district||'कोल्हापूर जिल्हा')}</span><button class="chip" data-act="go" data-r="madat">💬 मदत शोधा</button>
@@ -33,7 +35,7 @@ V.home=()=>{const ap=filtered();const mo=new Date().getMonth();
   </section>
   <div class="cta3"><button class="pri" data-act="go" data-r="search">🏠 ${t('Home Rent')}</button><button data-act="svc" data-v="svc_repair">🛠️ ${t('Services')}</button><button data-act="postany">+ ${t('Post your ad')}</button></div>
   <button class="season" data-act="svc" data-v="${season.c}"><span>${season.i}</span><b>${esc(season.t)}</b><span>›</span></button>
-  <div class="trust"><span>✔ ${verN} verified</span><span>${liveN} live listings</span></div>
+  <div class="trust"><span>✔ ${verN} verified</span>${liveN?`<span>${liveN} live listings</span>`:''}</div>
   <h3 style="margin:14px 0 8px">${t('Services')}</h3>
   <div class="cgrid">${tiles}</div>
   <div class="chips" style="margin:12px 0 6px"><button data-act="go" data-r="calc">🧮 ${t('How much rent can I afford?')}</button><button data-act="go" data-r="map">📍 ${t('View on map')}</button><button data-act="guide">🗺️ ${t('City guide')}</button></div>
@@ -51,8 +53,8 @@ V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCitie
  <div class="two"><label>${t('Parking')}${selectHtml('fpark',[['1','Yes']],f.park,t('All'))}</label><label>Availability${selectHtml('favail',[['1','Available only']],f.avail,'Show all')}</label></div>
  <label>${t('Sort by')}${selectHtml('fsort',[['low',t('Rent: low to high')],['high',t('Rent: high to low')]],f.sort||'',t('Newest first'))}</label>
  <button class="btn ghost sm" data-act="resetf">Clear filters</button></div><div class="chips" style="margin:6px 0">${AMEN.map(a=>`<button class="${(S.f.amen||[]).includes(a[0])?'on':''}" data-act="amen" data-v="${a[0]}">${t(a[1])}</button>`).join('')}</div><div id="res">${V.searchResults()}</div></main>`+nav()};
-V.favs=()=>{const u=me();const ls=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));return topbar(t('Favourites'))+`<main>${S.cmp.length>=2?`<button class="btn navy full" data-act="cmpview">${t('Compare')} (${S.cmp.length})</button>`:''}${ls.length?list(ls):`<div class="empty">${t('No favourites yet')}</div>`}</main>`+nav()};
-V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sort((a,b)=>b.date-a.date);
+V.favs=()=>{const u=me();needIds(u.saved||[]);const ls=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));return topbar(t('Favourites'))+`<main>${S.cmp.length>=2?`<button class="btn navy full" data-act="cmpview">${t('Compare')} (${S.cmp.length})</button>`:''}${ls.length?list(ls):`<div class="empty">${t('No favourites yet')}</div>`}</main>`+nav()};
+V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sort((a,b)=>b.date-a.date);needIds(es.map(e=>e.listingId));
  return topbar(t('Enquiries'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId);return `<div class="card pad" ${l?`data-act="open" data-id="${l.id}"`:''}><b>${esc(l?l.title:(e.listingTitle||'Listing'))}</b><div class="muted">${dt(e.date)}</div><div>${esc(e.msg)}</div><div class="row"><button class="btn sm" data-act="chat" data-id="${e.id}">${t('Chat')}${threadUnread(e.id)?' ('+threadUnread(e.id)+')':''}</button></div></div>`}).join(''):`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
 
 /* Local rent insight: average rent of live listings of the same type in the same city. Shown only when there are at least 5 of them. */
@@ -70,7 +72,7 @@ const factsBox=l=>{const r=[];const add=(k,v)=>{if(v!==undefined&&v!==null&&v!==
  add('Floor',l.floors?(l.floor?capw(l.floor)+' / ':'')+l.floors:null);add('Facing',l.facing?capw(l.facing):null);add('Age of property',l.age?l.age+' '+t('years'):null);add('Flooring',l.flooring?capw(l.flooring):null);
  add('Available from',l.availFrom||null);add('Ownership',l.own?capw(l.own):null);add('Negotiable',yn(l.negotiable));add('Pet friendly',yn(l.pet));add('Lock-in',l.lockin?capw(l.lockin):null);add('Notice period',l.notice?l.notice+' '+t('months'):null);
  return r.length?`<div class="kv">${r.join('')}</div>`+(l.nearby&&l.nearby.length?`<div class="muted">${esc(l.nearby.map(capw).join(' · '))}</div>`:''):''};
-V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('',{back:1})+'<main class="empty">Not found</main>';if(l.kind==='service')return V.sdetail(l);setTimeout(()=>mapInit(l),60);const o=db().users.find(u=>u.id===l.ownerId)||{};const u=me();
+V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l){const hs=hydState(S.p.id);if(!hs)needIds([S.p.id]);return topbar('',{back:1})+(hs==='done'?'<main class="empty">Not found</main>':'<main class="empty"><span class="spin"></span> लोड होत आहे…</main>')}if(l.kind==='service')return V.sdetail(l);setTimeout(()=>mapInit(l),60);const o=db().users.find(u=>u.id===l.ownerId)||{};const u=me();
  const canCall=o.showPhone!==false&&o.mobile&&u;const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
  <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
@@ -91,7 +93,7 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l)return topbar('
 
 A.track=b=>{const u=me();if(!u||!['customer','owner'].includes(u.role))return;const l=db().listings.find(x=>x.id===b.dataset.id);if(!l)return;const id='c'+uid();setDoc(doc(fdb,'clicks',id),{id,listingId:l.id,ownerId:l.ownerId,type:b.dataset.type,by:u.id,at:now()}).catch(()=>{})};
 A.open=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);
- if(l&&S.user&&isUser()&&isLive(l)&&typeof l.views==='number'){l.views++;DB.save()}go('detail',{id})};
+ if(l&&S.user&&isUser()&&isLive(l)&&typeof l.views==='number'){l.views++;DB.last['listings/'+id]=JSON.stringify(l);updateDoc(doc(fdb,'listings',id),{views:increment(1)}).catch(()=>{})}go('detail',{id})};
 A.fav=b=>{if(!S.user){go('login');return}const u=me(),id=b.dataset.id;u.saved=(u.saved||[]).includes(id)?u.saved.filter(x=>x!==id):[...(u.saved||[]),id];updateDoc(doc(fdb,'users',u.id),{saved:u.saved}).catch(onErr);render()};
 A.hcat=b=>{resetF();S.f.cat=b.dataset.v;go('search')};
 A.resetf=()=>{resetF();render()};
@@ -134,7 +136,7 @@ S.cmp=(()=>{try{const v=JSON.parse(localStorage.getItem('rm_cmp')||'[]');return 
 A.cmp=b=>{const id=b.dataset.id;if(S.cmp.includes(id))S.cmp=S.cmp.filter(x=>x!==id);else{if(S.cmp.length>=3){toast(t('You can compare up to 3'));return}S.cmp=[...S.cmp,id]}saveCmp();render()};
 A.cmpview=()=>go('compare');
 A.cmpclear=()=>{S.cmp=[];saveCmp();go('favs',{},false)};
-V.compare=()=>{const ls=S.cmp.map(id=>db().listings.find(l=>l.id===id)).filter(l=>l&&isLive(l));
+V.compare=()=>{needIds(S.cmp);const ls=S.cmp.map(id=>db().listings.find(l=>l.id===id)).filter(l=>l&&isLive(l));
  const rows=[['Rent',l=>inr(l.rent)+' /'+t('mo')],['Deposit',l=>inr(l.deposit)],['Place',l=>placeOf(l)],['BHK',l=>l.bhk||'-'],['Bathroom',l=>l.bath||'-'],['Furnishing',l=>l.furn||'-'],['Parking',l=>l.parking?'✔':'✘'],['Preference',l=>l.pref||'-']];
  return topbar(t('Compare'),{back:1})+`<main>${ls.length<2?`<div class="empty">${t('Add at least 2 to compare')}</div>`:`<div class="cmpwrap"><table class="cmp"><tr><th></th>${ls.map(l=>`<td><b>${esc(l.title)}</b></td>`).join('')}</tr>${rows.map(r=>`<tr><th>${t(r[0])}</th>${ls.map(l=>`<td>${esc(String(r[1](l)))}</td>`).join('')}</tr>`).join('')}</table></div><button class="btn ghost full" data-act="cmpclear">${t('Clear')}</button>`}</main>`+nav()};
 

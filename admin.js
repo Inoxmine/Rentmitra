@@ -5,9 +5,10 @@ const TABS=[['overview','Overview',()=>true],['listings','Listings',()=>can('lis
 const ownerName=id=>(userById(id)||{}).name||'Owner';
 const confirmTap=(b,label)=>{if(!b.dataset.sure){b.dataset.sure='1';const old=b.textContent;b.textContent='Tap again to confirm';setTimeout(()=>{b.dataset.sure='';b.textContent=old},3000);return false}return true};
 
+import {feedBtn,feedMore,feedReset,feedState,syncListing,dropListing,ADMC} from './core.js';
 const MOD_ICON={listings:'📋',users:'👥',reports:'🚩',plans:'💎',payments:'💳',notify:'🔔',admins:'🛡️',logs:'🕘',settings:'⚙️'};
 const MOD_BADGE={
- listings:()=>db().listings.filter(l=>stateOf(l)==='pending').length+' pending',
+ listings:()=>ADMC.pending+' pending',
  users:()=>db().users.filter(u=>u.role==='owner'||u.role==='customer').length+' members',
  reports:()=>db().reports.length+' open',
  plans:()=>db().plans.length+' plans',
@@ -28,7 +29,7 @@ A.astat=b=>{const d=b.dataset;S.tab=d.tab;if(d.l)S.ltab=d.l;if(d.u)S.utab=d.u;if
 /* ----- Overview: only real records. Revenue counts only payments with status "verified". ----- */
 V.a_overview=()=>{const D=db();const ls=D.listings,us=D.users.filter(u=>u.role);const ver=D.payments.filter(p=>p.status==='verified');const rev=ver.reduce((a,p)=>a+(+p.amount||0),0);
  const c=s=>ls.filter(l=>stateOf(l)===s).length;
- return `<div class="adm-slides">${can('listings')?`<button class="stat adm-slide" data-act="astat" data-tab="listings" data-l="pending"><b>${c('pending')}</b>Listings pending</button><button class="stat adm-slide" data-act="astat" data-tab="listings" data-l="approved"><b>${c('approved')}</b>Live listings</button>`:''}
+ return `<div class="adm-slides">${can('listings')?`<button class="stat adm-slide" data-act="astat" data-tab="listings" data-l="pending"><b>${ADMC.pending}</b>Listings pending</button><button class="stat adm-slide" data-act="astat" data-tab="listings" data-l="approved"><b>${ADMC.live}</b>Live listings</button>`:''}
  ${can('users')?`<button class="stat adm-slide" data-act="astat" data-tab="users" data-u="customer"><b>${us.filter(u=>u.role==='customer').length}</b>Customers</button><button class="stat adm-slide" data-act="astat" data-tab="users" data-u="owner"><b>${us.filter(u=>u.role==='owner').length}</b>Owners</button>`:''}
  ${can('reports')?`<button class="stat adm-slide" data-act="astat" data-tab="reports"><b>${D.reports.length}</b>Open reports</button>`:''}
  ${can('payments')?`<button class="stat adm-slide" data-act="astat" data-tab="payments" data-p="pending"><b>${D.payments.filter(p=>p.status==='pending').length}</b>Payments to verify</button><button class="stat adm-slide" data-act="astat" data-tab="payments" data-p="verified"><b>${inr(rev)}</b>Verified revenue (${ver.length} payments)</button>`:''}</div>
@@ -49,21 +50,21 @@ ${l.rent?`<div><b>Price:</b> ${inr(l.rent)}${l.unit?' '+esc(l.unit):''}</div>`:(
 <div><b>Description:</b> ${esc(l.desc||'-')}</div>
 <div class="row" style="flex-wrap:wrap;gap:6px">${imgs(l).slice(0,4).map(s=>`<img src="${s}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:10px">`).join('')}</div>
 </div></details>`;
-V.a_listings=()=>{const tab=S.ltab||'pending';const ls=db().listings.filter(l=>tab==='all'||stateOf(l)===tab).sort((a,b)=>(b.created||0)-(a.created||0));
+V.a_listings=()=>{const tab=S.ltab||'pending';const fk='adm:'+tab;if(!feedState(fk).loaded&&!feedState(fk).busy)feedMore(fk);const ls=db().listings.filter(l=>tab==='all'||stateOf(l)===tab).sort((a,b)=>(b.created||0)-(a.created||0));
  return `<div class="tabs">${LT.map(x=>`<button class="${tab===x[0]?'on':''}" data-act="ltab" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
  ${ls.map(l=>{const s=stateOf(l);return `<div class="card pad grid" style="gap:8px"><div class="row sp"><b class="grow">${esc(l.title)}</b>${statusPill(l)}</div><div class="muted">${l.cat==='svc_biz'&&!l.rent?'':inr(l.rent)+' · '}${esc(placeOf(l))} · ${esc(ownerName(l.ownerId))}</div>
  <div class="muted">${s==='approved'||s==='expired'?'Expires '+dt(expAt(l))+(isFeat(l)?' · Featured till '+dt(l.featuredUntil):''):''}${l.rejectReason?' Reason: '+esc(l.rejectReason):''}</div>
  ${det(l)}<div class="row"><button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button>
  ${s!=='approved'?`<button class="btn sm" data-act="lapprove" data-id="${l.id}">Approve</button>`:`<button class="btn ghost sm" data-act="lextend" data-id="${l.id}">+30 days</button>`}
  ${s==='approved'?`<button class="btn bad sm" data-act="lsuspend" data-id="${l.id}">Suspend</button>`:''}<button class="btn bad sm" data-act="ldel" data-id="${l.id}">Remove</button></div>
- ${s==='pending'||s==='approved'?`<div class="row"><select id="rr_${l.id}" style="flex:1"><option>Incomplete details</option><option>Photos missing or unclear</option><option>Looks fake or duplicate</option><option>Wrong price or location</option></select><button class="btn bad sm" data-act="lreject" data-id="${l.id}">Reject</button></div>`:''}</div>`}).join('')||'<div class="empty">Nothing here.</div>'}`};
+ ${s==='pending'||s==='approved'?`<div class="row"><select id="rr_${l.id}" style="flex:1"><option>Incomplete details</option><option>Photos missing or unclear</option><option>Looks fake or duplicate</option><option>Wrong price or location</option></select><button class="btn bad sm" data-act="lreject" data-id="${l.id}">Reject</button></div>`:''}</div>`}).join('')||(feedState(fk).loaded?'<div class="empty">Nothing here.</div>':'')}${feedBtn(fk)}<button class="btn ghost full" data-act="feedrefresh" data-v="${fk}">⟳ ताजी यादी आणा</button>`};
 A.ltab=b=>{S.ltab=b.dataset.v;render()};
 const L=id=>db().listings.find(x=>x.id===id);
 A.lapprove=b=>{const l=L(b.dataset.id);const free=l.cat==='svc_biz'?(db().settings.bizFreeDays||90):(db().settings.freeDays||90);l.status='approved';l.rejectReason='';if(!(l.expiresAt>now()))l.expiresAt=now()+free*DAY;DB.save();notify(l.ownerId,`Your listing "${l.title}" is approved and live until ${dt(l.expiresAt)}.`);logAct('approve listing',l.id,l.title);render()};
 A.lreject=b=>{const l=L(b.dataset.id);const r=document.getElementById('rr_'+l.id).value;l.status='rejected';l.rejectReason=r;DB.save();notify(l.ownerId,`Your listing "${l.title}" was rejected: ${r}. You can edit and submit it again.`);logAct('reject listing',l.id,r);render()};
 A.lsuspend=b=>{const l=L(b.dataset.id);l.status='suspended';DB.save();notify(l.ownerId,`Your listing "${l.title}" was suspended by the GharDar team.`);logAct('suspend listing',l.id,l.title);render()};
 A.lextend=b=>{const l=L(b.dataset.id);l.expiresAt=Math.max(now(),expAt(l))+30*DAY;DB.save();notify(l.ownerId,`Your listing "${l.title}" was extended until ${dt(l.expiresAt)}.`);logAct('extend listing',l.id,'+30 days');render()};
-A.ldel=b=>{if(!confirmTap(b))return;const l=L(b.dataset.id);if(!l)return;db().listings=db().listings.filter(x=>x.id!==l.id);db().reports=db().reports.filter(r=>r.listingId!==l.id);DB.save();notify(l.ownerId,`Your listing "${l.title}" was removed by the GharDar team.`);logAct('remove listing',l.id,l.title);render()};
+A.ldel=b=>{if(!confirmTap(b))return;const l=L(b.dataset.id);if(!l)return;db().listings=db().listings.filter(x=>x.id!==l.id);dropListing(l.id);db().reports=db().reports.filter(r=>r.listingId!==l.id);DB.save();notify(l.ownerId,`Your listing "${l.title}" was removed by the GharDar team.`);logAct('remove listing',l.id,l.title);render()};
 
 /* ----- Users ----- */
 V.a_users=()=>{const tab=S.utab||'owner';const q=(S.uq||'').toLowerCase();const us=db().users.filter(u=>u.role===tab&&(!q||((u.name||'')+(u.email||'')+(u.mobile||'')).toLowerCase().includes(q)));
