@@ -3,6 +3,7 @@ import {talukaOf,KOLHAPUR_TALUKAS} from './maharashtra.js';
 import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser,AMEN,revsFor,saveRev,needMobile} from './core.js';
 import './chat.js';
 import {feedAuto,feedBtn,needIds,hydState,ADMC} from './core.js';
+const PTL={flat:'Flat',builder:'Builder Floor',house:'Independent House',villa:'Villa',plot:'Plot',penthouse:'Penthouse',studio:'Studio Apartment',farm:'Farm House',office:'Office',shop:'Shop',showroom:'Showroom',comland:'Commercial Land',indland:'Industrial Land',itpark:'Office in IT Park/SEZ',warehouse:'Warehouse/Godown',agriland:'Agricultural Land',indbuild:'Industrial Building',indshed:'Industrial Shed',pgsingle:'Single room (PG)',pgdouble:'Double sharing',pgtriple:'Triple sharing',pgfour:'Four sharing'};
 import {increment} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import './services.js';
 import './madat.js';
@@ -11,7 +12,7 @@ import {areaBox,mapInit} from './geo.js';
 const allCities=()=>[...new Set(DISTRICT_NAMES.flatMap(d=>DISTRICTS[d]))].sort();
 
 function filtered(){const f=S.f;const q=f.q.toLowerCase(),ar=f.area.toLowerCase();
- return db().listings.filter(isLive).filter(l=>l.kind!=='service').filter(l=>(!f.district||distOf(l)===f.district)&&(!f.city||l.city===f.city)&&(!f.taluka||(l.taluka||talukaOf(l.city))===f.taluka)&&(!ar||((l.area||'')+' '+(l.address||'')).toLowerCase().includes(ar))&&(!f.cat||l.cat===f.cat)
+ return db().listings.filter(isLive).filter(l=>l.kind!=='service'&&l.purpose!=='sell').filter(l=>(!f.district||distOf(l)===f.district)&&(!f.city||l.city===f.city)&&(!f.taluka||(l.taluka||talukaOf(l.city))===f.taluka)&&(!ar||((l.area||'')+' '+(l.address||'')).toLowerCase().includes(ar))&&(!f.cat||l.cat===f.cat)
   &&(!f.min||l.rent>=+f.min)&&(!f.max||l.rent<=+f.max)&&(!f.dmax||l.deposit<=+f.dmax)&&(!f.bhk||l.bhk>=+f.bhk)&&(!f.furn||l.furn===f.furn)&&(!f.pref||l.pref===f.pref||l.pref==='any')&&(!f.park||l.parking)&&(f.avail!=='1'||l.avail)&&(!(f.amen&&f.amen.length)||f.amen.every(a=>(l.amen||[]).includes(a)))
   &&(!q||((l.title||'')+(l.area||'')+(l.city||'')+(l.address||'')+(l.desc||'')).toLowerCase().includes(q))).sort((a,b)=>isFeat(b)-isFeat(a)||(f.sort==='low'?(a.rent||0)-(b.rent||0):f.sort==='high'?(b.rent||0)-(a.rent||0):0)||(b.created||0)-(a.created||0))}
 V.searchResults=()=>{const r=filtered();feedAuto('pub',r.length,12);return list(r)+`<div class="feedbar">${feedBtn('pub')}</div>`};
@@ -40,7 +41,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
   <div class="cgrid">${tiles}</div>
   <div class="chips" style="margin:12px 0 6px"><button data-act="go" data-r="calc">🧮 ${t('How much rent can I afford?')}</button><button data-act="go" data-r="map">📍 ${t('View on map')}</button><button data-act="guide">🗺️ ${t('City guide')}</button></div>
   <div class="chips">${visCats().map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
-  ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${hsec(t('Home Rent'),ap.slice(0,10),`<button class="btn ghost sm" data-act="go" data-r="search">${t('See all')}</button>`)}${hsec('🚐 '+t('Travel and Vehicles'),svcOf('svc_travel'),`<button class="btn ghost sm" data-act="svc" data-v="svc_travel">${t('See all')}</button>`)}${hsec('🏡 मालमत्ता विक्री',svcOf('svc_sell'),`<button class="btn ghost sm" data-act="svc" data-v="svc_sell">${t('See all')}</button>`)}${hsec('🏪 '+t('Shop and Business Ads'),svcOf('svc_biz'),`<button class="btn ghost sm" data-act="svc" data-v="svc_biz">${t('See all')}</button>`)}${hsec(t('Other services'),otherSvc(),'')}</main>`+nav()};
+  ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${hsec(t('विक्रीसाठी'),db().listings.filter(l=>isLive(l)&&l.purpose==='sell').slice(0,10),'')}${hsec(t('Home Rent'),ap.slice(0,10),`<button class="btn ghost sm" data-act="go" data-r="search">${t('See all')}</button>`)}${hsec('🚐 '+t('Travel and Vehicles'),svcOf('svc_travel'),`<button class="btn ghost sm" data-act="svc" data-v="svc_travel">${t('See all')}</button>`)}${hsec('🏡 मालमत्ता विक्री',svcOf('svc_sell'),`<button class="btn ghost sm" data-act="svc" data-v="svc_sell">${t('See all')}</button>`)}${hsec('🏪 '+t('Shop and Business Ads'),svcOf('svc_biz'),`<button class="btn ghost sm" data-act="svc" data-v="svc_biz">${t('See all')}</button>`)}${hsec(t('Other services'),otherSvc(),'')}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
  return topbar(t('Search'))+`<main><div class="grid"><div class="note">${STATE}</div>
  <div class="two"><label>${t('District')}${selectHtml('fdist',DISTRICT_NAMES,f.district,t('All'))}</label><label>${t('City')}${selectHtml('fcity',cities,f.city,t('All'))}</label></div>
@@ -68,7 +69,7 @@ function areaInsight(l){if(!(l.rent>0))return '';
 const capw=s=>s?String(s).charAt(0).toUpperCase()+String(s).slice(1).replace(/-/g,' '):'';
 const factsBox=l=>{const r=[];const add=(k,v)=>{if(v!==undefined&&v!==null&&v!=='')r.push(`<div><span>${t(k)}</span>${esc(String(v))}</div>`)};
  const yn=b=>b==null?null:(b?t('Yes'):t('No'));
- add('Property type',l.ptype?capw(l.ptype):null);add('Carpet area',l.carpet?l.carpet+' sq ft':null);add('Built-up area',l.builtup?l.builtup+' sq ft':null);add('Super built-up',l.superBuilt?l.superBuilt+' sq ft':null);
+ add('Property type',l.ptype?(PTL[l.ptype]||capw(l.ptype)):null);add('Carpet area',l.carpet?l.carpet+' sq ft':null);add('Built-up area',l.builtup?l.builtup+' sq ft':null);add('Super built-up',l.superBuilt?l.superBuilt+' sq ft':null);
  add('Floor',l.floors?(l.floor?capw(l.floor)+' / ':'')+l.floors:null);add('Facing',l.facing?capw(l.facing):null);add('Age of property',l.age?l.age+' '+t('years'):null);add('Flooring',l.flooring?capw(l.flooring):null);
  add('Available from',l.availFrom||null);add('Ownership',l.own?capw(l.own):null);add('Negotiable',yn(l.negotiable));add('Pet friendly',yn(l.pet));add('Lock-in',l.lockin?capw(l.lockin):null);add('Notice period',l.notice?l.notice+' '+t('months'):null);
  return r.length?`<div class="kv">${r.join('')}</div>`+(l.nearby&&l.nearby.length?`<div class="muted">${esc(l.nearby.map(capw).join(' · '))}</div>`:''):''};

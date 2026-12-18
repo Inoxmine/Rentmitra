@@ -35,7 +35,7 @@ function parse(q){
 }
 
 function find(k,place){
- return db().listings.filter(isLive).filter(l=>{
+ return db().listings.filter(isLive).filter(l=>l.purpose!=='sell').filter(l=>{
   if(k.prop){if(l.kind==='service')return false}
   else{if(l.cat!==k.cat)return false;if(k.sub&&!(l.subs||[]).includes(k.sub))return false}
   if(place){const txt=norm(placeOf(l)+' '+(l.city||'')+' '+(l.area||''));if(!txt.includes(norm(place)))return false}

@@ -60,6 +60,51 @@ const pChips=(name,opts,cur,multi)=>{const cs=multi?(cur||[]):null;return `<div 
 const pYB=b=>b==null?'':(b?'1':'0');
 const ch=(name,label,opts,cur,req,multi)=>fl(label,pChips(name,opts,cur,multi),req);
 
+/* ---- Post your property: 1) purpose 2) residential / commercial 3) type (icon tiles) ---- */
+const PIC={house:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',flat:'<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',floor:'<path d="M3 9l9-5 9 5-9 5z"/><path d="M3 14l9 5 9-5"/>',villa:'<path d="M3 21V11l9-6 9 6v10"/><path d="M9 21v-5h6v5M3 11h18"/>',land:'<path d="M3 18c3-3 6-3 9 0s6 3 9 0"/><path d="M3 14c3-3 6-3 9 0s6 3 9 0"/>',penthouse:'<rect x="4" y="8" width="16" height="13" rx="1"/><path d="M4 8V4h16v4M8 12h2M14 12h2M8 16h8"/>',studio:'<rect x="6" y="3" width="12" height="18" rx="1"/><path d="M10 21v-4h4v4M9 7h6"/>',farm:'<path d="M3 20h18M5 20v-7l7-5 7 5v7"/><path d="M9 20v-4h6v4"/>',office:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-3h4v3"/>',shop:'<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v12H4zM10 21v-5h4v5"/>',warehouse:'<path d="M3 21V10l9-6 9 6v11z"/><path d="M7 21v-6h10v6"/>',factory:'<path d="M3 21V9l5 3V9l5 3V6h4v15z"/><path d="M3 21h18"/>',bed:'<path d="M3 18V7M3 13h18v5M21 13v-2a3 3 0 0 0-3-3h-6v5"/><circle cx="7" cy="11" r="1.5"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.9 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 1.6 4.5 4"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIC[k]||PIC.house}</svg>`;
+const PURP=[['sell','घर / जागा विकायची','house'],['rent','घर / जागा भाड्याने द्यायची','key'],['pg','PG / हॉस्टेल म्हणून लावायची','users']];
+const PKIND=[['res','निवासी','house'],['com','व्यावसायिक','office']];
+const PRES=[['flat','फ्लॅट','flat'],['builder','बिल्डर फ्लोअर','floor'],['house','स्वतंत्र घर','house'],['villa','व्हिला','villa'],['plot','प्लॉट','land'],['penthouse','पेंटहाऊस','penthouse'],['studio','स्टुडिओ अपार्टमेंट','studio'],['farm','फार्म हाऊस','farm']];
+const PCOM=[['office','ऑफिस','office'],['shop','दुकान','shop'],['showroom','शोरूम','shop'],['comland','व्यावसायिक जमीन','land'],['indland','औद्योगिक जमीन','land'],['itpark','IT पार्क / SEZ मधील ऑफिस','office'],['warehouse','गोदाम','warehouse'],['agriland','शेतजमीन','land'],['indbuild','औद्योगिक इमारत','factory'],['indshed','औद्योगिक शेड','warehouse']];
+const PPG=[['pgsingle','एक खोली (सिंगल)','bed'],['pgdouble','डबल शेअरिंग','bed'],['pgtriple','ट्रिपल शेअरिंग','bed'],['pgfour','फोर शेअरिंग','bed']];
+const OLD_TYPE={house:'house',flat:'flat',floor:'builder',duplex:'house',villa:'villa',penthouse:'penthouse',rk:'studio',farm:'farm',other:'house'};
+const COM_CATS=['office','shop','comm','godown'];
+let PK=null;
+const pkList=pk=>pk.purpose==='pg'?PPG:(pk.kind==='com'?PCOM:PRES);
+function pkInit(l){const id=l.id||'new';if(PK&&PK.id===id&&PK.p===S.p)return PK;
+ if(!l.id)return PK={id,p:S.p,purpose:'',kind:'',ptype:'',step:'purpose',more:false,done:false};
+ const purpose=l.purpose||(l.cat==='pg'?'pg':'rent');
+ const kind=purpose==='pg'?'res':(l.kind2||(COM_CATS.includes(l.cat)?'com':'res'));
+ const known=[...PRES,...PCOM].some(x=>x[0]===l.ptype);
+ const ptype=purpose==='pg'?(PPG.some(x=>x[0]===l.ptype)?l.ptype:'pgsingle'):(known?l.ptype:(OLD_TYPE[l.ptype]||(kind==='com'?'office':'flat')));
+ return PK={id,p:S.p,purpose,kind,ptype,step:'type',more:false,done:true}}
+function catFor(purpose,kind,ptype,bhk){
+ if(purpose==='pg')return 'pg';
+ if(kind==='com'){if(ptype==='office'||ptype==='itpark')return 'office';if(ptype==='shop'||ptype==='showroom')return 'shop';if(ptype==='warehouse'||ptype==='indshed')return 'godown';return 'comm'}
+ if(ptype==='studio')return 'room';
+ if(ptype==='flat'||ptype==='builder')return bhk>=3?'3bhk':bhk===2?'2bhk':'1bhk';
+ return 'house'}
+const pkLabel=pk=>{const p=PURP.find(x=>x[0]===pk.purpose);const ty=pkList(pk).find(x=>x[0]===pk.ptype);
+ return [p?p[1]:'',pk.purpose==='pg'?'':(pk.kind==='com'?'व्यावसायिक':'निवासी'),ty?ty[1]:''].filter(Boolean).join(' · ')};
+const pkSummary=pk=>`<div class="pk-sum"><div><small>${t('मालमत्तेचा प्रकार')}</small><b>${esc(pkLabel(pk))}</b></div><button type="button" class="btn ghost sm" data-act="ptchange">${t('बदला')}</button></div>`;
+function pkHtml(pk){
+ const dots=['purpose','kind','type'].map(s=>`<i class="${pk.step===s||(pk.step==='kind'&&s==='purpose')?'on':''}"></i>`).join('');
+ let body='';
+ if(pk.step==='purpose')body=`<h2 class="pk-h">${t('तुम्हाला काय करायचे आहे?')}</h2><div class="pk-list">${PURP.map(([v,l,ic])=>`<button type="button" class="pk-opt" data-act="pkpurp" data-v="${v}"><span class="pk-ic">${ico(ic)}</span><span class="pk-tx">${t(l)}</span><span class="pk-go">›</span></button>`).join('')}</div>`;
+ else if(pk.step==='kind')body=`<h2 class="pk-h">${t('निवासी की व्यावसायिक?')}</h2><div class="pk-two">${PKIND.map(([v,l,ic])=>`<button type="button" class="pk-opt pk-col" data-act="pkkind" data-v="${v}"><span class="pk-ic">${ico(ic)}</span><span class="pk-tx">${t(l)}</span></button>`).join('')}</div>`;
+ else{const list=pkList(pk);const shown=pk.more?list:list.slice(0,6);
+  body=`<h2 class="pk-h">${t('मालमत्तेचा प्रकार निवडा')}</h2><div class="pk-grid">${shown.map(([v,l,ic])=>`<button type="button" class="pk-tile${pk.ptype===v?' on':''}" data-act="pktype" data-v="${v}">${ico(ic)}<span>${t(l)}</span></button>`).join('')}</div>${list.length>6?`<button type="button" class="pk-more" data-act="pkmore">${t(pk.more?'कमी दाखवा':'सर्व प्रकार पहा')}</button>`:''}`}
+ const back=pk.step==='purpose'?'':`<button type="button" class="btn ghost pk-back" data-act="pkback">${t('मागे')}</button>`;
+ return topbar(t('Add Property'),{back:1})+`<main class="pk"><div class="pk-bar">${dots}</div>${body}${back}</main>`}
+A.pkpurp=b=>{PK.purpose=b.dataset.v;PK.more=false;if(PK.purpose==='pg'){PK.kind='res';PK.step='type'}else PK.step='kind';render()};
+A.pkkind=b=>{PK.kind=b.dataset.v;PK.more=false;PK.step='type';render()};
+A.pktype=b=>{PK.ptype=b.dataset.v;PK.done=true;render()};
+A.pkmore=()=>{PK.more=!PK.more;render()};
+A.pkback=()=>{PK.step=(PK.step==='type'&&PK.purpose!=='pg')?'kind':'purpose';render()};
+A.ptchange=()=>{PK.done=false;PK.more=false;PK.step=PK.purpose==='pg'?'purpose':'purpose';render()};
+function reqsFor(pk){const r=PREQ.map(x=>x.slice());r[0]=r[0].filter(([id])=>id!=='acat'&&id!=='ptype');if(pk&&pk.purpose==='sell')r[4]=r[4].filter(([id])=>id!=='adep');return r}
+
 /* ---- Add property: 6 steps ---- */
 const PSTEP=['Basic','Property details','Other details','Furnishing & amenities','Pricing & possession','Photos & submit'];
 const PTYPE=[['house','Independent House'],['flat','Apartment/Flat'],['floor','Independent Floor'],['duplex','Duplex'],['villa','Villa'],['penthouse','Penthouse'],['rk','1RK/Studio'],['farm','Farm House'],['other','Other']];
@@ -88,11 +133,11 @@ const PREQ=[
  [['afurn','Furnish type']],
  [['arent','Rent'],['adep','Security deposit']],
  [['adecl','Owner declaration']]];
-V.add=()=>{setW('fAdd',PSTEP,PREQ);const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};setTimeout(()=>pickerInit(+l.lat,+l.lng),60);
+V.add=()=>{setW('fAdd',PSTEP,PREQ);const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const pk=pkInit(l);if(!pk.done)return pkHtml(pk);setW('fAdd',PSTEP,reqsFor(pk));setTimeout(()=>pickerInit(+l.lat,+l.lng),60);
  const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
  const park=l.parkType??(l.parking?'car':'');
  const pet=l.pet??(l.amen||[]).includes('pet');
- const s1=`${verifyBadge()}${inp('atitle','Title',v('title'),{req:1,max:80,ph:'e.g. 2 BHK flat near station'})}${sel('acat','Property category',visCats().map(c=>[c[0],catName(c[0])]),l.cat,1)}${ch('ptype','Property type',PTYPE,l.ptype,1)}
+ const s1=`${verifyBadge()}${inp('atitle','Title',v('title'),{req:1,max:80,ph:'e.g. 2 BHK flat near station'})}${pkSummary(pk)}
   ${fl('District',selectHtml('adist',DISTRICT_NAMES,dist),1)}${fl('City',`<select id="acity">${(DISTRICTS[dist]||[]).map(c=>`<option ${city===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`,1)}<div class="note">State: ${STATE}</div>`;
  const s2=`${inp('aproj','Apartment / project name',v('project'),{ph:'Optional'})}${inp('aarea','Locality',v('area'),{req:1,ph:'e.g. Rk Chowk'})}
   ${ch('bhk','BHK type',PBHK,l.bhk!=null?String(l.bhk):'',1)}${ch('bath','Bathrooms',PNUM,l.bath!=null?String(l.bath):'')}${ch('balc','Balconies',PBALC,l.balc!=null?String(l.balc):'')}
@@ -108,8 +153,8 @@ V.add=()=>{setW('fAdd',PSTEP,PREQ);const l=S.p.id?db().listings.find(x=>x.id===S
  const fu=l.furnItems||{};
  const s4=`${ch('afurn','Furnish type',[['furnished','Furnished'],['semi','Semi-furnished'],['unfurnished','Unfurnished']],l.furn,1)}
   ${fl('Furnishings',FURN.map(([k,lab])=>cnt('f_'+k,lab,fu[k])).join(''))}${ch('amen','Amenities',PAMEN,l.amen||[],0,1)}`;
- const s5=`${inp('arent','Rent per month (₹)',v('rent'),{req:1,mode:'numeric'})}${ch('nego','Rent negotiable',PYN,pYB(l.negotiable))}${inp('aavail','Available from',v('availFrom'),{type:'date'})}
-  ${fl('Security deposit (₹)',`<input id="adep" inputmode="numeric" value="${v('deposit')}"><div class="pchips"><button type="button" class="pchip" data-act="pdep" data-m="0"><span>${t('None')}</span></button><button type="button" class="pchip" data-act="pdep" data-m="1"><span>${t('1 month')}</span></button><button type="button" class="pchip" data-act="pdep" data-m="2"><span>${t('2 months')}</span></button></div>`,1)}
+ const s5=`${inp('arent',pk.purpose==='sell'?'Price (₹)':pk.purpose==='pg'?'Rent per bed per month (₹)':'Rent per month (₹)',v('rent'),{req:1,mode:'numeric'})}${ch('nego','Rent negotiable',PYN,pYB(l.negotiable))}${inp('aavail','Available from',v('availFrom'),{type:'date'})}
+  ${pk.purpose==='sell'?'':fl('Security deposit (₹)',`<input id="adep" inputmode="numeric" value="${v('deposit')}"><div class="pchips"><button type="button" class="pchip" data-act="pdep" data-m="0"><span>${t('None')}</span></button><button type="button" class="pchip" data-act="pdep" data-m="1"><span>${t('1 month')}</span></button><button type="button" class="pchip" data-act="pdep" data-m="2"><span>${t('2 months')}</span></button></div>`,1)}
   ${ch('chg_maint','Maintenance charges',PCHG(false),l.chg?.maint)}${ch('chg_elec','Electricity charge',PCHG(true),l.chg?.elec)}${ch('chg_water','Water charges',PCHG(true),l.chg?.water)}${ch('chg_park','Parking charges',PCHG(false),l.chg?.park)}${ch('chg_dg','DG & UPS charges',PCHG(true),l.chg?.dg)}
   ${fl('Other charges',`<input id="ochgn" placeholder="${esc(t('Name (optional)'))}" value="${esc(l.otherChg?.name||'')}"><input id="ochga" inputmode="numeric" placeholder="${esc(t('Amount'))}" value="${l.otherChg?.amt||''}">`)}
   ${ch('lock','Lock-in period',PLOCK,l.lockin,0)}${inp('anotice','Notice period (months)',v('notice'),{mode:'numeric'})}`;
@@ -124,7 +169,7 @@ A.pstep=b=>{const el=document.getElementById(b.dataset.id);if(el)el.value=Math.m
 A.pdep=b=>{const r=+document.getElementById('arent').value||0;document.getElementById('adep').value=Math.round(r*+b.dataset.m)};
 CH.adist=el=>{document.getElementById('acity').innerHTML=(DISTRICTS[el.value]||[]).map(c=>`<option>${esc(c)}</option>`).join('')};
 function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const k=Math.min(1,560/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))};im.onerror=()=>res(null);im.src=r.result};r.onerror=()=>res(null);r.readAsDataURL(file)})}
-F.fAdd=async form=>{setW('fAdd',PSTEP,PREQ);const id=form.dataset.id,own=S.user.id,g=i=>{const e=document.getElementById(i);return e?e.value.trim():''};const title=g('atitle'),area=g('aarea');const set=db().settings;
+F.fAdd=async form=>{setW('fAdd',PSTEP,reqsFor(PK));const id=form.dataset.id,own=S.user.id,g=i=>{const e=document.getElementById(i);return e?e.value.trim():''};const title=g('atitle'),area=g('aarea');const set=db().settings;
  for(let n=1;n<=PSTEP.length;n++){const b=pFirstBad(n);if(b){pShow(n);toast(t('Please fill')+': '+t(b[1]));document.getElementById(b[0])?.focus?.();return}}
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
@@ -135,7 +180,7 @@ F.fAdd=async form=>{setW('fAdd',PSTEP,PREQ);const id=form.dataset.id,own=S.user.
  const yes=n=>radio(n)==='1';const num=i=>+g(i)||0;
  const park=radio('ptpark');const amen=checks('amen');if(yes('pet')&&!amen.includes('pet'))amen.push('pet');
  const furnItems={};FURN.forEach(([k])=>{furnItems[k]=+document.getElementById('f_'+k).value||0});
- const data={title,cat:g('acat'),ptype:radio('ptype'),project:g('aproj'),rent:num('arent'),deposit:num('adep'),negotiable:yes('nego'),availFrom:g('aavail'),
+ const data={title,purpose:PK.purpose,kind2:PK.kind,cat:catFor(PK.purpose,PK.kind,PK.ptype,+radio('bhk')||0),ptype:PK.ptype,project:g('aproj'),rent:num('arent'),deposit:num('adep'),negotiable:yes('nego'),availFrom:g('aavail'),
   state:STATE,district:g('adist'),city:g('acity'),area,address:g('aaddr'),flatNo:g('aflat'),floor:g('afloor'),floors:num('afloors'),
   bhk:+radio('bhk')||0,bath:+radio('bath')||0,balc:+radio('balc')||0,carpet:num('acarpet'),builtup:num('abuilt'),superBuilt:num('asuper'),nearby:checks('nearby'),
   facing:radio('afacing'),age:radio('aage'),flooring:g('aflr'),pref:radio('apref'),pet:yes('pet'),servant:yes('servant'),store:yes('store'),pooja:yes('pooja'),study:yes('study'),
