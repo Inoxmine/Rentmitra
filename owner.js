@@ -63,11 +63,11 @@ const ch=(name,label,opts,cur,req,multi)=>fl(label,pChips(name,opts,cur,multi),r
 /* ---- Post your property: 1) purpose 2) residential / commercial 3) type (icon tiles) ---- */
 const PIC={house:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',flat:'<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',floor:'<path d="M3 9l9-5 9 5-9 5z"/><path d="M3 14l9 5 9-5"/>',villa:'<path d="M3 21V11l9-6 9 6v10"/><path d="M9 21v-5h6v5M3 11h18"/>',land:'<path d="M3 18c3-3 6-3 9 0s6 3 9 0"/><path d="M3 14c3-3 6-3 9 0s6 3 9 0"/>',penthouse:'<rect x="4" y="8" width="16" height="13" rx="1"/><path d="M4 8V4h16v4M8 12h2M14 12h2M8 16h8"/>',studio:'<rect x="6" y="3" width="12" height="18" rx="1"/><path d="M10 21v-4h4v4M9 7h6"/>',farm:'<path d="M3 20h18M5 20v-7l7-5 7 5v7"/><path d="M9 20v-4h6v4"/>',office:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-3h4v3"/>',shop:'<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v12H4zM10 21v-5h4v5"/>',warehouse:'<path d="M3 21V10l9-6 9 6v11z"/><path d="M7 21v-6h10v6"/>',factory:'<path d="M3 21V9l5 3V9l5 3V6h4v15z"/><path d="M3 21h18"/>',bed:'<path d="M3 18V7M3 13h18v5M21 13v-2a3 3 0 0 0-3-3h-6v5"/><circle cx="7" cy="11" r="1.5"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.9 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 1.6 4.5 4"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIC[k]||PIC.house}</svg>`;
-const PURP=[['sell','घर / जागा विकायची','house'],['rent','घर / जागा भाड्याने द्यायची','key'],['pg','PG / हॉस्टेल म्हणून लावायची','users']];
-const PKIND=[['res','निवासी','house'],['com','व्यावसायिक','office']];
-const PRES=[['flat','फ्लॅट','flat'],['builder','बिल्डर फ्लोअर','floor'],['house','स्वतंत्र घर','house'],['villa','व्हिला','villa'],['plot','प्लॉट','land'],['penthouse','पेंटहाऊस','penthouse'],['studio','स्टुडिओ अपार्टमेंट','studio'],['farm','फार्म हाऊस','farm']];
-const PCOM=[['office','ऑफिस','office'],['shop','दुकान','shop'],['showroom','शोरूम','shop'],['comland','व्यावसायिक जमीन','land'],['indland','औद्योगिक जमीन','land'],['itpark','IT पार्क / SEZ मधील ऑफिस','office'],['warehouse','गोदाम','warehouse'],['agriland','शेतजमीन','land'],['indbuild','औद्योगिक इमारत','factory'],['indshed','औद्योगिक शेड','warehouse']];
-const PPG=[['pgsingle','एक खोली (सिंगल)','bed'],['pgdouble','डबल शेअरिंग','bed'],['pgtriple','ट्रिपल शेअरिंग','bed'],['pgfour','फोर शेअरिंग','bed']];
+const PURP=[['sell','Sell your property','house'],['rent','Rent out your property','key'],['pg','List as PG accommodation','users']];
+const PKIND=[['res','Residential','house'],['com','Commercial','office']];
+const PRES=[['flat','Flat','flat'],['builder','Builder Floor','floor'],['house','Independent House','house'],['villa','Villa','villa'],['plot','Plot','land'],['penthouse','Penthouse','penthouse'],['studio','Studio Apartment','studio'],['farm','Farm House','farm']];
+const PCOM=[['office','Office Space','office'],['shop','Shop','shop'],['showroom','Showroom','shop'],['comland','Commercial Land','land'],['indland','Industrial Land','land'],['itpark','Office in IT Park/SEZ','office'],['warehouse','Warehouse/Godown','warehouse'],['agriland','Agricultural Land','land'],['indbuild','Industrial Building','factory'],['indshed','Industrial Shed','warehouse']];
+const PPG=[['pgsingle','Single room','bed'],['pgdouble','Double sharing','bed'],['pgtriple','Triple sharing','bed'],['pgfour','Four sharing','bed']];
 const OLD_TYPE={house:'house',flat:'flat',floor:'builder',duplex:'house',villa:'villa',penthouse:'penthouse',rk:'studio',farm:'farm',other:'house'};
 const COM_CATS=['office','shop','comm','godown'];
 let PK=null;
@@ -86,16 +86,16 @@ function catFor(purpose,kind,ptype,bhk){
  if(ptype==='flat'||ptype==='builder')return bhk>=3?'3bhk':bhk===2?'2bhk':'1bhk';
  return 'house'}
 const pkLabel=pk=>{const p=PURP.find(x=>x[0]===pk.purpose);const ty=pkList(pk).find(x=>x[0]===pk.ptype);
- return [p?p[1]:'',pk.purpose==='pg'?'':(pk.kind==='com'?'व्यावसायिक':'निवासी'),ty?ty[1]:''].filter(Boolean).join(' · ')};
-const pkSummary=pk=>`<div class="pk-sum"><div><small>${t('मालमत्तेचा प्रकार')}</small><b>${esc(pkLabel(pk))}</b></div><button type="button" class="btn ghost sm" data-act="ptchange">${t('बदला')}</button></div>`;
+ return [p?p[1]:'',pk.purpose==='pg'?'':(pk.kind==='com'?'Commercial':'Residential'),ty?ty[1]:''].filter(Boolean).join(' · ')};
+const pkSummary=pk=>`<div class="pk-sum"><div><small>${t('Property type')}</small><b>${esc(pkLabel(pk))}</b></div><button type="button" class="btn ghost sm" data-act="ptchange">${t('Change')}</button></div>`;
 function pkHtml(pk){
  const dots=['purpose','kind','type'].map(s=>`<i class="${pk.step===s||(pk.step==='kind'&&s==='purpose')?'on':''}"></i>`).join('');
  let body='';
- if(pk.step==='purpose')body=`<h2 class="pk-h">${t('तुम्हाला काय करायचे आहे?')}</h2><div class="pk-list">${PURP.map(([v,l,ic])=>`<button type="button" class="pk-opt" data-act="pkpurp" data-v="${v}"><span class="pk-ic">${ico(ic)}</span><span class="pk-tx">${t(l)}</span><span class="pk-go">›</span></button>`).join('')}</div>`;
- else if(pk.step==='kind')body=`<h2 class="pk-h">${t('निवासी की व्यावसायिक?')}</h2><div class="pk-two">${PKIND.map(([v,l,ic])=>`<button type="button" class="pk-opt pk-col" data-act="pkkind" data-v="${v}"><span class="pk-ic">${ico(ic)}</span><span class="pk-tx">${t(l)}</span></button>`).join('')}</div>`;
+ if(pk.step==='purpose')body=`<h2 class="pk-h">${t('What are you looking to do?')}</h2><div class="pk-list">${PURP.map(([v,l,ic])=>`<button type="button" class="pk-opt" data-act="pkpurp" data-v="${v}"><span class="pk-ic">${ico(ic)}</span><span class="pk-tx">${t(l)}</span><span class="pk-go">›</span></button>`).join('')}</div>`;
+ else if(pk.step==='kind')body=`<h2 class="pk-h">${t('Residential or commercial?')}</h2><div class="pk-two">${PKIND.map(([v,l,ic])=>`<button type="button" class="pk-opt pk-col" data-act="pkkind" data-v="${v}"><span class="pk-ic">${ico(ic)}</span><span class="pk-tx">${t(l)}</span></button>`).join('')}</div>`;
  else{const list=pkList(pk);const shown=pk.more?list:list.slice(0,6);
-  body=`<h2 class="pk-h">${t('मालमत्तेचा प्रकार निवडा')}</h2><div class="pk-grid">${shown.map(([v,l,ic])=>`<button type="button" class="pk-tile${pk.ptype===v?' on':''}" data-act="pktype" data-v="${v}">${ico(ic)}<span>${t(l)}</span></button>`).join('')}</div>${list.length>6?`<button type="button" class="pk-more" data-act="pkmore">${t(pk.more?'कमी दाखवा':'सर्व प्रकार पहा')}</button>`:''}`}
- const back=pk.step==='purpose'?'':`<button type="button" class="btn ghost pk-back" data-act="pkback">${t('मागे')}</button>`;
+  body=`<h2 class="pk-h">${t('Select property type')}</h2><div class="pk-grid">${shown.map(([v,l,ic])=>`<button type="button" class="pk-tile${pk.ptype===v?' on':''}" data-act="pktype" data-v="${v}">${ico(ic)}<span>${t(l)}</span></button>`).join('')}</div>${list.length>6?`<button type="button" class="pk-more" data-act="pkmore">${t(pk.more?'Show less':'Show all types')}</button>`:''}`}
+ const back=pk.step==='purpose'?'':`<button type="button" class="btn ghost pk-back" data-act="pkback">${t('Back')}</button>`;
  return topbar(t('Add Property'),{back:1})+`<main class="pk"><div class="pk-bar">${dots}</div>${body}${back}</main>`}
 A.pkpurp=b=>{PK.purpose=b.dataset.v;PK.more=false;if(PK.purpose==='pg'){PK.kind='res';PK.step='type'}else PK.step='kind';render()};
 A.pkkind=b=>{PK.kind=b.dataset.v;PK.more=false;PK.step='type';render()};
