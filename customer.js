@@ -1,6 +1,6 @@
 // GharDar customer screens: home, search, favourites, enquiries, property details, reports.
 import {talukaOf,KOLHAPUR_TALUKAS} from './maharashtra.js';
-import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,isUser,AMEN,revsFor,saveRev,needMobile} from './core.js';
+import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,subName,isUser,AMEN,revsFor,saveRev,needMobile} from './core.js';
 import './chat.js';
 import {feedAuto,feedBtn,needIds,hydState,ADMC} from './core.js';
 const PTL={flat:'Flat',builder:'Builder Floor',house:'Independent House',villa:'Villa',plot:'Plot',penthouse:'Penthouse',studio:'Studio Apartment',farm:'Farm House',office:'Office',shop:'Shop',showroom:'Showroom',comland:'Commercial Land',indland:'Industrial Land',itpark:'Office in IT Park/SEZ',warehouse:'Warehouse/Godown',agriland:'Agricultural Land',indbuild:'Industrial Building',indshed:'Industrial Shed',pgsingle:'Single room (PG)',pgdouble:'Double sharing',pgtriple:'Triple sharing',pgfour:'Four sharing'};
@@ -11,12 +11,71 @@ import {areaBox,mapInit} from './geo.js';
 
 const allCities=()=>[...new Set(DISTRICT_NAMES.flatMap(d=>DISTRICTS[d]))].sort();
 
-function filtered(){const f=S.f;const q=f.q.toLowerCase(),ar=f.area.toLowerCase();
+
+/* Search intents: words a person may type (English, Marathi, short forms) mapped to the service or property type they mean. */
+const INTENTS=[
+ {w:['plumber','plumbing','plumb','नळ','प्लंबर','प्लंबिंग','पाईप'],c:'svc_repair',s:'plumbing'},
+ {w:['electrician','electric','electrical','wiring','इलेक्ट्रिशियन','वायरिंग','विजेचे'],c:'svc_repair',s:'electrician'},
+ {w:['carpenter','carpentry','सुतार','सुतारकाम'],c:'svc_repair',s:'carpenter'},
+ {w:['painter','painting','paint','रंगकाम','रंगारी'],c:'svc_repair',s:'painting'},
+ {w:['ac','appliance','एसी'],c:'svc_repair',s:'appliance'},
+ {w:['washing','वॉशिंग'],c:'svc_repair',s:'washing'},
+ {w:['fridge','refrigerator','फ्रीज'],c:'svc_repair',s:'fridge'},
+ {w:['ro','purifier','आरओ'],c:'svc_repair',s:'ro'},
+ {w:['leakage','waterproofing','गळती','वॉटरप्रूफिंग'],c:'svc_repair',s:'leakage'},
+ {w:['tiles','flooring','फरशी','टाइल्स'],c:'svc_repair',s:'tiles'},
+ {w:['pest','कीड','झुरळ'],c:'svc_repair',s:'pest'},
+ {w:['repair','repairs','mistri','मिस्त्री','दुरुस्ती'],c:'svc_repair'},
+ {w:['cleaning','cleaner','clean','sweeping','साफसफाई','स्वच्छता','सफाई','maid','housekeeping','tank','टाकी'],c:'svc_clean'},
+ {w:['wedding','marriage','lagna','लग्न','विवाह'],c:'svc_event',s:'wedding'},
+ {w:['photographer','photography','photo','photoshoot','videography','video','फोटोग्राफी','फोटोग्राफर','फोटो','व्हिडिओ','व्हिडिओग्राफी'],c:'svc_event',s:'photo'},
+ {w:['birthday','वाढदिवस','बर्थडे'],c:'svc_event',s:'birthday'},
+ {w:['engagement','साखरपुडा'],c:'svc_event',s:'engagement'},
+ {w:['mandap','मंडप','shamiana','शामियाना'],c:'svc_event',s:'mandap'},
+ {w:['catering','caterer','केटरिंग'],c:'svc_event',s:'catering'},
+ {w:['decoration','decorator','decor','सजावट'],c:'svc_event',s:'decoration'},
+ {w:['dj','sound','डीजे','साउंड'],c:'svc_event',s:'sound'},
+ {w:['hall','सभागृह','हॉल'],c:'svc_event',s:'hall'},
+ {w:['event','events','party','इव्हेंट','कार्यक्रम','पार्टी'],c:'svc_event'},
+ {w:['shifting','shift','movers','packers','packer','शिफ्टिंग'],c:'svc_shift'},
+ {w:['tempo','truck','टेम्पो','ट्रक'],c:'svc_shift',s:'tempo'},
+ {w:['furniture','sofa','bed','फर्निचर','सोफा','पलंग','गादी','कपाट'],c:'svc_furn'},
+ {w:['cab','taxi','car','bus','van','travel','travels','vehicle','गाडी','बस','प्रवास','टॅक्सी'],c:'svc_travel'},
+ {w:['job','jobs','work','worker','workers','hiring','vacancy','naukri','नोकरी','नोकऱ्या','कामगार','मजूर','काम'],c:'svc_jobs'},
+ {w:['tiffin','dabba','meals','food','mess','जेवण','टिफिन','डबा','मेस','भोजन'],c:'svc_tiffin'},
+ {w:['milk','grocery','vegetables','vegetable','medical','medicine','stationery','gas','cylinder','newspaper','दूध','किराणा','भाजीपाला','औषध','मेडिकल','गॅस','सिलेंडर','वर्तमानपत्र'],c:'svc_daily'},
+ {w:['eseva','e-seva','certificate','ration','aadhaar','दाखला','रेशन','आधार','ई-सेवा'],c:'svc_eseva'},
+ {w:['shop','shops','store','business','showroom','दुकान','दुकाने','व्यवसाय','शोरूम'],c:'svc_biz'},
+ {w:['hotel','restaurant','हॉटेल','रेस्टॉरंट','लॉज'],c:'svc_biz',s:'restaurant',pg:1},
+ {w:['pg','hostel','paying','पीजी','हॉस्टेल'],pg:1},
+ {w:['plot','land','प्लॉट','जमीन','शेत'],c:'svc_sell',sale:1},
+ {w:['sell','sale','buy','विक्री','विकणे','विकत'],c:'svc_sell',sale:1},
+];
+const tokOK=(tok,w)=>tok===w||(w.length>=4&&(tok.includes(w)||(tok.length>=4&&w.includes(tok))));
+const tokensOf=q=>String(q||'').toLowerCase().trim().split(/\s+/).filter(Boolean);
+const intentsOf=q=>{const tk=tokensOf(q);return tk.length?INTENTS.filter(i=>tk.some(x=>i.w.some(w=>tokOK(x,w)))):[]};
+const propOK=(l,tk,its)=>{const hay=((l.title||'')+' '+(l.area||'')+' '+(l.city||'')+' '+(l.address||'')+' '+(l.desc||'')).toLowerCase();
+ return (tk.length&&tk.every(x=>hay.includes(x)))||its.some(i=>(i.pg&&l.purpose==='pg')||(i.sale&&l.purpose==='sell'))};
+const svcSearch=()=>{const f=S.f;const tk=tokensOf(f.q);const its=intentsOf(f.q);
+ return db().listings.filter(l=>l.kind==='service'&&isLive(l)&&(!f.district||distOf(l)===f.district)&&(!f.cat||l.cat===f.cat)).filter(l=>{
+  if(!tk.length)return true;
+  const subs=l.subs||[];
+  const hit=its.some(i=>l.cat===i.c&&(!i.s||!subs.length||subs.includes(i.s)));
+  const hay=((l.title||'')+' '+(l.desc||'')+' '+catName(l.cat)+' '+subs.map(x=>subName(l.cat,x)).join(' ')).toLowerCase();
+  return hit||tk.every(x=>hay.includes(x))}).sort((a,b)=>isFeat(b)-isFeat(a)||(b.created||0)-(a.created||0))};
+const svcrow=l=>{const c=SVC.find(x=>x[0]===l.cat);const pic=imgs(l)[0];return `<article class="lrow" data-act="open" data-id="${l.id}" role="button" tabindex="0"><div class="lim">${pic?`<img src="${pic}" alt="" loading="lazy">`:`<span class="ph">${c?c[3]:'🛠️'}</span>`}</div><div class="lb2">${l.rent?`<div class="pr">${inr(l.rent)}<small> ${esc(t(l.unit||''))}</small></div>`:''}<div class="tt">${esc(l.title)}</div><div class="lc2">${esc(catName(l.cat))}</div><div class="lc2">📍 ${esc(placeOf(l))}</div></div></article>`};
+function filtered(){const f=S.f;const tk=tokensOf(f.q),its=intentsOf(f.q),ar=f.area.toLowerCase();
  return db().listings.filter(isLive).filter(l=>l.kind!=='service'&&(f.deal==='sell'?l.purpose==='sell':f.deal==='pg'?l.purpose==='pg':f.deal==='rent'?(!l.purpose||l.purpose==='rent'):l.purpose!=='sell')).filter(l=>(!f.district||distOf(l)===f.district)&&(!f.city||l.city===f.city)&&(!f.taluka||(l.taluka||talukaOf(l.city))===f.taluka)&&(!ar||((l.area||'')+' '+(l.address||'')).toLowerCase().includes(ar))&&(!f.cat||l.cat===f.cat)
   &&(!f.min||l.rent>=+f.min)&&(!f.max||l.rent<=+f.max)&&(!f.dmax||l.deposit<=+f.dmax)&&(!f.bhk||l.bhk>=+f.bhk)&&(!f.furn||l.furn===f.furn)&&(!f.pref||l.pref===f.pref||l.pref==='any')&&(!f.park||l.parking)&&(f.avail!=='1'||l.avail)&&(!(f.amen&&f.amen.length)||f.amen.every(a=>(l.amen||[]).includes(a)))
-  &&(!q||((l.title||'')+(l.area||'')+(l.city||'')+(l.address||'')+(l.desc||'')).toLowerCase().includes(q))).sort((a,b)=>isFeat(b)-isFeat(a)||(f.sort==='low'?(a.rent||0)-(b.rent||0):f.sort==='high'?(b.rent||0)-(a.rent||0):0)||(b.created||0)-(a.created||0))}
+  &&propOK(l,tk,its)).sort((a,b)=>isFeat(b)-isFeat(a)||(f.sort==='low'?(a.rent||0)-(b.rent||0):f.sort==='high'?(b.rent||0)-(a.rent||0):0)||(b.created||0)-(a.created||0))}
 const rowcard=l=>`<article class="lrow" data-act="open" data-id="${l.id}" role="button" tabindex="0"><div class="lim"><img src="${imgs(l)[0]}" alt="" loading="lazy"><span class="tg">${l.purpose==='sell'?t('For sale'):l.purpose==='pg'?t('PG'):t('For rent')}</span></div><div class="lb2"><div class="pr">${inr(l.rent)}<small>${l.purpose==='sell'?'':'/'+t('mo')}</small></div><div class="tt">${esc(l.title)}</div><div class="lc2">📍 ${esc(placeOf(l))}</div><div class="lc2">${[l.bhk?l.bhk+' BHK':'',l.furn?esc(l.furn):''].filter(Boolean).join(' · ')}</div></div></article>`;
-V.searchResults=()=>{const r=filtered();feedAuto('pub',r.length,12);return (r.length?`<div class="rows">${r.map(rowcard).join('')}</div>`:`<div class="empty">${t('No properties found')}</div>`)+`<div class="feedbar">${feedBtn('pub')}</div>`};
+V.searchResults=()=>{const r=filtered();const sv=S.f.deal?[]:svcSearch();feedAuto('pub',r.length,12);const its=intentsOf(S.f.q);
+ const hints=S.f.q.trim()?its.filter(i=>i.c).slice(0,2).map(i=>`<button class="chip" data-act="svc" data-v="${i.c}">${t('Services')}: ${esc(catName(i.c))}</button>`).join(''):'';
+ const both=sv.length&&r.length;
+ const svBlock=sv.length?`${both?`<h3>${t('Services')}</h3>`:''}<div class="rows">${sv.slice(0,20).map(svcrow).join('')}</div>`:'';
+ const prBlock=r.length?`${both?`<h3>${t('Homes and rooms')}</h3>`:''}<div class="rows">${r.map(rowcard).join('')}</div>`:'';
+ const none=!sv.length&&!r.length;
+ return (hints?`<div class="chips" style="margin:6px 0">${hints}</div>`:'')+(none?`<div class="empty">${t('No results. Try another word, or post your request.')}</div><button class="btn full" data-act="postany">${t('Post Request')} →</button>`:svBlock+prBlock)+`<div class="feedbar">${feedBtn('pub')}</div>`};
 
 const offerCard=o=>{const l=db().listings.find(x=>x.id===o.listingId)||{};return `<article class="ocard" data-act="open" data-id="${o.listingId}" role="button" tabindex="0"><div class="ob">${o.discount?esc(o.discount):'🎁'}</div><div class="oi"><div class="kind">${esc(l.title||'')}</div><div class="ttl">${esc(o.title)}</div>${o.desc?`<div class="loc">${esc(o.desc)}</div>`:''}<div class="muted ov">${t('Valid till')}: ${dt(o.expiresAt)}</div></div></article>`};
 const svcAll=()=>db().listings.filter(isLive).filter(l=>l.kind==='service'&&(!S.f.district||distOf(l)===S.f.district)).sort((a,b)=>isFeat(b)-isFeat(a)||(b.created||0)-(a.created||0));
@@ -31,7 +90,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
   <section class="hero2"><span class="loc">📍 ${esc(S.f.district||'कोल्हापूर जिल्हा')}</span><button class="chip" data-act="go" data-r="madat">💬 मदत शोधा</button>
    <h1>${t('Everything You Need, All in One Place.')}</h1>
    <p>${t('Your city, every need, your trusted digital place.')}</p>
-   <input id="hq" placeholder="${t('Search place, city or area')}" value="${esc(S.f.q)}">
+   <input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}">
    ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}
    <button class="btn full" data-act="hsearch" style="margin-top:10px">🔍 ${t('Search')}</button>
   </section>
@@ -45,7 +104,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
   <div class="chips">${visCats().map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
   ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${hsec(t('विक्रीसाठी'),db().listings.filter(l=>isLive(l)&&l.purpose==='sell').slice(0,10),'')}${hsec(t('Home Rent'),ap.slice(0,10),`<button class="btn ghost sm" data-act="go" data-r="search">${t('See all')}</button>`)}${hsec('🚐 '+t('Travel and Vehicles'),svcOf('svc_travel'),`<button class="btn ghost sm" data-act="svc" data-v="svc_travel">${t('See all')}</button>`)}${hsec('🏡 मालमत्ता विक्री',svcOf('svc_sell'),`<button class="btn ghost sm" data-act="svc" data-v="svc_sell">${t('See all')}</button>`)}${hsec('🏪 '+t('Shop and Business Ads'),svcOf('svc_biz'),`<button class="btn ghost sm" data-act="svc" data-v="svc_biz">${t('See all')}</button>`)}${hsec(t('Other services'),otherSvc(),'')}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
- return topbar(t('Search'))+`<main><div class="grid"><div class="note">${STATE}</div>
+ return topbar(t('Search'))+`<main><input id="sq" class="asq" type="search" value="${esc(f.q||'')}" placeholder="${t('Search services, homes, jobs...')}" aria-label="${t('Search services, homes, jobs...')}" autocomplete="off"><div class="grid"><div class="note">${STATE}</div>
  <div class="dtabs" role="tablist" aria-label="${t('Deal type')}">${[['','Rent & PG'],['rent','Rent'],['pg','PG'],['sell','Sale']].map(([v,l])=>`<button type="button" role="tab" class="${(f.deal||'')===v?'on':''}" data-act="dealtab" data-v="${v}">${t(l)}</button>`).join('')}</div>
  <label hidden>${t('Deal type')}${selectHtml('fdeal',[['rent','For rent (homes)'],['pg','PG / hostel'],['sell','For sale']],f.deal,t('Rent and PG'))}</label>
  <div class="two"><label>${t('District')}${selectHtml('fdist',DISTRICT_NAMES,f.district,t('All'))}</label><label>${t('City')}${selectHtml('fcity',cities,f.city,t('All'))}</label></div>
@@ -106,7 +165,7 @@ A.fav=b=>{if(!S.user){go('login');return}const u=me(),id=b.dataset.id;u.saved=(u
 A.hcat=b=>{resetF();S.f.cat=b.dataset.v;go('search')};
 A.dealtab=b=>{S.f.deal=b.dataset.v;go('search',{},false)};
 A.ftype=b=>{const d=b.dataset.v;if(d==='biz'){go('services',{cat:'svc_biz',dist:'',sub:''});return}resetF();S.f.deal=d;go('search')};
-A.resetf=()=>{resetF();render()};
+A.resetf=()=>{const q=S.f.q;resetF();S.f.q=q;render()};
 A.report=b=>{document.getElementById('repBox').innerHTML=`<form id="fRep" class="grid" data-id="${b.dataset.id}"><label>Reason<select id="rrs"><option>Fake listing</option><option>Duplicate listing</option><option>Wrong price or details</option><option>Already rented</option><option>Suspicious owner</option></select></label><button class="btn full">${t('Report listing')}</button></form>`};
 F.fRep=async form=>{const id=form.dataset.id;const l=db().listings.find(x=>x.id===id)||{};const rid=uid();
  try{await setDoc(doc(fdb,'reports',rid),{listingId:id,listingTitle:l.title||'',by:S.user.id,byName:(me()||{}).name||'',reason:document.getElementById('rrs').value,date:now()});notify('admin','A listing was reported: '+(l.title||id));toast('Report sent to the GharDar team');document.getElementById('repBox').innerHTML=''}catch(e){onErr(e)}};
@@ -122,6 +181,7 @@ CH.fdist=()=>{read();S.f.city='';S.f.taluka='';render()};
 ['farea','fmin','fmax','fdmax'].forEach(id=>CH['input:'+id]=()=>{read();upd()});
 CH.hdist=el=>{S.f.district=el.value;render()};
 CH['input:hq']=el=>{S.f.q=el.value};
+CH['input:sq']=el=>{S.f.q=el.value.trim();upd()};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hq'){S.f.q=e.target.value;go('search')}});
 
 /* share, zoom, shared links */
