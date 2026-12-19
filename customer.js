@@ -215,7 +215,7 @@ F.wsearch=f=>{const q=(f.querySelector('input')||{}).value||'';resetF();S.f.q=q.
 
 A.hsearch=()=>{const el=document.getElementById('hq');S.f.q=el?el.value.trim():S.f.q;go('search')};
 
-A.postany=()=>{if(!S.user){S.portal='customer';go('login');return}go('post')};
+A.postany=()=>{if(!S.user){S.portal='customer';go('login');return}go('request')};
 V.post=()=>{const card=(act,r,ic,ttl,sub)=>`<button class="mcard" data-act="${act}" ${r?`data-r="${r}"`:''}><span class="mi">${ic}</span><span class="mt"><b>${t(ttl)}</b><small>${t(sub)}</small></span><span class="ma">›</span></button>`;
  return topbar(t('Post your ad'),{back:1})+`<main class="wmenu">${verifyBadge()}
  ${card('go','add','🏠','Rent out a home or room','Flat, room, PG, hostel')}
@@ -310,3 +310,23 @@ V.guide=()=>topbar(t('City guide'),{back:1})+`<main>
 </ol></section>
 </main>`+nav();
 V.offers=()=>{const os=liveOffers();return topbar(t('Local offers'))+`<main><p class="muted" style="margin:4px 0 0">${t('Shops and services near you')}</p><div class="olist">${os.length?os.map(offerCard).join(''):`<div class="empty">${t('No active offers')}</div>`}</div></main>`+nav()};
+
+/* Customer service request: a customer says what they need. Staff read it in the Firebase console (or the admin tools) and help find a provider. */
+V.request=()=>{const u=me();if(!u)return V.welcome();
+ const opts=SVC.map(c=>[c[0],catName(c[0])]).concat([['other',t('Other services')]]);
+ return topbar(t('Request a service'),{back:1})+`<main><div class="note">${t('Tell us what you need. Our team will look at it and help you find a provider.')}</div>
+ <form id="fReq" class="grid" style="margin-top:12px"><label>${t('What service do you need?')}${selectHtml('rqsvc',opts,'',t('Select service'))}</label>
+ <label>${t('Describe what you need')}<textarea id="rqwhat" maxlength="300" required placeholder="${t('e.g. Kitchen tap leaking, need plumber this week')}"></textarea></label>
+ <div class="two"><label>${t('District')}${selectHtml('rqdist',DISTRICT_NAMES,'',t('Select'))}</label><label>${t('City')}<input id="rqcity" placeholder="${t('Town or village')}"></label></div>
+ <label>${t('Area (optional)')}<input id="rqarea"></label>
+ <label>${t('Budget (optional)')}<input id="rqbud" inputmode="numeric" placeholder="₹"></label>
+ <label>${t('Mobile number')}<input id="rqmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}" required></label>
+ <button class="btn full">${t('Send request')}</button></form></main>`+nav()};
+F.fReq=async()=>{const u=me();if(!u){go('login');return}
+ const g=id=>(document.getElementById(id)?.value||'').trim();
+ const svc=g('rqsvc'),what=g('rqwhat'),dist=g('rqdist'),city=g('rqcity'),area=g('rqarea'),bud=g('rqbud').replace(/\D/g,''),mob=g('rqmob').replace(/\D/g,'').slice(-10);
+ if(!svc){toast(t('Select service'));return}
+ if(mob.length!==10){toast(t('Enter a valid 10-digit mobile number'));return}
+ const id=uid();
+ const r={id,by:u.id,byName:u.name||'',mobile:mob,svc,what,district:dist,city,area,budget:bud?+bud:'',status:'open',date:now()};
+ try{await setDoc(doc(fdb,'requests',id),r);notify('admin',`New service request: ${catName(svc)} in ${city||dist||STATE}.`);toast(t('Request sent. We will contact you soon.'));go('home',{},false)}catch(e){onErr(e)}};
