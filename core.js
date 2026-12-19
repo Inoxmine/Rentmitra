@@ -304,7 +304,7 @@ V.profile=()=>{const u=me();if(!u)return V.welcome();const roleName={customer:t(
  <form id="fProfile" class="grid"><label>${t('Full name')}<input id="pname" value="${esc(u.name)}" required></label><label>${t('Mobile number')}<input id="pmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}"></label>
  <button class="btn full">${t('Save')}</button></form>
  ${isUser()?`<button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>`:''}
- <button class="btn ghost full" data-act="go" data-r="favs">${t('Favourites')}</button><button class="btn ghost full" data-act="lang">${t('Language')}: ${LANG==='en'?'English → मराठी':'मराठी → English'}</button><button class="btn ghost full" data-act="go" data-r="notifs">${t('Notifications')}</button><button class="btn ghost full" data-act="go" data-r="help">${t('Help and support')}</button><button class="btn ghost full" data-act="go" data-r="privacy">${t('Privacy and terms')}</button>${u.role==='customer'||u.role==='owner'?`<button class="btn ghost full" data-act="go" data-r="delacc">${t('Delete account')}</button>`:''}<button class="btn bad full" data-act="logout">${t('Log out')}</button></main>`+nav()};
+ <button class="btn ghost full" data-act="go" data-r="favs">${t('Favourites')}</button>${(me()&&(me().role==='customer'||me().role==='owner'))?`<button class="btn ghost full" data-act="go" data-r="delacc">${t('Delete account')}</button>`:''}<button class="btn ghost full" data-act="lang">${t('Language')}: ${LANG==='en'?'English → मराठी':'मराठी → English'}</button><button class="btn ghost full" data-act="go" data-r="notifs">${t('Notifications')}</button><button class="btn ghost full" data-act="go" data-r="help">${t('Help and support')}</button><button class="btn ghost full" data-act="go" data-r="privacy">${t('Privacy and terms')}</button>${u.role==='customer'||u.role==='owner'?`<button class="btn ghost full" data-act="go" data-r="delacc">${t('Delete account')}</button>`:''}<button class="btn bad full" data-act="logout">${t('Log out')}</button></main>`+nav()};
 F.fProfile=async()=>{const u=me();const name=document.getElementById('pname').value.trim(),mobile=document.getElementById('pmob').value.trim();
  u.name=name;u.mobile=mobile;
  try{await updateDoc(doc(fdb,'users',u.id),{name,mobile});if(u.role==='owner'||u.role==='customer')await updateDoc(doc(fdb,'profiles',u.id),{name});toast('Saved');render()}catch(e){onErr(e)}};
@@ -376,7 +376,7 @@ V.delacc=()=>{const u=me();if(!u||!(u.role==='customer'||u.role==='owner'))retur
  ${pw?`<label>${t('Password')} <span class="muted">(ओळख पटवण्यासाठी)</span><input id="dpw" type="password" required autocomplete="current-password"></label>`:`<div class="muted">Google खात्यासाठी "हटवा" दाबल्यावर Google ची विंडो उघडेल.</div>`}
  <label>टाइप करा <b>DELETE</b><input id="dconf" autocomplete="off" placeholder="DELETE"></label>
  <button id="dBtn" class="btn bad full" disabled>${t('Delete account')}</button></form></main>`+nav()};
-CH.dconf=el=>{const b=document.getElementById('dBtn');if(b)b.disabled=el.value.trim()!=='DELETE'};
+CH['input:dconf']=el=>{const b=document.getElementById('dBtn');if(b)b.disabled=el.value.trim()!=='DELETE'};
 F.fDelAcc=async()=>{const u=me();if(!u||!(u.role==='customer'||u.role==='owner'))return;
  if(document.getElementById('dconf')?.value.trim()!=='DELETE'){toast('DELETE टाइप करा');return}
  const user=auth.currentUser;if(!user)return;
@@ -399,6 +399,6 @@ F.fDelAcc=async()=>{const u=me();if(!u||!(u.role==='customer'||u.role==='owner')
   S.user=null;S.hist=[];toast('खाते हटवले · Account deleted');go('welcome',{},false);
  }catch(e){
   const c=(e&&e.code)||'';
-  const msg=c.includes('wrong-password')||c.includes('invalid-credential')?'पासवर्ड चुकीचा आहे. पुन्हा प्रयत्न करा.':c.includes('popup-closed')||c.includes('cancelled')?'Google विंडो बंद झाली. पुन्हा प्रयत्न करा.':'खाते हटवता आले नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.';
+  const msg=c.includes('wrong-password')||c.includes('invalid-credential')?'पासवर्ड चुकीचा आहे. पुन्हा प्रयत्न करा.':c.includes('popup-closed')||c.includes('cancelled')?'Google विंडो बंद झाली. पुन्हा प्रयत्न करा.':'खाते हटवता आले नाही ('+(c||'error')+'). थोड्या वेळाने पुन्हा प्रयत्न करा.';
   toast(msg);if(btn){btn.disabled=false;btn.textContent=t('Delete account')}
  }};
