@@ -2,7 +2,7 @@
 import {dropListing} from './core.js';
 import {pickerInit} from './geo.js';
 import {BIZF} from './services.js';
-import {verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName,AMEN,needMobile} from './core.js';
+import {PAYMENTS_ON,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,selectHtml,toast,uid,now,DAY,fdb,doc,setDoc,onErr,notify,expAt,daysLeft,stateOf,statusPill,placeOf,isFeat,newEnq,markEnqSeen,threadUnread,SVC,SUBS,subName,AMEN,needMobile} from './core.js';
 
 const clk=(id,type)=>(DB.mem.clicks||[]).filter(c=>c.listingId===id&&c.type===type).length;
 const mine=()=>db().listings.filter(l=>l.ownerId===S.user.id).sort((a,b)=>(b.created||0)-(a.created||0));
@@ -14,7 +14,7 @@ V.dash=()=>{const ls=mine(),es=db().enquiries.filter(e=>e.ownerId===S.user.id),o
  ${newEnq()?`<div class="note"><b>${newEnq()}</b> ${t('New enquiries')} <button class="link" data-act="go" data-r="oenq">${t('View')}</button></div>`:''}
  ${soon.map(l=>`<div class="note warn">${daysLeft(l)>0?`"${esc(l.title)}" expires in ${daysLeft(l)} day(s).`:`"${esc(l.title)}" has expired and is hidden.`} <button class="link" data-act="renew" data-id="${l.id}">${t('Renew')}</button></div>`).join('')}
  <div class="stats"><button class="stat s-all" data-act="stat" data-v="all"><b>${ls.length}</b>${t('Total listings')}</button><button class="stat s-ok" data-act="stat" data-v="approved"><b>${ls.filter(l=>stateOf(l)==='approved').length}</b>${t('Approved')}</button><button class="stat s-warn" data-act="stat" data-v="pending"><b>${ls.filter(l=>l.status==='pending').length}</b>${t('Pending')}</button><button class="stat s-nav" data-act="stat" data-v="all"><b>${ls.reduce((a,l)=>a+(l.views||0),0)}</b>${t('Views')}</button><button class="stat s-or" data-act="stat" data-v="oenq"><b>${es.length}</b>${t('Enquiries')}</button></div>
- <button class="btn ghost full" data-act="go" data-r="oenq">💬 ${t('Enquiries on my listings')}${newEnq()?' <b>•</b>':''}</button><button class="btn ghost full" data-act="go" data-r="enquiries">${t('My enquiries')}</button><button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn ghost full" data-act="go" data-r="addsvc">+ ${t('Add Service')}</button><button class="btn ghost full" data-act="go" data-r="receipt">${t('Rent receipt')}</button><button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>
+ <button class="btn ghost full" data-act="go" data-r="oenq">💬 ${t('Enquiries on my listings')}${newEnq()?' <b>•</b>':''}</button><button class="btn ghost full" data-act="go" data-r="enquiries">${t('My enquiries')}</button><button class="btn full" data-act="nav" data-r="add">+ ${t('Add Property')}</button><button class="btn ghost full" data-act="go" data-r="addsvc">+ ${t('Add Service')}</button><button class="btn ghost full" data-act="go" data-r="receipt">${t('Rent receipt')}</button>${PAYMENTS_ON?`<button class="btn navy full" data-act="go" data-r="plans">${t('Plans and payments')}</button>`:''}
  <div class="muted">${set.maxFree>0?'Free plan: up to '+set.maxFree+' listings':t('Free launch period: no listing limit')}${brokerActive()?'. Broker plan active until '+dt(o.brokerUntil)+'.':'.'}</div></main>`+nav()};
 
 const TABS=[['all','All'],['pending','Pending'],['approved','Approved'],['rejected','Rejected'],['suspended','Suspended'],['expired','Expired']];
@@ -32,7 +32,7 @@ A.avail=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);l.avail=!l.avail;
 A.del=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);if(!l)return;
  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.sure='';b.textContent=t('Delete')},3000);return}
  db().listings=db().listings.filter(x=>x.id!==id);dropListing(id);DB.save();toast('Deleted');render()};
-A.renew=b=>go('plans',{listingId:b.dataset.id});
+A.renew=b=>{if(PAYMENTS_ON)return go('plans',{listingId:b.dataset.id});const l=db().listings.find(x=>x.id===b.dataset.id);if(!l)return;notify('admin','Renewal request: "'+l.title+'" from '+((me()||{}).name||'owner'));toast('Renewal request sent to the GharDar team.')};
 
 /* ---- Shared 'step wizard' helpers, used by Add property and Add service ---- */
 const W={form:'fAdd',steps:[],reqs:[]};
@@ -173,7 +173,7 @@ F.fAdd=async form=>{setW('fAdd',PSTEP,reqsFor(PK));const id=form.dataset.id,own=
  for(let n=1;n<=PSTEP.length;n++){const b=pFirstBad(n);if(b){pShow(n);toast(t('Please fill')+': '+t(b[1]));document.getElementById(b[0])?.focus?.();return}}
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
-  if(set.maxFree>0&&all.length>=set.maxFree&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
+  if(set.maxFree>0&&all.length>=set.maxFree&&!brokerActive()){toast(PAYMENTS_ON?'Free limit reached. See Plans and payments.':'Free listing limit reached. Contact the GharDar team.');return}}
  const files=[...document.getElementById('aphotos').files].slice(0,4);const photos=(await Promise.all(files.map(shrink))).filter(Boolean);
  const radio=n=>(document.querySelector(`#fAdd input[name="${n}"]:checked`)||{}).value||'';
  const checks=n=>[...document.querySelectorAll(`#fAdd input[name="${n}"]:checked`)].map(x=>x.value);
@@ -326,7 +326,7 @@ F.fSvc=async form=>{setW('fSvc',SSTEP,SREQ,svcStepCheck);const id=form.dataset.i
  for(let n=1;n<=SSTEP.length;n++){const b=pFirstBad(n);if(b){pShow(n);toast(t('Please fill')+': '+t(b[1]));document.getElementById(b[0])?.focus?.();return}}
  if(!id){const all=db().listings.filter(l=>l.ownerId===own);
   if(all.some(l=>l.title.toLowerCase()===title.toLowerCase()&&(l.area||'').toLowerCase()===area.toLowerCase())){toast('You already have a listing like this');return}
-  if(set.maxFree>0&&all.length>=set.maxFree&&!brokerActive()){toast('Free limit reached. See Plans and payments.');return}}
+  if(set.maxFree>0&&all.length>=set.maxFree&&!brokerActive()){toast(PAYMENTS_ON?'Free limit reached. See Plans and payments.':'Free listing limit reached. Contact the GharDar team.');return}}
  const subs=[...document.querySelectorAll('input[name=ssub]:checked')].map(x=>x.value);
  const pe=svcStepCheck(2);if(pe){pShow(2);toast(pe);return}
  const cat=g('scat');const sell=cat==='svc_sell';
@@ -354,7 +354,7 @@ V.oenq=()=>{markEnqSeen();const es=db().enquiries.filter(e=>e.ownerId===S.user.i
  return topbar(t('Enquiries'))+`<main>${es.length?es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId)||{title:e.listingTitle};return `<div class="card pad grid" style="gap:6px"><b>${esc(l.title)}</b><div class="muted">${esc(e.customerName||'Customer')} · +91 ${esc(e.customerMobile||'')} · ${dt(e.date)}</div><div>${esc(e.msg)}</div><div class="row"><button class="btn sm" data-act="chat" data-id="${e.id}">${t('Chat')}${threadUnread(e.id)?' ('+threadUnread(e.id)+')':''}</button>${e.customerMobile?`<a class="btn navy sm" href="tel:+91${esc(e.customerMobile)}">${t('Call')}</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(e.customerMobile)}">${t('WhatsApp')}</a>`:''}</div></div>`}).join(''):`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
 
 /* ===== Plans and payments: the owner pays by UPI and enters the reference; the Founder/Admin verifies it manually ===== */
-V.plans=()=>{const set=db().settings;const plans=db().plans.filter(p=>p.active!==false).sort((a,b)=>a.price-b.price);const ls=mine().filter(l=>l.status==='approved');const pays=db().payments.filter(p=>p.ownerId===S.user.id).sort((a,b)=>b.createdAt-a.createdAt);
+V.plans=()=>{if(!PAYMENTS_ON)return V.dash();const set=db().settings;const plans=db().plans.filter(p=>p.active!==false).sort((a,b)=>a.price-b.price);const ls=mine().filter(l=>l.status==='approved');const pays=db().payments.filter(p=>p.ownerId===S.user.id).sort((a,b)=>b.createdAt-a.createdAt);
  const pre=S.p.listingId;
  return topbar(t('Plans and payments'),{back:1})+`<main>${plans.length?`<div class="note">${set.upi?`Pay by UPI to <b>${esc(set.upi)}</b>, then enter the UPI reference number below. `:'The payment details have not been added yet. Ask the GharDar team. '}${esc(set.payNote||'')} A payment counts only after the team verifies it.</div>
  <form id="fPay" class="grid"><label>Plan<select id="payplan">${plans.map(p=>`<option value="${p.id}">${esc(p.name)} · ${p.days} days · ${inr(p.price)}</option>`).join('')}</select></label>
