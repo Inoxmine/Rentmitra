@@ -52,7 +52,8 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
   ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${hsec(t('विक्रीसाठी'),db().listings.filter(l=>isLive(l)&&l.purpose==='sell').slice(0,10),'')}${hsec(t('Home Rent'),ap.slice(0,10),`<button class="btn ghost sm" data-act="go" data-r="search">${t('See all')}</button>`)}${hsec('🚐 '+t('Travel and Vehicles'),svcOf('svc_travel'),`<button class="btn ghost sm" data-act="svc" data-v="svc_travel">${t('See all')}</button>`)}${hsec('🏡 मालमत्ता विक्री',svcOf('svc_sell'),`<button class="btn ghost sm" data-act="svc" data-v="svc_sell">${t('See all')}</button>`)}${hsec('🏪 '+t('Shop and Business Ads'),svcOf('svc_biz'),`<button class="btn ghost sm" data-act="svc" data-v="svc_biz">${t('See all')}</button>`)}${hsec(t('Other services'),otherSvc(),'')}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
  return topbar(t('Search'))+`<main><div class="grid"><div class="note">${STATE}</div>
- <label>${t('Deal type')}${selectHtml('fdeal',[['rent','For rent (homes)'],['pg','PG / hostel'],['sell','For sale']],f.deal,t('Rent and PG'))}</label>
+ <div class="dtabs" role="tablist" aria-label="${t('Deal type')}">${[['','Rent & PG'],['rent','Rent'],['pg','PG'],['sell','Sale']].map(([v,l])=>`<button type="button" role="tab" class="${(f.deal||'')===v?'on':''}" data-act="dealtab" data-v="${v}">${t(l)}</button>`).join('')}</div>
+ <label hidden>${t('Deal type')}${selectHtml('fdeal',[['rent','For rent (homes)'],['pg','PG / hostel'],['sell','For sale']],f.deal,t('Rent and PG'))}</label>
  <div class="two"><label>${t('District')}${selectHtml('fdist',DISTRICT_NAMES,f.district,t('All'))}</label><label>${t('City')}${selectHtml('fcity',cities,f.city,t('All'))}</label></div>
  ${f.district==='Kolhapur'?`<label>${t('Taluka')}${selectHtml('ftal',KOLHAPUR_TALUKAS.map(x=>[x,x]),f.taluka,t('All'))}</label>`:''}
  <label>${t('Location / area')}<input id="farea" value="${esc(f.area)}" placeholder="e.g. Station Road"></label>
@@ -85,7 +86,7 @@ const factsBox=l=>{const r=[];const add=(k,v)=>{if(v!==undefined&&v!==null&&v!==
 V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l){const hs=hydState(S.p.id);if(!hs)needIds([S.p.id]);return topbar('',{back:1})+(hs==='done'?'<main class="empty">Not found</main>':'<main class="empty"><span class="spin"></span> लोड होत आहे…</main>')}if(l.kind==='service')return V.sdetail(l);setTimeout(()=>mapInit(l),60);const o=db().users.find(u=>u.id===l.ownerId)||{};const u=me();
  const canCall=o.showPhone!==false&&o.mobile&&u;const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
- <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
+ <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}<button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share on WhatsApp')}</button></div>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}${statusPill(l)}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Rented out')}</span></div>
  <div class="muted">${esc(placeOf(l))}${l.address?' · '+esc(l.address):''}</div>
  <div class="muted">शेवटचा बदल: ${dt(l.updated||l.created)}</div>
@@ -107,6 +108,7 @@ A.open=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);
  if(l&&S.user&&isUser()&&isLive(l)&&typeof l.views==='number'){l.views++;DB.last['listings/'+id]=JSON.stringify(l);updateDoc(doc(fdb,'listings',id),{views:increment(1)}).catch(()=>{})}go('detail',{id})};
 A.fav=b=>{if(!S.user){go('login');return}const u=me(),id=b.dataset.id;u.saved=(u.saved||[]).includes(id)?u.saved.filter(x=>x!==id):[...(u.saved||[]),id];updateDoc(doc(fdb,'users',u.id),{saved:u.saved}).catch(onErr);render()};
 A.hcat=b=>{resetF();S.f.cat=b.dataset.v;go('search')};
+A.dealtab=b=>{S.f.deal=b.dataset.v;go('search',{},false)};
 A.ftype=b=>{const d=b.dataset.v;if(d==='biz'){go('services',{cat:'svc_biz',dist:'',sub:''});return}resetF();S.f.deal=d;go('search')};
 A.resetf=()=>{resetF();render()};
 A.report=b=>{document.getElementById('repBox').innerHTML=`<form id="fRep" class="grid" data-id="${b.dataset.id}"><label>Reason<select id="rrs"><option>Fake listing</option><option>Duplicate listing</option><option>Wrong price or details</option><option>Already rented</option><option>Suspicious owner</option></select></label><button class="btn full">${t('Report listing')}</button></form>`};
