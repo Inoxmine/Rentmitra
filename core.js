@@ -310,17 +310,17 @@ F.fReg=async()=>{const g=id=>document.getElementById(id).value.trim();const m=g(
 
 /* ===== Shared screens ===== */
 V.profile=()=>{const u=me();if(!u)return V.welcome();const roleName={customer:t('Member'),owner:t('Member'),admin:'Admin',founder:'Founder'}[u.role];
- const grp=(h,body)=>`<section class="pgrp"><h4>${h}</h4><div class="plist">${body}</div></section>`;
- const row=(act,ic,label)=>`<button class="prow" data-act="go" data-r="${act}"><span class="pi">${ic}</span><span class="pl">${label}</span><span class="pa">›</span></button>`;
+ const grp=(h,body)=>`<section class="pro-grp"><h4>${h}</h4><div class="pro-list">${body}</div></section>`;
+ const row=(act,ic,label)=>`<button class="pro-row" data-act="go" data-r="${act}"><span class="pro-ic">${ic}</span><span class="pro-lbl">${label}</span><span class="pro-arr">›</span></button>`;
  const canDel=u.role==='customer'||u.role==='owner';
  return topbar(t('Profile'))+`<main>
- <div class="pcard"><span class="pav">${esc((u.name||'U').trim().charAt(0).toUpperCase())}</span><div style="min-width:0"><b>${esc(u.name)}</b><div class="muted">${roleName}${u.verified?' · ✔ '+t('Verified owner'):''}</div><div class="muted" style="overflow-wrap:anywhere">${esc(u.email)}</div></div></div>
- ${grp(t('Account'),`<form id="fProfile" class="grid pform"><label>${t('Full name')}<input id="pname" value="${esc(u.name)}" required></label><label>${t('Mobile number')}<input id="pmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}"></label><button class="btn full">${t('Save')}</button></form>
+ <div class="pro-card"><span class="pro-av">${esc((u.name||'U').trim().charAt(0).toUpperCase())}</span><div style="min-width:0"><b>${esc(u.name)}</b><div class="muted">${roleName}${u.verified?' · ✔ '+t('Verified owner'):''}</div><div class="muted" style="overflow-wrap:anywhere">${esc(u.email)}</div></div></div>
+ ${grp(t('Account'),`<form id="fProfile" class="grid pro-form"><label>${t('Full name')}<input id="pname" value="${esc(u.name)}" required></label><label>${t('Mobile number')}<input id="pmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}"></label><button class="btn full">${t('Save')}</button></form>
   ${PAYMENTS_ON&&isUser()?row('plans','💳',t('Plans and payments')):''}${row('favs','♡',t('Favourites'))}${row('notifs','🔔',t('Notifications'))}${canDel?row('delacc','🗑️',t('Delete account')):''}`)}
- ${grp(t('Preferences'),`<button class="prow" data-act="lang"><span class="pi">🌐</span><span class="pl">${t('Language')}</span><span class="pv">${LANG==='en'?'English → मराठी':'मराठी → English'}</span><span class="pa">›</span></button>
-  <div class="pthm"><span class="pl">${t('Theme')}</span><div class="chips">${[['system','Auto'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button class="${getTheme()===v?'on':''}" data-act="theme" data-v="${v}">${t(l)}</button>`).join('')}</div></div>`)}
+ ${grp(t('Preferences'),`<button class="pro-row" data-act="lang"><span class="pro-ic">🌐</span><span class="pro-lbl">${t('Language')}</span><span class="pro-val">${LANG==='en'?'English → मराठी':'मराठी → English'}</span><span class="pro-arr">›</span></button>
+  <div class="pro-theme"><span class="pro-lbl">${t('Theme')}</span><div class="chips">${[['system','Auto'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button class="${getTheme()===v?'on':''}" data-act="theme" data-v="${v}">${t(l)}</button>`).join('')}</div></div>`)}
  ${grp(t('Help'),row('about','ℹ️',t('About us'))+row('contact','📞',t('Contact us'))+row('help','❓',t('Help and support'))+row('privacy','📄',t('Privacy and terms')))}
- <button class="btn bad full plogout" data-act="logout">${t('Log out')}</button></main>`+nav()};
+ <button class="btn bad full pro-logout" data-act="logout">${t('Log out')}</button></main>`+nav()};
 F.fProfile=async()=>{const u=me();const name=document.getElementById('pname').value.trim(),mobile=document.getElementById('pmob').value.trim();
  u.name=name;u.mobile=mobile;
  try{await updateDoc(doc(fdb,'users',u.id),{name,mobile});if(u.role==='owner'||u.role==='customer')await updateDoc(doc(fdb,'profiles',u.id),{name});toast('Saved');render()}catch(e){onErr(e)}};

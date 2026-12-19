@@ -100,7 +100,7 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l){const hs=hydSt
  ${factsBox(l)}
  ${areaInsight(l)}
  <p style="margin:0">${esc(l.desc)}</p>
- <div class="card pad owner"><span class="oav">${esc((o.name||'O').trim().charAt(0).toUpperCase())}</span><div><b>${esc(o.name||'Owner')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):t('Not verified yet')}</div></div></div>
+ <div class="card pad own-card"><span class="oav">${esc((o.name||'O').trim().charAt(0).toUpperCase())}</span><div><b>${esc(o.name||'Owner')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):t('Not verified yet')}</div></div></div>
  ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The owner keeps the phone number private. Send an enquiry below.</div>`}
  ${needMobile(u)}<form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, is this property still available?</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><div class="note warn"><b>भेटीआधी सावधान:</b> भेटीआधी कोणालाही advance किंवा token पैसे देऊ नका. मालमत्ता प्रत्यक्ष पाहा, मालकाची ओळख आणि कागदपत्रे तपासा, आणि लेखी करार करा.</div>${amenHtml(l)}${revPlace(l)}<button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}
