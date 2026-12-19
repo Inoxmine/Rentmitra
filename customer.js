@@ -36,13 +36,6 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
    <button class="btn full" data-act="hsearch" style="margin-top:10px">🔍 ${t('Search')}</button>
   </section>
   <div class="qgrid"><button data-act="dealtab" data-v="rent"><span class="qi">🔑</span>${t('Rent')}</button><button data-act="dealtab" data-v="sell"><span class="qi o">🏷️</span>${t('Buy / Sell')}</button><button data-act="dealtab" data-v="pg"><span class="qi">🛏️</span>PG</button><button data-act="ftype" data-v="biz"><span class="qi o">🏪</span>${t('Shops')}</button></div>
-  <h3 style="margin:14px 0 8px">${t('Find by type')}</h3>
-  <div class="ftypes">
-   <button class="ftype" data-act="ftype" data-v="rent"><b>${t('घर भाड्याने')}</b><span>${t('Homes for rent')}</span></button>
-   <button class="ftype" data-act="ftype" data-v="pg"><b>${t('PG / हॉस्टेल')}</b><span>${t('PG and hostels')}</span></button>
-   <button class="ftype" data-act="ftype" data-v="biz"><b>${t('दुकान व कार्यालय')}</b><span>${t('Shops and offices')}</span></button>
-   <button class="ftype" data-act="ftype" data-v="sell"><b>${t('विक्रीसाठी')}</b><span>${t('For sale')}</span></button>
-  </div>
   <button class="season" data-act="svc" data-v="${season.c}"><span>${season.i}</span><b>${esc(season.t)}</b><span>›</span></button>
   <div class="trust"><span>✔ ${verN} verified</span>${liveN?`<span>${liveN} live listings</span>`:''}</div>
   <h3 style="margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center">${t('Services')}<button class="btn ghost sm" data-act="go" data-r="allsvc">${t('See all')}</button></h3>
