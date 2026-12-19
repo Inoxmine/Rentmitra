@@ -433,3 +433,5 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .ctile[hidden]{display:none}
 .cgrid.g3{grid-template-columns:repeat(3,1fr)}
 .asq{width:100%;box-sizing:border-box;margin:4px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);font:inherit;font-size:15px}
+.qgrid.two{grid-template-columns:1fr 1fr}
+.qgrid.two button{flex-direction:row;justify-content:flex-start;padding:12px;font-size:14px;line-height:1.2}
