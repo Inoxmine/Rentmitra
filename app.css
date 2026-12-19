@@ -318,10 +318,10 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .season b{flex:1;font-size:14px;font-weight:600}
 .trust{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted)}
 .trust span{background:var(--surface);border-radius:999px;padding:4px 10px}
-.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .ctile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--fg);font:inherit;font-size:12px;text-align:center;min-width:0}
 .ctile .ci{font-size:24px;width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--surface)}
-.ctile span:last-child{line-height:1.2;overflow-wrap:anywhere}
+.ctile span:last-child{line-height:1.2;overflow-wrap:break-word}
 @media (max-width:360px){.cgrid{grid-template-columns:repeat(3,1fr)}}
 
 /* ---- Property add form: 6-step wizard ---- */
