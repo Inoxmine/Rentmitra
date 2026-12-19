@@ -35,6 +35,13 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
    <button class="btn full" data-act="hsearch" style="margin-top:10px">🔍 ${t('Search')}</button>
   </section>
   <div class="cta3"><button class="pri" data-act="go" data-r="search">🏠 ${t('Home Rent')}</button><button data-act="svc" data-v="svc_repair">🛠️ ${t('Services')}</button><button data-act="postany">+ ${t('Post your ad')}</button></div>
+  <h3 style="margin:14px 0 8px">${t('Find by type')}</h3>
+  <div class="ftypes">
+   <button class="ftype" data-act="ftype" data-v="rent"><b>${t('घर भाड्याने')}</b><span>${t('Homes for rent')}</span></button>
+   <button class="ftype" data-act="ftype" data-v="pg"><b>${t('PG / हॉस्टेल')}</b><span>${t('PG and hostels')}</span></button>
+   <button class="ftype" data-act="ftype" data-v="biz"><b>${t('दुकान व कार्यालय')}</b><span>${t('Shops and offices')}</span></button>
+   <button class="ftype" data-act="ftype" data-v="sell"><b>${t('विक्रीसाठी')}</b><span>${t('For sale')}</span></button>
+  </div>
   <button class="season" data-act="svc" data-v="${season.c}"><span>${season.i}</span><b>${esc(season.t)}</b><span>›</span></button>
   <div class="trust"><span>✔ ${verN} verified</span>${liveN?`<span>${liveN} live listings</span>`:''}</div>
   <h3 style="margin:14px 0 8px">${t('Services')}</h3>
@@ -100,6 +107,7 @@ A.open=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);
  if(l&&S.user&&isUser()&&isLive(l)&&typeof l.views==='number'){l.views++;DB.last['listings/'+id]=JSON.stringify(l);updateDoc(doc(fdb,'listings',id),{views:increment(1)}).catch(()=>{})}go('detail',{id})};
 A.fav=b=>{if(!S.user){go('login');return}const u=me(),id=b.dataset.id;u.saved=(u.saved||[]).includes(id)?u.saved.filter(x=>x!==id):[...(u.saved||[]),id];updateDoc(doc(fdb,'users',u.id),{saved:u.saved}).catch(onErr);render()};
 A.hcat=b=>{resetF();S.f.cat=b.dataset.v;go('search')};
+A.ftype=b=>{const d=b.dataset.v;if(d==='biz'){go('services',{cat:'svc_biz',dist:'',sub:''});return}resetF();S.f.deal=d;go('search')};
 A.resetf=()=>{resetF();render()};
 A.report=b=>{document.getElementById('repBox').innerHTML=`<form id="fRep" class="grid" data-id="${b.dataset.id}"><label>Reason<select id="rrs"><option>Fake listing</option><option>Duplicate listing</option><option>Wrong price or details</option><option>Already rented</option><option>Suspicious owner</option></select></label><button class="btn full">${t('Report listing')}</button></form>`};
 F.fRep=async form=>{const id=form.dataset.id;const l=db().listings.find(x=>x.id===id)||{};const rid=uid();
