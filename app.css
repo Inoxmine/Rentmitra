@@ -459,3 +459,4 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .ocard .ttl{font-weight:700;font-size:15px;line-height:1.25}
 .ocard .loc{font-size:13px;color:var(--muted)}
 .ocard .ov{font-size:12px}
+.lrow .ph{display:grid;place-items:center;height:100%;font-size:36px}
