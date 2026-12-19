@@ -451,3 +451,11 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .pthm{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
 .pthm .chips{margin:0}
 .plogout{margin-top:22px}
+.olist{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.ocard{display:flex;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;color:var(--fg)}
+.ocard .ob{width:92px;flex:none;background:var(--orange);color:var(--orange-fg);display:grid;place-items:center;padding:10px;text-align:center;font-weight:800;font-size:15px;line-height:1.15;overflow-wrap:anywhere}
+.ocard .oi{flex:1;min-width:0;padding:12px 14px;display:flex;flex-direction:column;gap:3px;justify-content:center}
+.ocard .kind{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ocard .ttl{font-weight:700;font-size:15px;line-height:1.25}
+.ocard .loc{font-size:13px;color:var(--muted)}
+.ocard .ov{font-size:12px}

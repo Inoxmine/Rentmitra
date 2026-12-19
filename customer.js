@@ -18,7 +18,7 @@ function filtered(){const f=S.f;const q=f.q.toLowerCase(),ar=f.area.toLowerCase(
 const rowcard=l=>`<article class="lrow" data-act="open" data-id="${l.id}" role="button" tabindex="0"><div class="lim"><img src="${imgs(l)[0]}" alt="" loading="lazy"><span class="tg">${l.purpose==='sell'?t('For sale'):l.purpose==='pg'?t('PG'):t('For rent')}</span></div><div class="lb2"><div class="pr">${inr(l.rent)}<small>${l.purpose==='sell'?'':'/'+t('mo')}</small></div><div class="tt">${esc(l.title)}</div><div class="lc2">📍 ${esc(placeOf(l))}</div><div class="lc2">${[l.bhk?l.bhk+' BHK':'',l.furn?esc(l.furn):''].filter(Boolean).join(' · ')}</div></div></article>`;
 V.searchResults=()=>{const r=filtered();feedAuto('pub',r.length,12);return (r.length?`<div class="rows">${r.map(rowcard).join('')}</div>`:`<div class="empty">${t('No properties found')}</div>`)+`<div class="feedbar">${feedBtn('pub')}</div>`};
 
-const offerCard=o=>{const l=db().listings.find(x=>x.id===o.listingId)||{};return `<article class="card pad grid" data-act="open" data-id="${o.listingId}" style="cursor:pointer;gap:4px"><div class="kind">${esc(l.title||'')}</div><div class="ttl">${esc(o.title)}</div>${o.discount?`<div><span class="pill or">${esc(o.discount)}</span></div>`:''}${o.desc?`<div class="loc">${esc(o.desc)}</div>`:''}<div class="muted">${t('Valid till')}: ${dt(o.expiresAt)}</div></article>`};
+const offerCard=o=>{const l=db().listings.find(x=>x.id===o.listingId)||{};return `<article class="ocard" data-act="open" data-id="${o.listingId}" role="button" tabindex="0"><div class="ob">${o.discount?esc(o.discount):'🎁'}</div><div class="oi"><div class="kind">${esc(l.title||'')}</div><div class="ttl">${esc(o.title)}</div>${o.desc?`<div class="loc">${esc(o.desc)}</div>`:''}<div class="muted ov">${t('Valid till')}: ${dt(o.expiresAt)}</div></div></article>`};
 const svcAll=()=>db().listings.filter(isLive).filter(l=>l.kind==='service'&&(!S.f.district||distOf(l)===S.f.district)).sort((a,b)=>isFeat(b)-isFeat(a)||(b.created||0)-(a.created||0));
 const svcOf=c=>svcAll().filter(l=>l.cat===c).slice(0,10);
 const otherSvc=()=>svcAll().filter(l=>l.cat!=='svc_travel'&&l.cat!=='svc_biz'&&l.cat!=='svc_sell').slice(0,10);
@@ -256,4 +256,4 @@ V.guide=()=>topbar(t('City guide'),{back:1})+`<main>
 <li>स्थानिक पोलीस ठाण्याचा नंबर फोनमध्ये सेव्ह करा.</li>
 </ol></section>
 </main>`+nav();
-V.offers=()=>{const os=liveOffers();return topbar(t('Local offers'))+`<main><div class="grid">${os.length?os.map(offerCard).join(''):`<div class="empty">${t('No active offers')}</div>`}</div></main>`+nav()};
+V.offers=()=>{const os=liveOffers();return topbar(t('Local offers'))+`<main><p class="muted" style="margin:4px 0 0">${t('Shops and services near you')}</p><div class="olist">${os.length?os.map(offerCard).join(''):`<div class="empty">${t('No active offers')}</div>`}</div></main>`+nav()};
