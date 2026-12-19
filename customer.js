@@ -93,6 +93,7 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l){const hs=hydSt
  <div id="dmap" class="dmap" ${l.lat&&l.lng?'':'hidden'}></div>${areaBox(l)}
  <div class="row">${l.video&&/^https:\/\//.test(l.video)?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(l.video)}">▶ ${t('Watch video')}</a>`:''}<button class="btn ghost sm" data-act="cmp" data-id="${l.id}">${S.cmp.includes(l.id)?'✓ ':''}${t('Compare')}</button></div>
  <div class="row"><a class="btn ghost sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.address,l.area,l.city,distOf(l),STATE].filter(Boolean).join(', '))}">📍 ${t('Map')}</a><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
+ <div class="specs"><div><b>${esc(String(l.bhk||'-'))}</b>${t('BHK')}</div><div><b>${inr(l.deposit)}</b>${t('Deposit')}</div><div><b>${esc(l.furn||'-')}</b>${t('Furnishing')}</div></div>
  <div class="kv"><div><span>${t('Deposit')}</span>${inr(l.deposit)}</div><div><span>BHK / ${t('Bathrooms')}</span>${l.bhk||'-'} / ${l.bath??'-'}</div><div><span>${t('Furnishing')}</span>${esc(l.furn||'-')}</div><div><span>${t('Preference')}</span>${esc(l.pref||'-')}</div><div><span>${t('Parking')}</span>${l.parking?'Yes':'No'}</div><div><span>${t('Expires on')}</span>${dt(expAt(l))}</div></div>
  ${factsBox(l)}
  ${areaInsight(l)}
