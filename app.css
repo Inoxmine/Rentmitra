@@ -227,6 +227,8 @@ input,select,textarea{border-radius:12px}
 .auth-card input{padding:12px 14px;border-radius:12px;font-size:15px}
 .auth-btn{padding:14px;font-size:16px;margin-top:6px;border-radius:14px}
 .auth-link{display:block;margin:12px auto 0;text-align:center;font-weight:600}
+.auth-terms{text-align:center;font-size:11px;color:var(--muted);line-height:1.5;margin:16px 8px 20px}
+.auth-terms a{color:var(--navy);font-weight:600}
 .auth-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:18px 0;text-transform:uppercase;letter-spacing:.08em}
 .auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--line)}
 .auth-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;border-radius:14px;background:var(--surface);color:var(--fg);border:1px solid var(--line);font-size:15px}
@@ -428,3 +430,6 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .pk-back{margin-top:18px}
 .pk-sum{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line,#e3e6ea);border-radius:12px;margin-bottom:12px}
 .pk-sum small{display:block;color:var(--muted,#777)}
+.ctile[hidden]{display:none}
+.cgrid.g3{grid-template-columns:repeat(3,1fr)}
+.asq{width:100%;box-sizing:border-box;margin:4px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);font:inherit;font-size:15px}

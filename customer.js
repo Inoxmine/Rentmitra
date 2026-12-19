@@ -45,7 +45,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
   </div>
   <button class="season" data-act="svc" data-v="${season.c}"><span>${season.i}</span><b>${esc(season.t)}</b><span>›</span></button>
   <div class="trust"><span>✔ ${verN} verified</span>${liveN?`<span>${liveN} live listings</span>`:''}</div>
-  <h3 style="margin:14px 0 8px">${t('Services')}</h3>
+  <h3 style="margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center">${t('Services')}<button class="btn ghost sm" data-act="go" data-r="allsvc">${t('See all')}</button></h3>
   <div class="cgrid">${tiles}</div>
   <div class="need"><div><b>${t('Need Any Service?')}</b><p>${t('Get it done easily!')}</p><button class="btn" data-act="postany">${t('Post Request')} →</button></div><span class="need-ic">🧑‍🔧</span></div>
   <div class="chips" style="margin:12px 0 6px"><button data-act="go" data-r="calc">🧮 ${t('How much rent can I afford?')}</button><button data-act="go" data-r="map">📍 ${t('View on map')}</button><button data-act="guide">🗺️ ${t('City guide')}</button></div>

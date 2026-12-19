@@ -1,7 +1,14 @@
 // GharDar services: Home Repair, Cleaning, Event Management, Home Shifting, Furniture on Rent.
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
 import {feedAuto,feedBtn} from './core.js';
-import {S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile} from './core.js';
+import {S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile,SVC} from './core.js';
+
+// All services page: the full list of services with a search box and a "Post request" banner.
+CH['input:asq']=el=>{const q=el.value.trim().toLowerCase();document.querySelectorAll('#asg .ctile').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q)})};
+V.allsvc=()=>{const items=[['🏠',t('Home Rent'),'go','search']].concat(SVC.map(c=>['' + c[3],catName(c[0]),'svc',c[0]]));
+ return topbar(t('Services'),{back:1})+`<main><input id="asq" class="asq" type="search" placeholder="${t('Search services')}" aria-label="${t('Search services')}" autocomplete="off">
+ <div class="cgrid g3" id="asg">${items.map(([ic,n,act,v])=>`<button class="ctile" data-n="${esc(n.toLowerCase())}" data-act="${act}" data-${act==='go'?'r':'v'}="${esc(v)}"><span class="ci">${ic}</span><span>${esc(n)}</span></button>`).join('')}</div>
+ <div class="need"><div><b>${t("Can't find it?")}</b><p>${t('Tell us what you need.')}</p><button class="btn" data-act="postany">${t('Post Request')} →</button></div></div></main>`+nav()};
 
 A.svc=b=>go('services',{cat:b.dataset.v,dist:'',sub:''});
 A.ssub=b=>{S.p.sub=b.dataset.v;render()};
