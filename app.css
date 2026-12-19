@@ -322,6 +322,14 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .ctile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--fg);font:inherit;font-size:12px;text-align:center;min-width:0}
 .ctile .ci{font-size:24px;width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--surface)}
 .ctile span:last-child{line-height:1.2;overflow-wrap:break-word}
+.need{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,var(--chip),var(--surface));border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:14px 0}
+.need b{display:block;font-family:var(--f-display);font-size:16px}
+.need p{margin:2px 0 10px;color:var(--muted);font-size:13px}
+.need .btn{padding:8px 14px;font-size:13px}
+.need-ic{font-size:44px;flex:none}
+:root[data-theme="dark"]{--bg:#0e1626;--surface:#16213a;--fg:#e8edf7;--muted:#9aa8c2;--line:#26324d;--navy:#2c5aa0;--navy-fg:#fff;--orange:#f08a3c;--chip:#1c2b4a;--ok:#4cc27f;--warn:#e0b050;--bad:#f07a7a;color-scheme:dark}
+:root[data-theme="dark"] .price{color:var(--orange)}
+:root[data-theme="dark"] .note.warn{background:#3a2c10;color:#f0c77a}
 @media (max-width:360px){.cgrid{grid-template-columns:repeat(3,1fr)}}
 
 /* ---- Property add form: 6-step wizard ---- */
