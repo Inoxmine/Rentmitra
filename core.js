@@ -115,6 +115,7 @@ function listen(uid,role,perms){UNSUBS.forEach(u=>u());UNSUBS=[];DB.mem.messages
    on(query(C('enquiries'),where('customerId','==',uid)),s=>setSrc('enquiries','ec',s))}
   if(staff){if(pm('users'))on(C('users'),s=>{U.all=s.docs.map(d=>({...d.data(),id:d.id}));rebuildUsers()});
    if(pm('reports'))on(C('reports'),s=>setSrc('reports','all',s));
+   if(pm('reports'))on(C('requests'),s=>setSrc('requests','all',s));
    if(pm('payments'))on(C('payments'),s=>setSrc('payments','all',s));
    if(role==='founder')on(C('adminLogs'),s=>{DB.mem.adminLogs=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);refresh()})}}}
 /* ===== Listing feed: 20 listings per page (limit + startAfter). Only loaded pages stay in memory. ===== */

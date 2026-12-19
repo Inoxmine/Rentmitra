@@ -1,12 +1,12 @@
 // GharDar Founder / Admin dashboard. Every action is also checked again by the Firestore security rules.
-import {epapers,CATS,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,statusPill,placeOf,stateOf,expAt,isFeat,toast,uid,now,DAY,fdb,doc,setDoc,updateDoc,onErr,notify,logAct,can,isFounder,PERMS,userById,catName,subName,imgs} from './core.js';
+import {epapers,CATS,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,statusPill,placeOf,stateOf,expAt,isFeat,toast,uid,now,DAY,fdb,doc,setDoc,updateDoc,deleteDoc,onErr,notify,logAct,can,isFounder,PERMS,userById,catName,subName,imgs} from './core.js';
 
-const TABS=[['overview','Overview',()=>true],['listings','Listings',()=>can('listings')],['users','Users',()=>can('users')],['reports','Reports',()=>can('reports')],['plans','Plans',()=>can('plans')],['payments','Payments',()=>can('payments')],['notify','Notify',()=>can('notify')],['admins','Admins',()=>isFounder()],['logs','Logs',()=>isFounder()],['settings','Settings',()=>isFounder()]];
+const TABS=[['overview','Overview',()=>true],['listings','Listings',()=>can('listings')],['users','Users',()=>can('users')],['reports','Reports',()=>can('reports')],['requests','Requests',()=>can('reports')],['plans','Plans',()=>can('plans')],['payments','Payments',()=>can('payments')],['notify','Notify',()=>can('notify')],['admins','Admins',()=>isFounder()],['logs','Logs',()=>isFounder()],['settings','Settings',()=>isFounder()]];
 const ownerName=id=>(userById(id)||{}).name||'Owner';
 const confirmTap=(b,label)=>{if(!b.dataset.sure){b.dataset.sure='1';const old=b.textContent;b.textContent='Tap again to confirm';setTimeout(()=>{b.dataset.sure='';b.textContent=old},3000);return false}return true};
 
 import {feedBtn,feedMore,feedReset,feedState,syncListing,dropListing,ADMC} from './core.js';
-const MOD_ICON={listings:'📋',users:'👥',reports:'🚩',plans:'💎',payments:'💳',notify:'🔔',admins:'🛡️',logs:'🕘',settings:'⚙️'};
+const MOD_ICON={listings:'📋',users:'👥',reports:'🚩',requests:'🙋',plans:'💎',payments:'💳',notify:'🔔',admins:'🛡️',logs:'🕘',settings:'⚙️'};
 const MOD_BADGE={
  listings:()=>ADMC.pending+' pending',
  users:()=>db().users.filter(u=>u.role==='owner'||u.role==='customer').length+' members',
@@ -81,6 +81,9 @@ A.block=b=>{const u=userById(b.dataset.id);u.blocked=!u.blocked;updateDoc(doc(fd
 V.a_reports=()=>{const rs=db().reports.slice().sort((a,b)=>b.date-a.date);
  return rs.map(r=>{const l=L(r.listingId);return `<div class="card pad grid" style="gap:6px"><b>${esc(r.kind==='user'?'👤 User report: '+(r.userName||'')+(r.listingTitle?' · '+r.listingTitle:''):(l?l.title:(r.listingTitle||'Listing removed')))}</b><div>${esc(r.reason)}</div><div class="muted">By ${esc(r.byName||'customer')} · ${dt(r.date)}</div>
  <div class="row">${l?`<button class="btn ghost sm" data-act="open" data-id="${l.id}">View</button>`:''}${l&&can('listings')?`<button class="btn bad sm" data-act="rsuspend" data-id="${l.id}" data-rid="${r.id}">Suspend listing</button>`:''}<button class="btn ghost sm" data-act="rdismiss" data-id="${r.id}">Dismiss</button></div></div>`}).join('')||'<div class="empty">No reports.</div>'};
+V.a_requests=()=>{const rs=(db().requests||[]).slice().sort((a,b)=>b.date-a.date);
+ return rs.map(r=>{const where=[r.area,r.city,r.district].filter(Boolean).join(', ');return `<div class="card pad grid" style="gap:6px"><b>${esc(catName(r.svc)||r.svc)}</b><div>${esc(r.what)}</div><div class="muted">${esc(r.byName||'Customer')} · +91 ${esc(r.mobile)} · ${dt(r.date)}</div>${where?`<div class="muted">📍 ${esc(where)}</div>`:''}${r.budget?`<div class="muted">Budget: ${inr(r.budget)}</div>`:''}<div class="row"><a class="btn navy sm" href="tel:+91${esc(r.mobile)}">Call</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(r.mobile)}">WhatsApp</a><button class="btn bad sm" data-act="rqdone" data-id="${r.id}">Done, remove</button></div></div>`}).join('')||'<div class="empty">No requests yet.</div>'};
+A.rqdone=b=>{if(!confirmTap(b))return;deleteDoc(doc(fdb,'requests',b.dataset.id)).then(()=>toast('Request removed')).catch(onErr)};
 A.rdismiss=b=>{db().reports=db().reports.filter(r=>r.id!==b.dataset.id);DB.save();logAct('dismiss report',b.dataset.id,'');render()};
 A.rsuspend=b=>{const l=L(b.dataset.id);if(l){l.status='suspended';DB.save();notify(l.ownerId,`Your listing "${l.title}" was suspended after a report.`);logAct('suspend listing (report)',l.id,l.title)}db().reports=db().reports.filter(r=>r.id!==b.dataset.rid);DB.save();render()};
 
