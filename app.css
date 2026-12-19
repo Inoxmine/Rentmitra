@@ -327,6 +327,7 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .need p{margin:2px 0 10px;color:var(--muted);font-size:13px}
 .need .btn{padding:8px 14px;font-size:13px}
 .need-ic{font-size:44px;flex:none}
+.dbar{position:sticky;bottom:58px;display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--bg);padding:10px 0;border-top:1px solid var(--line);z-index:4}
 :root[data-theme="dark"]{--bg:#0e1626;--surface:#16213a;--fg:#e8edf7;--muted:#9aa8c2;--line:#26324d;--navy:#2c5aa0;--navy-fg:#fff;--orange:#f08a3c;--chip:#1c2b4a;--ok:#4cc27f;--warn:#e0b050;--bad:#f07a7a;color-scheme:dark}
 :root[data-theme="dark"] .price{color:var(--orange)}
 :root[data-theme="dark"] .note.warn{background:#3a2c10;color:#f0c77a}
