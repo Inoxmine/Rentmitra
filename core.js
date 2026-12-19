@@ -54,7 +54,7 @@ export const visCats=()=>CATS.filter(c=>!(DB.mem.settings.hiddenCats||[]).includ
 export const catName=id=>{const c=CATS.find(c=>c[0]===id)||SVC.find(c=>c[0]===id);return c?(LANG==='mr'?c[2]:c[1]):id};
 
 /* ===== State and navigation ===== */
-const freshF=()=>({district:'',city:'',area:'',cat:'',min:'',max:'',dmax:'',bhk:'',furn:'',pref:'',park:'',avail:'1',q:'',amen:[]});
+const freshF=()=>({deal:'',district:'',city:'',area:'',cat:'',min:'',max:'',dmax:'',bhk:'',furn:'',pref:'',park:'',avail:'1',q:'',amen:[]});
 export const S={user:null,route:'splash',p:{},f:freshF(),tab:'',hist:[],portal:'customer',registering:false,expect:null};
 export const resetF=()=>{S.f=freshF()};
 export const home=()=>!S.user?'welcome':(S.user.role==='admin'||S.user.role==='founder')?'admin':'home';

@@ -12,7 +12,7 @@ import {areaBox,mapInit} from './geo.js';
 const allCities=()=>[...new Set(DISTRICT_NAMES.flatMap(d=>DISTRICTS[d]))].sort();
 
 function filtered(){const f=S.f;const q=f.q.toLowerCase(),ar=f.area.toLowerCase();
- return db().listings.filter(isLive).filter(l=>l.kind!=='service'&&l.purpose!=='sell').filter(l=>(!f.district||distOf(l)===f.district)&&(!f.city||l.city===f.city)&&(!f.taluka||(l.taluka||talukaOf(l.city))===f.taluka)&&(!ar||((l.area||'')+' '+(l.address||'')).toLowerCase().includes(ar))&&(!f.cat||l.cat===f.cat)
+ return db().listings.filter(isLive).filter(l=>l.kind!=='service'&&(f.deal==='sell'?l.purpose==='sell':f.deal==='pg'?l.purpose==='pg':f.deal==='rent'?(!l.purpose||l.purpose==='rent'):l.purpose!=='sell')).filter(l=>(!f.district||distOf(l)===f.district)&&(!f.city||l.city===f.city)&&(!f.taluka||(l.taluka||talukaOf(l.city))===f.taluka)&&(!ar||((l.area||'')+' '+(l.address||'')).toLowerCase().includes(ar))&&(!f.cat||l.cat===f.cat)
   &&(!f.min||l.rent>=+f.min)&&(!f.max||l.rent<=+f.max)&&(!f.dmax||l.deposit<=+f.dmax)&&(!f.bhk||l.bhk>=+f.bhk)&&(!f.furn||l.furn===f.furn)&&(!f.pref||l.pref===f.pref||l.pref==='any')&&(!f.park||l.parking)&&(f.avail!=='1'||l.avail)&&(!(f.amen&&f.amen.length)||f.amen.every(a=>(l.amen||[]).includes(a)))
   &&(!q||((l.title||'')+(l.area||'')+(l.city||'')+(l.address||'')+(l.desc||'')).toLowerCase().includes(q))).sort((a,b)=>isFeat(b)-isFeat(a)||(f.sort==='low'?(a.rent||0)-(b.rent||0):f.sort==='high'?(b.rent||0)-(a.rent||0):0)||(b.created||0)-(a.created||0))}
 V.searchResults=()=>{const r=filtered();feedAuto('pub',r.length,12);return list(r)+`<div class="feedbar">${feedBtn('pub')}</div>`};
@@ -44,6 +44,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
   ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${hsec(t('विक्रीसाठी'),db().listings.filter(l=>isLive(l)&&l.purpose==='sell').slice(0,10),'')}${hsec(t('Home Rent'),ap.slice(0,10),`<button class="btn ghost sm" data-act="go" data-r="search">${t('See all')}</button>`)}${hsec('🚐 '+t('Travel and Vehicles'),svcOf('svc_travel'),`<button class="btn ghost sm" data-act="svc" data-v="svc_travel">${t('See all')}</button>`)}${hsec('🏡 मालमत्ता विक्री',svcOf('svc_sell'),`<button class="btn ghost sm" data-act="svc" data-v="svc_sell">${t('See all')}</button>`)}${hsec('🏪 '+t('Shop and Business Ads'),svcOf('svc_biz'),`<button class="btn ghost sm" data-act="svc" data-v="svc_biz">${t('See all')}</button>`)}${hsec(t('Other services'),otherSvc(),'')}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
  return topbar(t('Search'))+`<main><div class="grid"><div class="note">${STATE}</div>
+ <label>${t('Deal type')}${selectHtml('fdeal',[['rent','For rent (homes)'],['pg','PG / hostel'],['sell','For sale']],f.deal,t('Rent and PG'))}</label>
  <div class="two"><label>${t('District')}${selectHtml('fdist',DISTRICT_NAMES,f.district,t('All'))}</label><label>${t('City')}${selectHtml('fcity',cities,f.city,t('All'))}</label></div>
  ${f.district==='Kolhapur'?`<label>${t('Taluka')}${selectHtml('ftal',KOLHAPUR_TALUKAS.map(x=>[x,x]),f.taluka,t('All'))}</label>`:''}
  <label>${t('Location / area')}<input id="farea" value="${esc(f.area)}" placeholder="e.g. Station Road"></label>
@@ -106,10 +107,10 @@ F.fEnq=form=>{const l=db().listings.find(x=>x.id===form.dataset.id);const u=me()
  notify(l.ownerId,`New enquiry on "${l.title}".`);toast('Enquiry sent');go('enquiries',{},false)};
 
 /* filters */
-const read=()=>{const g=id=>document.getElementById(id)?.value??'';Object.assign(S.f,{taluka:g('ftal'),district:g('fdist'),city:g('fcity'),area:g('farea'),cat:g('fcat'),min:g('fmin'),max:g('fmax'),dmax:g('fdmax'),bhk:g('fbhk'),furn:g('ffurn'),pref:g('fpref'),park:g('fpark'),avail:g('favail'),sort:g('fsort')})};
+const read=()=>{const g=id=>document.getElementById(id)?.value??'';Object.assign(S.f,{deal:g('fdeal'),taluka:g('ftal'),district:g('fdist'),city:g('fcity'),area:g('farea'),cat:g('fcat'),min:g('fmin'),max:g('fmax'),dmax:g('fdmax'),bhk:g('fbhk'),furn:g('ffurn'),pref:g('fpref'),park:g('fpark'),avail:g('favail'),sort:g('fsort')})};
 const upd=()=>{const r=document.getElementById('res');if(r)r.innerHTML=V.searchResults()};
 CH.fdist=()=>{read();S.f.city='';S.f.taluka='';render()};
-['ftal','fcity','fcat','fbhk','ffurn','fpref','fpark','favail','fsort'].forEach(id=>CH[id]=()=>{read();upd()});
+['fdeal','ftal','fcity','fcat','fbhk','ffurn','fpref','fpark','favail','fsort'].forEach(id=>CH[id]=()=>{read();upd()});
 ['farea','fmin','fmax','fdmax'].forEach(id=>CH['input:'+id]=()=>{read();upd()});
 CH.hdist=el=>{S.f.district=el.value;render()};
 CH['input:hq']=el=>{S.f.q=el.value};
