@@ -34,7 +34,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
    ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}
    <button class="btn full" data-act="hsearch" style="margin-top:10px">🔍 ${t('Search')}</button>
   </section>
-  <div class="cta3"><button class="pri" data-act="go" data-r="search">🏠 ${t('Home Rent')}</button><button data-act="svc" data-v="svc_repair">🛠️ ${t('Services')}</button><button data-act="postany">+ ${t('Post your ad')}</button></div>
+  <div class="qgrid"><button data-act="dealtab" data-v="rent"><span class="qi">🔑</span>${t('Rent')}</button><button data-act="dealtab" data-v="sell"><span class="qi o">🏷️</span>${t('Buy / Sell')}</button><button data-act="dealtab" data-v="pg"><span class="qi">🛏️</span>PG</button><button data-act="ftype" data-v="biz"><span class="qi o">🏪</span>${t('Shops')}</button></div>
   <h3 style="margin:14px 0 8px">${t('Find by type')}</h3>
   <div class="ftypes">
    <button class="ftype" data-act="ftype" data-v="rent"><b>${t('घर भाड्याने')}</b><span>${t('Homes for rent')}</span></button>
