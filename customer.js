@@ -88,6 +88,7 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l){const hs=hydSt
  const canCall=o.showPhone!==false&&o.mobile&&u;const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
  <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}<button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share on WhatsApp')}</button></div>
+ <h2 class="dtitle">${esc(l.title)}</h2>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}${statusPill(l)}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Rented out')}</span></div>
  <div class="muted">${esc(placeOf(l))}${l.address?' · '+esc(l.address):''}</div>
  <div class="muted">शेवटचा बदल: ${dt(l.updated||l.created)}</div>
@@ -95,11 +96,11 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l){const hs=hydSt
  <div class="row">${l.video&&/^https:\/\//.test(l.video)?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(l.video)}">▶ ${t('Watch video')}</a>`:''}<button class="btn ghost sm" data-act="cmp" data-id="${l.id}">${S.cmp.includes(l.id)?'✓ ':''}${t('Compare')}</button></div>
  <div class="row"><a class="btn ghost sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.address,l.area,l.city,distOf(l),STATE].filter(Boolean).join(', '))}">📍 ${t('Map')}</a><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
  <div class="specs"><div><b>${esc(String(l.bhk||'-'))}</b>${t('BHK')}</div><div><b>${inr(l.deposit)}</b>${t('Deposit')}</div><div><b>${esc(l.furn||'-')}</b>${t('Furnishing')}</div></div>
- <div class="kv"><div><span>${t('Deposit')}</span>${inr(l.deposit)}</div><div><span>BHK / ${t('Bathrooms')}</span>${l.bhk||'-'} / ${l.bath??'-'}</div><div><span>${t('Furnishing')}</span>${esc(l.furn||'-')}</div><div><span>${t('Preference')}</span>${esc(l.pref||'-')}</div><div><span>${t('Parking')}</span>${l.parking?'Yes':'No'}</div><div><span>${t('Expires on')}</span>${dt(expAt(l))}</div></div>
+ <div class="kv"><div><span>${t('Bathrooms')}</span>${l.bath??'-'}</div><div><span>${t('Preference')}</span>${esc(l.pref||'-')}</div><div><span>${t('Parking')}</span>${l.parking?'Yes':'No'}</div><div><span>${t('Expires on')}</span>${dt(expAt(l))}</div></div>
  ${factsBox(l)}
  ${areaInsight(l)}
  <p style="margin:0">${esc(l.desc)}</p>
- <div class="card pad"><b>${esc(o.name||'Owner')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
+ <div class="card pad owner"><span class="oav">${esc((o.name||'O').trim().charAt(0).toUpperCase())}</span><div><b>${esc(o.name||'Owner')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):t('Not verified yet')}</div></div></div>
  ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The owner keeps the phone number private. Send an enquiry below.</div>`}
  ${needMobile(u)}<form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, is this property still available?</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><div class="note warn"><b>भेटीआधी सावधान:</b> भेटीआधी कोणालाही advance किंवा token पैसे देऊ नका. मालमत्ता प्रत्यक्ष पाहा, मालकाची ओळख आणि कागदपत्रे तपासा, आणि लेखी करार करा.</div>${amenHtml(l)}${revPlace(l)}<button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}
