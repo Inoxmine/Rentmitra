@@ -23,7 +23,7 @@ V.chat=()=>{const e=enqOf(S.p.id);if(!e)return topbar(t('Chat'),{back:1})+'<main
  const ph=owner?e.customerMobile:(o.showPhone!==false?o.mobile:'');
  const other=otherOf(e);const blocked=isBlocked(other);
  setTimeout(()=>{const m=document.getElementById('msgs');if(m)m.scrollTop=m.scrollHeight},30);
- return topbar(e.listingTitle||'Chat',{back:1})+`<main class="chatm"><div class="row sp"><b>${esc(name)}</b>${ph?`<span class="row"><a class="btn navy sm" href="tel:+91${esc(ph)}">${t('Call')}</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(ph)}">${t('WhatsApp')}</a></span>`:''}</div>
+ return topbar(e.listingTitle||'Chat',{back:1})+`<main class="chatm"><div class="chead"><div class="epp"><span class="oav sm">${esc((name||'?').trim().charAt(0).toUpperCase())}</span><b style="min-width:0;overflow-wrap:anywhere">${esc(name)}</b></div>${ph?`<span class="row"><a class="btn navy sm" href="tel:+91${esc(ph)}">${t('Call')}</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(ph)}">${t('WhatsApp')}</a></span>`:''}</div>
  <div class="row" style="gap:8px"><button class="btn ghost sm" data-act="ureport" data-id="${esc(other)}">⚠️ तक्रार करा</button><button class="btn bad sm" data-act="ublock" data-id="${esc(other)}">${blocked?'Unblock':'Block'}</button></div>
  <div id="uBox"></div>
  <div id="msgs" class="msgs">${V.chatMsgs()}</div>

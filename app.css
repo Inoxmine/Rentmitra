@@ -460,3 +460,14 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .ocard .loc{font-size:13px;color:var(--muted)}
 .ocard .ov{font-size:12px}
 .lrow .ph{display:grid;place-items:center;height:100%;font-size:36px}
+.elist{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.ecard{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;color:var(--fg)}
+.eh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.et{font-size:15px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.eh>.muted{font-size:12px;white-space:nowrap;flex:none}
+.epp{display:flex;align-items:center;gap:10px;min-width:0}
+.oav.sm{width:36px;height:36px;font-size:15px}
+.em{background:var(--surface);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.erow{display:flex;gap:8px;flex-wrap:wrap}
+.chead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--surface);border-radius:16px;padding:10px 12px}
+.chead .epp{flex:1;min-width:0}
