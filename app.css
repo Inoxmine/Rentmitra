@@ -481,3 +481,29 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .qa .row{gap:6px}
 .postbanner{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid #cfe0f5;border-radius:14px;padding:12px 14px;margin:0 0 12px;color:#14213d;text-align:left}
 .postbanner span{background:#1d6fd6;color:#fff;border-radius:10px;padding:8px 12px;font-weight:600;white-space:nowrap}
+
+/* News-portal home (same features, newspaper layout) */
+.np-home{padding-bottom:16px}
+.np-mast{border-bottom:3px double #14213d;padding:8px 0 12px;margin:0 0 10px;text-align:center}
+.np-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#5b6b82;gap:8px}
+.np-brand{font-family:var(--f-display);font-size:34px;font-weight:800;letter-spacing:.5px;color:#14213d;line-height:1.1;margin-top:4px}
+.np-tag{font-size:13px;color:#4b5a70}
+.np-search{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;margin:0 0 10px}
+.np-search input{margin:0}
+.np-search select{width:auto;margin:0}
+.np-search .btn{width:auto;white-space:nowrap}
+.np-ticker{display:flex;gap:10px;align-items:center;border-top:1px solid #d9dee8;border-bottom:1px solid #d9dee8;padding:8px 0;margin:0 0 12px;min-width:0}
+.np-ticker>b{background:#e8711a;color:#fff;border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap}
+.np-tk{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.np-tk::-webkit-scrollbar{display:none}
+.np-tk button{background:none;border:0;padding:0;color:#14213d;font:inherit;font-size:13px;white-space:nowrap}
+.np-dept{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 12px}
+.np-dept button{background:#f3f6fb;border:0;border-radius:10px;padding:10px 2px;font:inherit;font-size:11px;color:#14213d;display:grid;gap:4px;justify-items:center}
+.np-dept button span{font-size:20px}
+.np-h{display:flex;justify-content:space-between;align-items:center;border-top:3px solid #14213d;margin:18px 0 10px;padding-top:6px;font-weight:800;font-size:18px;color:#14213d;gap:8px}
+.np-home h3{font-weight:800;border-top:3px solid #14213d;padding-top:6px;color:#14213d}
+.np-svc{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.np-svc button{display:flex;gap:8px;align-items:center;background:none;border:0;border-bottom:1px solid #e3e8f0;padding:10px 2px;font:inherit;font-size:14px;color:#14213d;text-align:left;min-width:0}
+.np-svc button span{font-size:18px;flex:none}
+.postbanner{background:#fff8f0;border:1px dashed #e8711a}
+.postbanner span{background:#e8711a}
