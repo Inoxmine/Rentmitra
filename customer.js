@@ -27,6 +27,14 @@ const INTENTS=[
  {w:['microwave','मायक्रोवेव्ह','ओव्हन'],c:'svc_repair',s:'microwave'},
  {w:['tv','television','टीव्ही','एलईडी'],c:'svc_repair',s:'tv'},
  {w:['salon','beauty','makeup','mehndi','मेकअप','सलून','मेहंदी','ब्युटी','पार्लर'],c:'svc_beauty',s:'salon_home'},
+ {w:['school','शाळा'],c:'svc_edu',s:'school'},
+ {w:['college','कॉलेज'],c:'svc_edu',s:'college'},
+ {w:['coaching','mpsc','upsc','कोचिंग','स्पर्धा परीक्षा'],c:'svc_edu',s:'coaching'},
+ {w:['tuition','tutor','शिकवणी','ट्यूशन'],c:'svc_edu',s:'tuition'},
+ {w:['preschool','nursery','play school','नर्सरी','प्ले स्कूल'],c:'svc_edu',s:'preschool'},
+ {w:['computer class','computer training','संगणक'],c:'svc_edu',s:'computer'},
+ {w:['driving school','ड्रायव्हिंग स्कूल'],c:'svc_edu',s:'driving'},
+ {w:['education','study','class','classes','शिक्षण','क्लास'],c:'svc_edu'},
  {w:['leakage','waterproofing','गळती','वॉटरप्रूफिंग'],c:'svc_repair',s:'leakage'},
  {w:['tiles','flooring','फरशी','टाइल्स'],c:'svc_repair',s:'tiles'},
  {w:['pest','कीड','झुरळ'],c:'svc_repair',s:'pest'},
@@ -97,7 +105,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
  const quick=[
   ['dealtab','rent','🔑',t('Rent')],['dealtab','sell','🏷️',t('Buy / Sell')],['dealtab','pg','🛏️',t('PG and hostel')],['ftype','biz','🏪',t('Shops')],
   ['svc','svc_repair','🔧',t('Home Repair')],['svc','svc_clean','🧹',t('Cleaning')],['svc','svc_shift','🚚',t('Home Shifting')],['svc','svc_event','🎉',t('Events')],
-  ['svc','svc_jobs','💼',t('Jobs')],['svc','svc_travel','🚐',t('Travel')],['svc','svc_beauty','💄',t('Beauty')],['go','allsvc','⋯',t('All services')]];
+  ['svc','svc_jobs','💼',t('Jobs')],['svc','svc_travel','🚐',t('Travel')],['svc','svc_beauty','💄',t('Beauty')],['svc','svc_edu','🎓',t('Education')],['go','allsvc','⋯',t('All services')]];
  const quickHtml=quick.map(([a,v,i,l])=>a==='go'?`<button class="jd-cat" data-act="go" data-r="${v}"><span class="jd-ic">${i}</span><span>${esc(l)}</span></button>`:`<button class="jd-cat" data-act="${a}" data-v="${v}"><span class="jd-ic">${i}</span><span>${esc(l)}</span></button>`).join('');
  const svcTiles=[`<button class="jd-cat" data-act="go" data-r="search"><span class="jd-ic">🏠</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="jd-cat" data-act="svc" data-v="${c[0]}"><span class="jd-ic">${c[3]}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
  return topbar('<span class="brand">'+t('GharDar')+'</span>',{html:1})+`<main class="jd-home">
