@@ -3,6 +3,7 @@ import {talukaOf,KOLHAPUR_TALUKAS} from './maharashtra.js';
 import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,subName,isUser,AMEN,revsFor,saveRev,needMobile} from './core.js';
 import './chat.js';
 import {feedAuto,feedBtn,needIds,hydState,ADMC} from './core.js';
+import {lostFor,lostSave,lostDel,shrinkImg} from './core.js';
 const PTL={flat:'Flat',builder:'Builder Floor',house:'Independent House',villa:'Villa',plot:'Plot',penthouse:'Penthouse',studio:'Studio Apartment',farm:'Farm House',office:'Office',shop:'Shop',showroom:'Showroom',comland:'Commercial Land',indland:'Industrial Land',itpark:'Office in IT Park/SEZ',warehouse:'Warehouse/Godown',agriland:'Agricultural Land',indbuild:'Industrial Building',indshed:'Industrial Shed',pgsingle:'Single room (PG)',pgdouble:'Double sharing',pgtriple:'Triple sharing',pgfour:'Four sharing'};
 import {increment} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import './services.js';
@@ -123,7 +124,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
   ${homeExtras()}<div class="jd-h"><span>${t('Home services')}</span><button class="jd-link" data-act="go" data-r="allsvc">${t('See all')}</button></div>
   <div class="jd-svc">${svcTiles}</div>
   <div class="need"><div><b>${t('Need Any Service?')}</b><p>${t('Get it done easily!')}</p><button class="btn" data-act="postany">${t('Post Request')} →</button></div><span class="need-ic">🧑‍🔧</span></div>
-  <div class="chips" style="margin:12px 0 6px"><button data-act="go" data-r="calc">🧮 ${t('How much rent can I afford?')}</button><button data-act="go" data-r="map">📍 ${t('View on map')}</button><button data-act="guide">🗺️ ${t('City guide')}</button></div>
+  <div class="chips" style="margin:12px 0 6px"><button data-act="go" data-r="calc">🧮 ${t('How much rent can I afford?')}</button><button data-act="go" data-r="map">📍 ${t('View on map')}</button><button data-act="go" data-r="lost">🔎 ${t('Lost and found')}</button><button data-act="guide">🗺️ ${t('City guide')}</button></div>
   <div class="chips">${visCats().map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
   <div class="trust"><span>✔ ${verN} ${t('Verified')}</span>${liveN?`<span>${liveN} ${t('Live')}</span>`:''}</div>
   ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${hsec(t('Property for Sale'),db().listings.filter(l=>isLive(l)&&l.purpose==='sell').slice(0,10),'')}${hsec(t('Home Rent'),ap.slice(0,10),`<button class="btn ghost sm" data-act="go" data-r="search">${t('See all')}</button>`)}${hsec('🚐 '+t('Travel and Vehicles'),svcOf('svc_travel'),`<button class="btn ghost sm" data-act="svc" data-v="svc_travel">${t('See all')}</button>`)}${hsec('🏡 '+t('Property for Sale'),svcOf('svc_sell'),`<button class="btn ghost sm" data-act="svc" data-v="svc_sell">${t('See all')}</button>`)}${hsec('🏪 '+t('Shop and Business Ads'),svcOf('svc_biz'),`<button class="btn ghost sm" data-act="svc" data-v="svc_biz">${t('See all')}</button>`)}${hsec(t('Other services'),otherSvc(),'')}</main>`+nav()};
@@ -345,7 +346,7 @@ V.request=()=>{const u=me();if(!u)return V.welcome();
  <div class="two"><label>${t('District')}${selectHtml('rqdist',DISTRICT_NAMES,'',t('Select'))}</label><label>${t('City')}<input id="rqcity" placeholder="${t('Town or village')}"></label></div>
  <label>${t('Area (optional)')}<input id="rqarea"></label>
  <label>${t('Budget (optional)')}<input id="rqbud" inputmode="numeric" placeholder="₹"></label>
- <label>${t('When needed')}<select id="rqwhen"><option value="आज">${t('Today')}</option><option value="उद्या">${t('Tomorrow')}</option><option value="या आठवड्यात">${t('This week')}</option><option value="लवकरात लवकर">${t('As soon as possible')}</option></select></label><label>${t('Address (optional)')}<input id="rqaddr" maxlength="120"></label><label>${t('Mobile number')}<input id="rqmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}" required></label>
+ <label>${t('Photo (optional)')}<input id="rqphoto" type="file" accept="image/*"></label><label>${t('When needed')}<select id="rqwhen"><option value="आज">${t('Today')}</option><option value="उद्या">${t('Tomorrow')}</option><option value="या आठवड्यात">${t('This week')}</option><option value="लवकरात लवकर">${t('As soon as possible')}</option></select></label><label>${t('Address (optional)')}<input id="rqaddr" maxlength="120"></label><label>${t('Mobile number')}<input id="rqmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}" required></label>
  <button class="btn full">${t('Send request')}</button></form></main>`+nav()};
 F.fReq=async()=>{const u=me();if(!u){go('login');return}
  const g=id=>(document.getElementById(id)?.value||'').trim();
@@ -353,8 +354,9 @@ F.fReq=async()=>{const u=me();if(!u){go('login');return}
  if(!svc){toast(t('Select service'));return}
  if(mob.length!==10){toast(t('Enter a valid 10-digit mobile number'));return}
  const id=uid();
+ const pf=document.getElementById('rqphoto')?.files?.[0];let photoData='';if(pf){try{photoData=await shrinkImg(pf)}catch(e){photoData=''}}
  const when=g('rqwhen'),addr=g('rqaddr');const full=(what+(when?'\nकधी: '+when:'')+(addr?'\nपत्ता: '+addr:'')).slice(0,300);
- const r={id,by:u.id,byName:u.name||'',mobile:mob,svc,what:full,district:dist,city,area,budget:bud?+bud:'',status:'open',date:now()};
+ const r={id,by:u.id,byName:u.name||'',mobile:mob,svc,what:full,...(photoData?{photo:photoData}:{}),district:dist,city,area,budget:bud?+bud:'',status:'open',date:now()};
  try{await setDoc(doc(fdb,'requests',id),r);notify('admin',`New service request: ${catName(svc)} in ${city||dist||STATE}.`);[...new Set(db().listings.filter(l=>isLive(l)&&l.cat===svc&&isVer(l)&&l.ownerId!==u.id).map(l=>l.ownerId))].slice(0,30).forEach(o=>notify(o,`नवीन सेवा विनंती: ${catName(svc)}, ${city||dist||STATE}. अ‍ॅपमध्ये पहा.`));toast(t('Request sent. We will contact you soon.'));go('home',{},false)}catch(e){onErr(e)}};
 
 /* My service requests: the customer's own requests and their status. */
@@ -392,4 +394,23 @@ function homeExtras(){const cnt={};db().listings.filter(isLive).forEach(l=>{if(l
  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,4);
  const chips=top.length?`<div class="jd-h"><span>${t('Providers in demand')}</span></div><div class="chips">${top.map(([c,n])=>`<button data-act="svc" data-v="${c}">${esc(catName(c))} · ${n}</button>`).join('')}</div>`:'';
  const steps=`<div class="jd-h"><span>${t('How it works')}</span></div><div class="howto"><div><b>1</b> ${t('Tell us what you need.')}</div><div><b>2</b> ${t('Choose a provider')}</div><div><b>3</b> ${t('Work gets done')}</div></div>`;
- return chips+steps}
+ return noticesHtml()+chips+steps}
+
+
+/* Lost and found */
+V.lost=()=>{const u=me();if(!u)return V.welcome();setTimeout(loadLost,0);
+ return topbar(t('Lost and found'),{back:1})+`<main class="jd-home"><div class="howto"><button class="btn navy full" data-act="lostnew">${t('Post lost or found item')}</button></div><div id="lostlist"><div class="note">${t('Loading…')}</div></div></main>`+nav()};
+async function loadLost(){const el=document.getElementById('lostlist');if(!el)return;const u=me();
+ try{const rs=await lostFor();el.innerHTML=rs.length?rs.map(r=>`<div class="card pad"><span class="ptag ${r.kind==='lost'?'no':'ok'}">${r.kind==='lost'?t('Lost'):t('Found')}</span><b>${esc(r.title)}</b><div class="muted">${esc(r.text||'')}</div><div class="muted">📞 ${esc(r.mobile)} · ${esc(r.byName||'')}</div>${u&&(u.id===r.by||u.role==='founder')?`<button class="btn ghost sm" data-act="lostdel" data-id="${r.id}">${t('Remove')}</button>`:''}</div>`).join(''):`<div class="note">${t('No items posted yet')}</div>`}
+ catch(e){el.innerHTML=`<div class="note">${t('Could not load. Try again.')}</div>`}}
+A.lostnew=()=>go('lostform');
+V.lostform=()=>{const u=me();if(!u)return V.welcome();
+ return topbar(t('Post lost or found item'),{back:1})+`<main class="jd-home"><label>${t('Lost or found')}<select id="lkind"><option value="lost">${t('Lost')}</option><option value="found">${t('Found')}</option></select></label><label>${t('Title')}<input id="ltitle" maxlength="100" placeholder="${t('e.g. Black wallet near Shivaji chowk')}"></label><label>${t('Describe the item')}<textarea id="ltext" maxlength="400"></textarea></label><label>${t('Mobile number')}<input id="lmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}"></label><button class="btn navy full" data-act="lostsave">${t('Post')}</button></main>`+nav()};
+A.lostsave=async()=>{const u=me();if(!u){go('login');return}const g=id=>(document.getElementById(id)?.value||'').trim();
+ const kind=g('lkind'),title=g('ltitle'),text=g('ltext'),mob=g('lmob').replace(/\D/g,'').slice(-10);
+ if(title.length<3){toast(t('Title'));return}if(mob.length!==10){toast(t('Enter a valid 10-digit mobile number'));return}
+ try{await lostSave({id:uid(),by:u.id,byName:u.name||'',kind,title,text,mobile:mob,district:S.f.district||'',date:now()});toast(t('Posted'));go('lost',{},false)}catch(e){toast(t('Could not load. Try again.'))}};
+A.lostdel=async b=>{try{await lostDel(b.dataset.id);toast(t('Remove'));loadLost()}catch(e){toast(t('Could not load. Try again.'))}};
+/* Latest notices for everyone (sent by admin to all) */
+function noticesHtml(){const ns=db().notifs.filter(n=>n.to==='all').slice(0,3);if(!ns.length)return '';
+ return `<div class="jd-h"><span>${t('Latest notices')}</span></div><div class="howto">${ns.map(n=>`<div>📢 ${esc(n.text)}</div>`).join('')}</div>`}
