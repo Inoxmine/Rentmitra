@@ -90,27 +90,31 @@ const otherSvc=()=>svcAll().filter(l=>l.cat!=='svc_travel'&&l.cat!=='svc_biz'&&l
 const hsec=(title,ls,seeAll)=>ls.length?`<div class="row sp" style="margin:18px 0 8px"><h3 style="margin:0">${title}</h3>${seeAll}</div><div class="hslide">${ls.map(l=>`<div>${card(l)}</div>`).join('')}</div>`:'';
 const bannerHtml=()=>{const b=db().settings.banner;return b&&b.on&&b.title?`<div class="fbanner"><b>${esc(b.title)}</b>${b.text?`<span>${esc(b.text)}</span>`:''}</div>`:''};
 V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcAll().length,20);const mo=new Date().getMonth();
- const season=(mo>=5&&mo<=8)?{t:'पावसाळा: गळती, वॉटरप्रूफिंग आणि घर दुरुस्ती',c:'svc_repair',i:'🌧️'}:(mo>=9&&mo<=10)?{t:'दिवाळी: घर साफसफाई आणि रंगकाम',c:'svc_repair',i:'🪔'}:(mo===11||mo<=1)?{t:'लग्नसराई: मंडप, कॅटरिंग आणि फोटोग्राफी',c:'svc_event',i:'💐'}:{t:'उन्हाळा: AC आणि फ्रीज सर्व्हिस',c:'svc_repair',i:'❄️'};
+ const season=(mo>=5&&mo<=8)?{t:t('Monsoon: leaks, waterproofing and repairs'),c:'svc_repair',i:'🌧️'}:(mo>=9&&mo<=10)?{t:t('Diwali: home cleaning and painting'),c:'svc_repair',i:'🪔'}:(mo===11||mo<=1)?{t:t('Wedding season: mandap, catering and photography'),c:'svc_event',i:'💐'}:{t:t('Summer: AC and fridge service'),c:'svc_repair',i:'❄️'};
  const liveN=ADMC.live,verN=db().users.filter(u=>u.verified).length;
  const live=db().listings.filter(isLive);
- const latest=live.slice().sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,8);
  const lead=ap[0]||live[0];
- const svcTiles=[`<button data-act="go" data-r="search"><span>🏠</span>${t('Home Rent')}</button>`].concat(SVC.map(c=>`<button data-act="svc" data-v="${c[0]}"><span>${c[3]}</span>${esc(catName(c[0]))}</button>`)).join('');
- return topbar('<span class="brand">घरदार</span>',{html:1})+`<main class="np-home">
-  <header class="np-mast"><div class="np-top"><span>${esc(dt(now()))}</span><span>📍 ${esc(S.f.district||'कोल्हापूर जिल्हा')}</span></div><div class="np-brand">घरदार</div><div class="np-tag">${t('Your city, every need, your trusted digital place.')}</div></header>
-  <div class="np-search"><input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}">${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}<button class="btn" data-act="hsearch">🔍 ${t('Search')}</button></div>
-  ${latest.length?`<div class="np-ticker"><b>ताज्या जाहिराती</b><div class="np-tk">${latest.map(l=>`<button data-act="open" data-id="${l.id}">${esc(l.title)}</button>`).join('')}</div></div>`:''}
-  <div class="np-dept"><button data-act="dealtab" data-v="rent"><span>🔑</span>${t('Rent')}</button><button data-act="dealtab" data-v="sell"><span>🏷️</span>${t('Buy / Sell')}</button><button data-act="dealtab" data-v="pg"><span>🛏️</span>PG</button><button data-act="ftype" data-v="biz"><span>🏪</span>${t('Shops')}</button><button data-act="svc" data-v="svc_jobs"><span>💼</span>नोकरी</button></div>
-  <button class="postbanner" data-act="postbiz"><b>तुमचा व्यवसाय मोफत नोंदवा</b><span>सुरू करा</span></button>${bannerHtml()}
-  ${lead?`<div class="np-h"><span>प्रमुख जाहिरात</span></div>${card(lead)}`:''}
+ const quick=[
+  ['dealtab','rent','🔑',t('Rent')],['dealtab','sell','🏷️',t('Buy / Sell')],['dealtab','pg','🛏️',t('PG and hostel')],['ftype','biz','🏪',t('Shops')],
+  ['svc','svc_repair','🔧',t('Home Repair')],['svc','svc_clean','🧹',t('Cleaning')],['svc','svc_shift','🚚',t('Home Shifting')],['svc','svc_event','🎉',t('Events')],
+  ['svc','svc_jobs','💼',t('Jobs')],['svc','svc_travel','🚐',t('Travel')],['svc','svc_beauty','💄',t('Beauty')],['go','allsvc','⋯',t('All services')]];
+ const quickHtml=quick.map(([a,v,i,l])=>a==='go'?`<button class="jd-cat" data-act="go" data-r="${v}"><span class="jd-ic">${i}</span><span>${esc(l)}</span></button>`:`<button class="jd-cat" data-act="${a}" data-v="${v}"><span class="jd-ic">${i}</span><span>${esc(l)}</span></button>`).join('');
+ const svcTiles=[`<button class="jd-cat" data-act="go" data-r="search"><span class="jd-ic">🏠</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="jd-cat" data-act="svc" data-v="${c[0]}"><span class="jd-ic">${c[3]}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
+ return topbar('<span class="brand">'+t('GharDar')+'</span>',{html:1})+`<main class="jd-home">
+  <div class="jd-search"><span class="jd-si">🔍</span><input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}"><button class="jd-go" data-act="hsearch">${t('Search')}</button></div>
+  <div class="jd-row"><span class="jd-loc">📍 ${esc(S.f.district||t('Kolhapur district'))}</span>${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
+  <div class="jd-cats">${quickHtml}</div>
+  <button class="jd-post" data-act="postbiz"><span><b>${t('List your business free')}</b><small>${t('Reach local customers in Kolhapur district')}</small></span><span class="jd-btn">${t('Start now')}</span></button>
+  ${bannerHtml()}
+  ${lead?`<div class="jd-h"><span>${t('Featured listing')}</span></div>${card(lead)}`:''}
   <button class="season" data-act="svc" data-v="${season.c}"><span>${season.i}</span><b>${esc(season.t)}</b><span>›</span></button>
-  <div class="np-h"><span>${t('Services')}</span><button class="btn ghost sm" data-act="go" data-r="allsvc">${t('See all')}</button></div>
-  <div class="np-svc">${svcTiles}</div>
+  <div class="jd-h"><span>${t('Home services')}</span><button class="jd-link" data-act="go" data-r="allsvc">${t('See all')}</button></div>
+  <div class="jd-svc">${svcTiles}</div>
   <div class="need"><div><b>${t('Need Any Service?')}</b><p>${t('Get it done easily!')}</p><button class="btn" data-act="postany">${t('Post Request')} →</button></div><span class="need-ic">🧑‍🔧</span></div>
   <div class="chips" style="margin:12px 0 6px"><button data-act="go" data-r="calc">🧮 ${t('How much rent can I afford?')}</button><button data-act="go" data-r="map">📍 ${t('View on map')}</button><button data-act="guide">🗺️ ${t('City guide')}</button></div>
   <div class="chips">${visCats().map(c=>`<button data-act="hcat" data-v="${c[0]}">${esc(catName(c[0]))}</button>`).join('')}</div>
-  <div class="trust"><span>✔ ${verN} verified</span>${liveN?`<span>${liveN} live listings</span>`:''}</div>
-  ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${hsec('Property for Sale',db().listings.filter(l=>isLive(l)&&l.purpose==='sell').slice(0,10),'')}${hsec(t('Home Rent'),ap.slice(0,10),`<button class="btn ghost sm" data-act="go" data-r="search">${t('See all')}</button>`)}${hsec('🚐 '+t('Travel and Vehicles'),svcOf('svc_travel'),`<button class="btn ghost sm" data-act="svc" data-v="svc_travel">${t('See all')}</button>`)}${hsec('🏡 मालमत्ता विक्री',svcOf('svc_sell'),`<button class="btn ghost sm" data-act="svc" data-v="svc_sell">${t('See all')}</button>`)}${hsec('🏪 '+t('Shop and Business Ads'),svcOf('svc_biz'),`<button class="btn ghost sm" data-act="svc" data-v="svc_biz">${t('See all')}</button>`)}${hsec(t('Other services'),otherSvc(),'')}</main>`+nav()};
+  <div class="trust"><span>✔ ${verN} ${t('Verified')}</span>${liveN?`<span>${liveN} ${t('Live')}</span>`:''}</div>
+  ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${hsec(t('Property for Sale'),db().listings.filter(l=>isLive(l)&&l.purpose==='sell').slice(0,10),'')}${hsec(t('Home Rent'),ap.slice(0,10),`<button class="btn ghost sm" data-act="go" data-r="search">${t('See all')}</button>`)}${hsec('🚐 '+t('Travel and Vehicles'),svcOf('svc_travel'),`<button class="btn ghost sm" data-act="svc" data-v="svc_travel">${t('See all')}</button>`)}${hsec('🏡 '+t('Property for Sale'),svcOf('svc_sell'),`<button class="btn ghost sm" data-act="svc" data-v="svc_sell">${t('See all')}</button>`)}${hsec('🏪 '+t('Shop and Business Ads'),svcOf('svc_biz'),`<button class="btn ghost sm" data-act="svc" data-v="svc_biz">${t('See all')}</button>`)}${hsec(t('Other services'),otherSvc(),'')}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
  return topbar(t('Search'))+`<main><input id="sq" class="asq" type="search" value="${esc(f.q||'')}" placeholder="${t('Search services, homes, jobs...')}" aria-label="${t('Search services, homes, jobs...')}" autocomplete="off"><div class="grid"><div class="note">${STATE}</div>
  <div class="dtabs" role="tablist" aria-label="${t('Deal type')}">${[['','Rent & PG'],['rent','Rent'],['pg','PG'],['sell','Sale']].map(([v,l])=>`<button type="button" role="tab" class="${(f.deal||'')===v?'on':''}" data-act="dealtab" data-v="${v}">${t(l)}</button>`).join('')}</div>
