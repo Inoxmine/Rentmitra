@@ -26,6 +26,7 @@ const INTENTS=[
  {w:['chimney','चिमणी','चिमनी'],c:'svc_repair',s:'chimney'},
  {w:['microwave','मायक्रोवेव्ह','ओव्हन'],c:'svc_repair',s:'microwave'},
  {w:['tv','television','टीव्ही','एलईडी'],c:'svc_repair',s:'tv'},
+ {w:['salon','beauty','makeup','mehndi','मेकअप','सलून','मेहंदी','ब्युटी','पार्लर'],c:'svc_beauty',s:'salon_home'},
  {w:['leakage','waterproofing','गळती','वॉटरप्रूफिंग'],c:'svc_repair',s:'leakage'},
  {w:['tiles','flooring','फरशी','टाइल्स'],c:'svc_repair',s:'tiles'},
  {w:['pest','कीड','झुरळ'],c:'svc_repair',s:'pest'},
@@ -100,7 +101,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
    ${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}
    <button class="btn full" data-act="hsearch" style="margin-top:10px">🔍 ${t('Search')}</button>
   </section>
-  ${bannerHtml()}<div class="qgrid"><button data-act="dealtab" data-v="rent"><span class="qi">🔑</span>${t('Rent')}</button><button data-act="dealtab" data-v="sell"><span class="qi o">🏷️</span>${t('Buy / Sell')}</button><button data-act="dealtab" data-v="pg"><span class="qi">🛏️</span>PG</button><button data-act="ftype" data-v="biz"><span class="qi o">🏪</span>${t('Shops')}</button></div>
+  <button class="postbanner" data-act="postbiz"><b>तुमचा व्यवसाय मोफत नोंदवा</b><span>सुरू करा</span></button>${bannerHtml()}<div class="qgrid"><button data-act="dealtab" data-v="rent"><span class="qi">🔑</span>${t('Rent')}</button><button data-act="dealtab" data-v="sell"><span class="qi o">🏷️</span>${t('Buy / Sell')}</button><button data-act="dealtab" data-v="pg"><span class="qi">🛏️</span>PG</button><button data-act="ftype" data-v="biz"><span class="qi o">🏪</span>${t('Shops')}</button></div>
   <button class="season" data-act="svc" data-v="${season.c}"><span>${season.i}</span><b>${esc(season.t)}</b><span>›</span></button>
   <div class="trust"><span>✔ ${verN} verified</span>${liveN?`<span>${liveN} live listings</span>`:''}</div>
   <h3 style="margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center">${t('Services')}<button class="btn ghost sm" data-act="go" data-r="allsvc">${t('See all')}</button></h3>

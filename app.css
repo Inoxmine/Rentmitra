@@ -476,3 +476,8 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 
 .fbanner{background:linear-gradient(135deg,#e8711a,#f5a03a);color:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px;display:grid;gap:4px}
 .fbanner span{font-size:14px;opacity:.95}
+
+.qa{border-top:1px solid var(--line);padding:8px 0;display:grid;gap:4px}
+.qa .row{gap:6px}
+.postbanner{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid #cfe0f5;border-radius:14px;padding:12px 14px;margin:0 0 12px;color:#14213d;text-align:left}
+.postbanner span{background:#1d6fd6;color:#fff;border-radius:10px;padding:8px 12px;font-weight:600;white-space:nowrap}

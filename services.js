@@ -1,7 +1,7 @@
 // GharDar services: Home Repair, Cleaning, Event Management, Home Shifting, Furniture on Rent.
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
-import {feedAuto,feedBtn} from './core.js';
-import {S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile,SVC} from './core.js';
+import {feedAuto,feedBtn,qnaFor,qnaSave,qnaAnswer,picsFor,picSave,shrinkImg,recommendL} from './core.js';
+import {S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile,SVC,notify} from './core.js';
 
 // All services page: the full list of services with a search box and a "Post request" banner.
 CH['input:asq']=el=>{const q=el.value.trim().toLowerCase();document.querySelectorAll('#asg .ctile').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q)})};
@@ -80,11 +80,31 @@ V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.i
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Not available')}</span></div>
  ${(l.subs||[]).length?`<div class="row">${l.subs.map(x=>`<span class="pill">${esc(subName(l.cat,x))}</span>`).join('')}</div>`:''}<div class="muted">${esc(placeOf(l))}</div>
  <div class="row"><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
+ ${yrs(l)}
  ${itemsList(l)}${sellFacts(l)}${l.cat==='svc_biz'?bizDetails(l)+bizInfo(l,u):''}${l.cat==='svc_travel'?travelInfo(l):''}${['svc_eseva','svc_jobs','svc_tiffin','svc_sell'].includes(l.cat)?`<div class="note">${t('GharDar only lists this provider. The service, payment and any guarantee are between you and the provider.')}</div>`:''}${l.regNo?`<div class="muted">${t('Registration or licence number')}: ${esc(l.regNo)}</div>`:''}
  <p style="margin:0">${esc(l.desc)}</p>
+ ${recBox(l,u)}${picsPlace(l)}${qaPlace(l)}
  <div class="card pad"><b>${esc(o.name||'Provider')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div></div>
  ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="two"><a class="btn navy" data-act="track" data-type="call" data-id="${l.id}" href="tel:+91${esc(o.mobile)}">${t('Call')}</a><a class="btn" data-act="track" data-type="whatsapp" data-id="${l.id}" target="_blank" rel="noopener" href="https://wa.me/91${esc(l.whatsapp||o.mobile)}?text=${encodeURIComponent('Hi, I saw "'+l.title+'" on GharDar.')}">${t('WhatsApp')}</a></div><div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The provider keeps the phone number private. Send an enquiry below.</div>`}
  ${l.cat==='svc_travel'?bookBox(l,o):''}${needMobile(u)}<form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, I need this service. Please share details and charges.</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}</main>`};
 
 A.postbiz=()=>{const u=S.user;if(!u){S.portal='owner';go('login');return}if(!isUser()){toast(t('Sign in to post'));return}go('addsvc',{cat:'svc_biz'})};
+
+/* ----- Business extras: years in business, recommend, Ask Anything, customer photo suggestions ----- */
+const yrs=l=>(l.since>1900&&l.since<=new Date().getFullYear())?`<div class="muted">${new Date().getFullYear()-l.since} वर्षांचा अनुभव</div>`:'';
+const recBox=(l,u)=>{const rs=l.recs||[];const did=!!(u&&rs.includes(u.id));const mine=!!(u&&u.id===l.ownerId);return `<div class="row sp" style="margin:10px 0"><span class="muted">👍 ${rs.length} जणांनी शिफारस केली</span>${u&&!mine?(did?'<span class="pill ok">✔ तुम्ही शिफारस केली</span>':`<button class="btn ghost sm" data-act="recommend" data-id="${l.id}">शिफारस करा</button>`):''}</div>`};
+const qaPlace=l=>{setTimeout(()=>loadQA(l.id),0);return '<section class="card pad" id="qna" style="margin:10px 0"></section>'};
+async function loadQA(id){const box=document.getElementById('qna');if(!box)return;let qs=[];try{qs=await qnaFor(id)}catch(e){box.innerHTML='<b>प्रश्न-उत्तरे</b><div class="muted">प्रश्न सध्या उपलब्ध नाहीत</div>';return}
+ const l=db().listings.find(x=>x.id===id)||{};const u=me();const mine=!!(u&&u.id===l.ownerId);
+ box.innerHTML='<b>प्रश्न-उत्तरे (Ask Anything)</b>'+(qs.length?qs.map(q=>`<div class="qa"><div><b>प्रश्न:</b> ${esc(q.q)}</div>${q.a?`<div class="muted"><b>उत्तर:</b> ${esc(q.a)}</div>`:(mine?`<div class="row"><input id="qa-${q.id}" placeholder="उत्तर लिहा"><button class="btn sm" data-act="qanswer" data-id="${q.id}" data-l="${id}" data-by="${esc(q.by)}">पाठवा</button></div>`:'<div class="muted">उत्तर बाकी आहे</div>')}</div>`).join(''):'<div class="muted">अजून प्रश्न नाही</div>')+(u&&!mine?`<div class="row" style="margin-top:8px"><input id="qnew" placeholder="तुमचा प्रश्न लिहा"><button class="btn sm" data-act="qask" data-id="${id}">पाठवा</button></div>`:'');
+}
+const picsPlace=l=>{setTimeout(()=>loadPics(l.id),0);return '<section class="card pad" id="pics" style="margin:10px 0"></section>'};
+async function loadPics(id){const box=document.getElementById('pics');if(!box)return;let ps=[];try{ps=await picsFor(id)}catch(e){box.innerHTML='';return}
+ const u=me();const l=db().listings.find(x=>x.id===id)||{};const canSug=!!(u&&u.id!==l.ownerId);
+ box.innerHTML='<b>ग्राहकांनी दिलेले फोटो</b>'+(ps.length?`<div class="gal">${ps.map(p=>`<img src="${safeSrc(p.img)}" alt="">`).join('')}</div>`:'<div class="muted">अजून फोटो नाही</div>')+(canSug?`<div class="row" style="margin-top:8px"><input type="file" id="picin" accept="image/*"><button class="btn ghost sm" data-act="sugpic" data-id="${id}">फोटो सुचवा</button></div><div class="muted">सुचवलेला फोटो admin तपासल्यानंतरच दिसेल.</div>`:'');
+}
+A.recommend=b=>{const u=me();const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);if(!u){toast('आधी login करा');return}if(!l||(l.recs||[]).includes(u.id))return;const arr=[...(l.recs||[]),u.id];recommendL(id,arr).then(()=>{l.recs=arr;toast('धन्यवाद! शिफारस नोंदवली');render()}).catch(()=>toast('शिफारस नोंदवता आली नाही'))};
+A.qask=b=>{const u=me();const el=document.getElementById('qnew');const q=(el?el.value:'').trim();if(!u){toast('आधी login करा');return}if(q.length<5){toast('किमान 5 अक्षरे लिहा');return}const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);if(!l)return;const qid='q'+now()+Math.random().toString(36).slice(2,6);qnaSave({id:qid,listingId:id,ownerId:l.ownerId,by:u.id,byName:u.name||'Customer',q:q.slice(0,300),a:'',date:now(),answeredAt:0}).then(()=>{toast('प्रश्न पाठवला');notify(l.ownerId,`नवीन प्रश्न (${l.title.slice(0,60)}): ${q.slice(0,150)}`);loadQA(id)}).catch(()=>toast('प्रश्न पाठवता आला नाही'))};
+A.qanswer=b=>{const el=document.getElementById('qa-'+b.dataset.id);const a=(el?el.value:'').trim().slice(0,300);if(!a){toast('उत्तर लिहा');return}const lid=b.dataset.l;qnaAnswer(b.dataset.id,a).then(()=>{toast('उत्तर पाठवले');if(b.dataset.by)notify(b.dataset.by,'तुमच्या प्रश्नाचे उत्तर आले आहे');loadQA(lid)}).catch(()=>toast('उत्तर पाठवता आले नाही'))};
+A.sugpic=async b=>{const u=me();const id=b.dataset.id;if(!u){toast('आधी login करा');return}const f=document.getElementById('picin')?.files?.[0];if(!f){toast('आधी फोटो निवडा');return}const img=await shrinkImg(f);if(!img||img.length>390000){toast('फोटो खूप मोठा आहे, दुसरा निवडा');return}const l=db().listings.find(x=>x.id===id);if(!l)return;const pid='p'+now()+Math.random().toString(36).slice(2,6);picSave({id:pid,listingId:id,ownerId:l.ownerId,by:u.id,byName:u.name||'Customer',img,status:'pending',date:now()}).then(()=>{toast('फोटो पाठवला. Admin तपासतील.');notify('admin',`नवीन फोटो सुचवला: ${l.title.slice(0,80)}`)}).catch(()=>toast('फोटो पाठवता आला नाही'))};

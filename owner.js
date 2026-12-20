@@ -298,6 +298,7 @@ const bizRead=subs=>{const out={};subs.forEach(sub=>{const o={};(BIZF[sub]||BIZF
  });out[sub]=o});return out};
 const bizBox=l=>{const v=k=>esc(l[k]||'');const wd=['','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','None'];
  return `<div class="card pad grid" style="gap:8px"><b>${t('Business details (only for business ads)')}</b>
+ <label>किती वर्षांपासून (सुरू वर्ष)<input id="ssince" inputmode="numeric" maxlength="4" value="${v('since')}" placeholder="उदा. 2015"></label>
  <label>${t('WhatsApp number')}<input id="swa" inputmode="numeric" maxlength="10" value="${v('whatsapp')}" placeholder="10 digits"></label>
  <div class="two"><label>${t('Opens at')}<input id="sopen" type="time" value="${v('hopen')}"></label><label>${t('Closes at')}<input id="sclose" type="time" value="${v('hclose')}"></label></div>
  <label>${t('Weekly off')}<select id="soff">${wd.map(x=>`<option value="${x}" ${(l.woff||'')===x?'selected':''}>${x?esc(x==='None'?t('No weekly off'):x):'—'}</option>`).join('')}</select></label>
@@ -338,7 +339,7 @@ F.fSvc=async form=>{setW('fSvc',SSTEP,SREQ,svcStepCheck);const id=form.dataset.i
  data.mode=ITEM_CATS.includes(cat)?radio('smode'):'';
  if(cat==='svc_biz')data.bi=bizRead(subs);
  if(sell)Object.assign(data,{carpet:+g('scarpet')||0,builtup:+g('sbuilt')||0,floors:+g('sfloors')||0,facing:radio('sfacing'),age:radio('sage'),own:radio('sown')||g('sown')});
- const bz=cat==='svc_biz'?{whatsapp:g('swa').replace(/\D/g,'').slice(-10),hopen:g('sopen'),hclose:g('sclose'),woff:g('soff')}:{};
+ const bz=cat==='svc_biz'?{whatsapp:g('swa').replace(/\D/g,'').slice(-10),hopen:g('sopen'),hclose:g('sclose'),woff:g('soff'),since:(+g('ssince').replace(/\D/g,'').slice(0,4))||0}:{};
  if(cat==='svc_biz'&&bz.whatsapp&&bz.whatsapp.length!==10){pShow(3);toast('WhatsApp number must be 10 digits');return}
  const lf=document.getElementById('slogo')?.files?.[0];if(cat==='svc_biz'&&lf)bz.logo=await shrink(lf);
  const tv=cat==='svc_travel'?{tfrom:g('tfrom'),tto:g('tto'),seats:+g('tseats')||0,vehicle:g('tvehicle'),timings:g('ttime'),ac:!!document.getElementById('tac')?.checked,driver:!!document.getElementById('tdriver')?.checked,ret:!!document.getElementById('tret')?.checked}:{};
