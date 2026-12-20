@@ -330,3 +330,8 @@ F.fReq=async()=>{const u=me();if(!u){go('login');return}
  const id=uid();
  const r={id,by:u.id,byName:u.name||'',mobile:mob,svc,what,district:dist,city,area,budget:bud?+bud:'',status:'open',date:now()};
  try{await setDoc(doc(fdb,'requests',id),r);notify('admin',`New service request: ${catName(svc)} in ${city||dist||STATE}.`);toast(t('Request sent. We will contact you soon.'));go('home',{},false)}catch(e){onErr(e)}};
+
+/* My service requests: the customer's own requests and their status. */
+V.myreq=()=>{const u=me();if(!u)return V.welcome();
+ const rs=(db().requests||[]).filter(r=>r.by===u.id).sort((a,b)=>b.date-a.date);
+ return topbar(t('My service requests'),{back:1})+`<main>${rs.length?`<div class="elist">${rs.map(r=>`<div class="ecard"><div class="eh"><b class="et">${esc(catName(r.svc))}</b><span class="pill ${r.status==='done'?'ok':'warn'}">${t(r.status==='done'?'Done':'Open')}</span></div><div class="em">${esc(r.what)}</div><div class="muted">${dt(r.date)}${(r.city||r.district)?' · '+esc([r.city,r.district].filter(Boolean).join(', ')):''}</div></div>`).join('')}</div>`:`<div class="empty">${t('No requests yet')}</div>`}</main>`+nav()};
