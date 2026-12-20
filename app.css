@@ -473,3 +473,6 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .erow{display:flex;gap:8px;flex-wrap:wrap}
 .chead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--surface);border-radius:16px;padding:10px 12px}
 .chead .epp{flex:1;min-width:0}
+
+.fbanner{background:linear-gradient(135deg,#e8711a,#f5a03a);color:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px;display:grid;gap:4px}
+.fbanner span{font-size:14px;opacity:.95}
