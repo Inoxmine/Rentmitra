@@ -312,6 +312,8 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .hero2{background:linear-gradient(160deg,var(--navy),#1f4f8f);color:var(--navy-fg);border-radius:18px;padding:18px 16px;margin:0 0 12px}
 .hero2 h1{font-family:var(--f-display);font-size:22px;line-height:1.25;margin:10px 0 4px;text-wrap:balance;color:inherit}
 .hero2 p{margin:0 0 12px;font-size:14px;opacity:.9}
+.hero2 input,.hero2 select{background:#fff;color:#14213d;border:0;border-radius:12px;padding:12px;width:100%;margin-bottom:10px}
+.hero2 input::placeholder{color:#6b7a90;opacity:1}
 .loc{display:inline-block;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:999px;font-size:12px}
 .cta3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 .cta3 button{padding:12px 6px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-weight:600;font-size:13px;min-width:0}
