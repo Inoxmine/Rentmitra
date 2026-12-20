@@ -120,7 +120,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
   ${bannerHtml()}
   ${lead?`<div class="jd-h"><span>${t('Featured listing')}</span></div>${card(lead)}`:''}
   <button class="season" data-act="svc" data-v="${season.c}"><span>${season.i}</span><b>${esc(season.t)}</b><span>›</span></button>
-  <div class="jd-h"><span>${t('Home services')}</span><button class="jd-link" data-act="go" data-r="allsvc">${t('See all')}</button></div>
+  ${homeExtras()}<div class="jd-h"><span>${t('Home services')}</span><button class="jd-link" data-act="go" data-r="allsvc">${t('See all')}</button></div>
   <div class="jd-svc">${svcTiles}</div>
   <div class="need"><div><b>${t('Need Any Service?')}</b><p>${t('Get it done easily!')}</p><button class="btn" data-act="postany">${t('Post Request')} →</button></div><span class="need-ic">🧑‍🔧</span></div>
   <div class="chips" style="margin:12px 0 6px"><button data-act="go" data-r="calc">🧮 ${t('How much rent can I afford?')}</button><button data-act="go" data-r="map">📍 ${t('View on map')}</button><button data-act="guide">🗺️ ${t('City guide')}</button></div>
@@ -345,7 +345,7 @@ V.request=()=>{const u=me();if(!u)return V.welcome();
  <div class="two"><label>${t('District')}${selectHtml('rqdist',DISTRICT_NAMES,'',t('Select'))}</label><label>${t('City')}<input id="rqcity" placeholder="${t('Town or village')}"></label></div>
  <label>${t('Area (optional)')}<input id="rqarea"></label>
  <label>${t('Budget (optional)')}<input id="rqbud" inputmode="numeric" placeholder="₹"></label>
- <label>${t('Mobile number')}<input id="rqmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}" required></label>
+ <label>${t('When needed')}<select id="rqwhen"><option value="आज">${t('Today')}</option><option value="उद्या">${t('Tomorrow')}</option><option value="या आठवड्यात">${t('This week')}</option><option value="लवकरात लवकर">${t('As soon as possible')}</option></select></label><label>${t('Address (optional)')}<input id="rqaddr" maxlength="120"></label><label>${t('Mobile number')}<input id="rqmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}" required></label>
  <button class="btn full">${t('Send request')}</button></form></main>`+nav()};
 F.fReq=async()=>{const u=me();if(!u){go('login');return}
  const g=id=>(document.getElementById(id)?.value||'').trim();
@@ -353,7 +353,8 @@ F.fReq=async()=>{const u=me();if(!u){go('login');return}
  if(!svc){toast(t('Select service'));return}
  if(mob.length!==10){toast(t('Enter a valid 10-digit mobile number'));return}
  const id=uid();
- const r={id,by:u.id,byName:u.name||'',mobile:mob,svc,what,district:dist,city,area,budget:bud?+bud:'',status:'open',date:now()};
+ const when=g('rqwhen'),addr=g('rqaddr');const full=(what+(when?'\nकधी: '+when:'')+(addr?'\nपत्ता: '+addr:'')).slice(0,300);
+ const r={id,by:u.id,byName:u.name||'',mobile:mob,svc,what:full,district:dist,city,area,budget:bud?+bud:'',status:'open',date:now()};
  try{await setDoc(doc(fdb,'requests',id),r);notify('admin',`New service request: ${catName(svc)} in ${city||dist||STATE}.`);[...new Set(db().listings.filter(l=>isLive(l)&&l.cat===svc&&isVer(l)&&l.ownerId!==u.id).map(l=>l.ownerId))].slice(0,30).forEach(o=>notify(o,`नवीन सेवा विनंती: ${catName(svc)}, ${city||dist||STATE}. अ‍ॅपमध्ये पहा.`));toast(t('Request sent. We will contact you soon.'));go('home',{},false)}catch(e){onErr(e)}};
 
 /* My service requests: the customer's own requests and their status. */
@@ -382,3 +383,13 @@ V.provider=()=>{const oid=S.p.oid;const o=db().users.find(u=>u.id===oid)||{};con
  return topbar(t('Provider'),{back:1})+`<main class="jd-home"><div class="card pad"><b>${esc(o.name||t('Provider'))}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):t('Not verified yet')}</div></div><div class="jd-h"><span>${t('Listings')}</span></div>${ls.length?ls.map(l=>card(l)).join(''):`<div class="note">${t('No listings yet')}</div>`}</main>`+nav()};
 
 const hasVoice=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+
+
+/* Today-availability date, in local time */
+const todayStr=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+/* Home: services with most providers, and a 3-step guide for new customers */
+function homeExtras(){const cnt={};db().listings.filter(isLive).forEach(l=>{if(l.kind==='service'&&l.cat)cnt[l.cat]=(cnt[l.cat]||0)+1});
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ const chips=top.length?`<div class="jd-h"><span>${t('Providers in demand')}</span></div><div class="chips">${top.map(([c,n])=>`<button data-act="svc" data-v="${c}">${esc(catName(c))} · ${n}</button>`).join('')}</div>`:'';
+ const steps=`<div class="jd-h"><span>${t('How it works')}</span></div><div class="howto"><div><b>1</b> ${t('Tell us what you need.')}</div><div><b>2</b> ${t('Choose a provider')}</div><div><b>3</b> ${t('Work gets done')}</div></div>`;
+ return chips+steps}

@@ -538,3 +538,4 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .ptag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;margin:4px 0}
 .ptag.ok{background:#dcfce7;color:#166534}
 .ptag.no{background:#fee2e2;color:#991b1b}
+.howto{display:grid;gap:8px;margin:0 0 12px}.howto div{background:#fff;border:1px solid #d5dce8;border-radius:12px;padding:10px 12px}.howto b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#1d6fd6;color:#fff;font-size:13px;margin-right:6px}
