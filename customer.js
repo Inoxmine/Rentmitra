@@ -113,7 +113,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
  return topbar('<span class="brand">'+t('GharDar')+'</span>',{html:1})+`<main class="jd-home">
   ${window.__ip?`<button class="btn navy full" data-act="install">${t('Install GharDar on this phone')}</button>`:''}
   ${savedBlock()}
-  <div class="jd-search"><span class="jd-si">🔍</span><input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}"><button class="jd-mic" data-act="voice" aria-label="Voice search">🎤</button><button class="jd-go" data-act="hsearch">${t('Search')}</button></div>
+  <div class="jd-search"><span class="jd-si">🔍</span><input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}">${hasVoice?'<button class="jd-mic" data-act="voice" aria-label="Voice search">🎤</button>':''}<button class="jd-go" data-act="hsearch">${t('Search')}</button></div>
   <div class="jd-row"><span class="jd-loc">📍 ${esc(S.f.district||t('Kolhapur district'))}</span>${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
   <div class="jd-cats">${quickHtml}</div>
   <button class="jd-post" data-act="postbiz"><span><b>${t('List your business free')}</b><small>${t('Reach local customers in Kolhapur district')}</small></span><span class="jd-btn">${t('Start now')}</span></button>
@@ -380,3 +380,5 @@ A.voice=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if
 A.provider=b=>go('provider',{oid:b.dataset.id});
 V.provider=()=>{const oid=S.p.oid;const o=db().users.find(u=>u.id===oid)||{};const ls=db().listings.filter(l=>isLive(l)&&l.ownerId===oid);
  return topbar(t('Provider'),{back:1})+`<main class="jd-home"><div class="card pad"><b>${esc(o.name||t('Provider'))}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):t('Not verified yet')}</div></div><div class="jd-h"><span>${t('Listings')}</span></div>${ls.length?ls.map(l=>card(l)).join(''):`<div class="note">${t('No listings yet')}</div>`}</main>`+nav()};
+
+const hasVoice=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
