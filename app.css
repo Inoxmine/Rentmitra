@@ -527,3 +527,14 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .jd-h{display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px;font-weight:700;font-size:17px;color:#14213d;gap:8px}
 .jd-link{background:#e8f0fb;border:0;border-radius:999px;color:#1d6fd6;padding:6px 12px;font:inherit;font-size:13px;white-space:nowrap}
 .jd-svc{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;margin:0 0 10px}
+
+.jd-mic{background:#eef4fb;border:0;border-radius:999px;width:38px;height:38px;font-size:16px;flex:none}
+.sv{margin:0 0 12px}
+.sv-acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.sv-line{display:flex;align-items:center;gap:6px;margin:4px 0}
+.sv-row{flex:1;min-width:0;text-align:left;background:#fff;border:1px solid #d5dce8;border-radius:10px;padding:8px 10px;font:inherit;color:#14213d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-n{color:#c2410c;margin-left:4px}
+.sv-x{background:none;border:0;color:#5b6b82;font-size:16px;padding:4px 8px}
+.ptag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;margin:4px 0}
+.ptag.ok{background:#dcfce7;color:#166534}
+.ptag.no{background:#fee2e2;color:#991b1b}

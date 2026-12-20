@@ -112,7 +112,8 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
  const svcTiles=[`<button class="jd-cat" data-act="go" data-r="search"><span class="jd-ic">🏠</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="jd-cat" data-act="svc" data-v="${c[0]}"><span class="jd-ic">${c[3]}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
  return topbar('<span class="brand">'+t('GharDar')+'</span>',{html:1})+`<main class="jd-home">
   ${window.__ip?`<button class="btn navy full" data-act="install">${t('Install GharDar on this phone')}</button>`:''}
-  <div class="jd-search"><span class="jd-si">🔍</span><input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}"><button class="jd-go" data-act="hsearch">${t('Search')}</button></div>
+  ${savedBlock()}
+  <div class="jd-search"><span class="jd-si">🔍</span><input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}"><button class="jd-mic" data-act="voice" aria-label="Voice search">🎤</button><button class="jd-go" data-act="hsearch">${t('Search')}</button></div>
   <div class="jd-row"><span class="jd-loc">📍 ${esc(S.f.district||t('Kolhapur district'))}</span>${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
   <div class="jd-cats">${quickHtml}</div>
   <button class="jd-post" data-act="postbiz"><span><b>${t('List your business free')}</b><small>${t('Reach local customers in Kolhapur district')}</small></span><span class="jd-btn">${t('Start now')}</span></button>
@@ -359,3 +360,23 @@ F.fReq=async()=>{const u=me();if(!u){go('login');return}
 V.myreq=()=>{const u=me();if(!u)return V.welcome();
  const rs=(db().requests||[]).filter(r=>r.by===u.id).sort((a,b)=>b.date-a.date);
  return topbar(t('My service requests'),{back:1})+`<main>${rs.length?`<div class="elist">${rs.map(r=>`<div class="ecard"><div class="eh"><b class="et">${esc(catName(r.svc))}</b><span class="pill ${r.status==='done'?'ok':'warn'}">${t(r.status==='done'?'Done':'Open')}</span></div><div class="em">${esc(r.what)}</div>${r.note?`<div class="note"><b>टीमची नोंद:</b> ${esc(r.note)}</div>`:''}<div class="muted">${dt(r.date)}${(r.city||r.district)?' · '+esc([r.city,r.district].filter(Boolean).join(', ')):''}</div></div>`).join('')}</div>`:`<div class="empty">${t('No requests yet')}</div>`}</main>`+nav()};
+
+
+/* ===== Saved searches (this phone only), share, voice, provider page ===== */
+const loadSaved=()=>{try{return JSON.parse(localStorage.getItem('rm_saved')||'[]')}catch(e){return []}};
+const putSaved=L=>{try{localStorage.setItem('rm_saved',JSON.stringify(L))}catch(e){}};
+function savedBlock(){const L=loadSaved();
+ const rows=L.map(s=>{const bak=S.f;let n=0;try{S.f=s.f;n=filtered().filter(l=>(l.created||0)>(s.seen||0)).length}catch(e){}finally{S.f=bak}
+  return `<div class="sv-line"><button class="sv-row" data-act="opensaved" data-id="${s.id}">🔖 ${esc(s.label)}${n?` <b class="sv-n">${t('New')} ${n}</b>`:''}</button><button class="sv-x" data-act="delsaved" data-id="${s.id}" aria-label="remove">✕</button></div>`}).join('');
+ return `<div class="sv"><div class="sv-acts"><button class="jd-link" data-act="savesearch">🔖 ${t('Save this search')}</button><button class="jd-link" data-act="shareapp">📤 ${t('Share GharDar with a friend')}</button></div>${rows}</div>`}
+A.savesearch=()=>{const q=(document.getElementById('hq')?.value||'').trim();const f=Object.assign({},S.f,{q});const L=loadSaved();L.unshift({id:'s'+Date.now(),label:q||S.f.district||t('All'),f,seen:Date.now()});putSaved(L.slice(0,10));toast(t('Search saved'));render()};
+A.opensaved=b=>{const L=loadSaved();const s=L.find(x=>x.id===b.dataset.id);if(!s)return;s.seen=Date.now();putSaved(L);S.f=Object.assign({},s.f);go('search')};
+A.delsaved=b=>{putSaved(loadSaved().filter(x=>x.id!==b.dataset.id));render()};
+A.shareapp=()=>{const url=location.origin+location.pathname;window.open('https://wa.me/?text='+encodeURIComponent(t('Share GharDar with a friend')+': '+url),'_blank','noopener')};
+A.voice=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){toast(t('Voice not supported on this phone'));return}
+ const r=new R();r.lang='mr-IN';r.interimResults=false;r.maxAlternatives=1;
+ r.onresult=e=>{const x=e.results[0][0].transcript;const el=document.getElementById('hq');if(el)el.value=x;A.hsearch()};
+ r.onerror=()=>toast(t('Voice not supported on this phone'));r.start()};
+A.provider=b=>go('provider',{oid:b.dataset.id});
+V.provider=()=>{const oid=S.p.oid;const o=db().users.find(u=>u.id===oid)||{};const ls=db().listings.filter(l=>isLive(l)&&l.ownerId===oid);
+ return topbar(t('Provider'),{back:1})+`<main class="jd-home"><div class="card pad"><b>${esc(o.name||t('Provider'))}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):t('Not verified yet')}</div></div><div class="jd-h"><span>${t('Listings')}</span></div>${ls.length?ls.map(l=>card(l)).join(''):`<div class="note">${t('No listings yet')}</div>`}</main>`+nav()};
