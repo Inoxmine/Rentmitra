@@ -111,12 +111,13 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
   ['svc','svc_jobs','💼',t('Jobs')],['svc','svc_travel','🚐',t('Travel')],['svc','svc_beauty','💄',t('Beauty')],['svc','svc_edu','🎓',t('Education')],['go','allsvc','⋯',t('All services')]];
  const quickHtml=quick.map(([a,v,i,l])=>a==='go'?`<button class="jd-cat" data-act="go" data-r="${v}"><span class="jd-ic">${i}</span><span>${esc(l)}</span></button>`:`<button class="jd-cat" data-act="${a}" data-v="${v}"><span class="jd-ic">${i}</span><span>${esc(l)}</span></button>`).join('');
  const svcTiles=[`<button class="jd-cat" data-act="go" data-r="search"><span class="jd-ic">🏠</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="jd-cat" data-act="svc" data-v="${c[0]}"><span class="jd-ic">${c[3]}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
- return topbar('<span class="brand">'+t('GharDar')+'</span>',{html:1})+`<main class="jd-home">
+ return topbar('<span class="brand">'+t('GharDar')+'</span>',{html:1,extra:`<button class="dlist" data-act="postbiz">${t('List a property')}</button>`})+`<main class="jd-home">
   ${window.__ip?`<button class="btn navy full" data-act="install">${t('Install GharDar on this phone')}</button>`:''}
   ${savedBlock()}
   <section class="dsec"><h1>${t('Find your next home')}</h1><p class="dsub">${t('Rent, buy or hire local services')}</p><div class="dseg" role="tablist"><button type="button" class="on" data-act="dealtab" data-v="rent">${t('Rent')}</button><button type="button" data-act="dealtab" data-v="sell">${isMr()?'खरेदी':'Buy'}</button></div></section>
   <div class="jd-search"><span class="jd-si">🔍</span><input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}">${hasVoice?'<button class="jd-mic" data-act="voice" aria-label="Voice search">🎤</button>':''}<button class="jd-go" data-act="hsearch">${t('Search')}</button></div>
   <div class="jd-row"><span class="jd-loc">📍 ${esc(S.f.district||t('Kolhapur district'))}</span>${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
+  ${lead?`<img class="dhimg" src="${imgs(lead)[0]}" alt="">`:''}
   <div class="jd-cats">${quickHtml}</div>
   <button class="jd-post" data-act="postbiz"><span><b>${t('List your business free')}</b><small>${t('Reach local customers in Kolhapur district')}</small></span><span class="jd-btn">${t('Start now')}</span></button>
   ${bannerHtml()}

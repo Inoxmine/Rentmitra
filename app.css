@@ -589,3 +589,7 @@ input,select,textarea{border-radius:12px}
 .dash-h,.stats .stat b{font-family:var(--f-display)}
 .bub.me{border-radius:16px 16px 4px 16px}
 .bub.ot{border-radius:16px 16px 16px 4px}
+
+/* Home: top 'List a property' button and lead photo (canvas) */
+.dlist{border:1px solid var(--navy);background:transparent;color:var(--navy);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.dhimg{display:block;width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:16px;margin:4px 0 14px}
