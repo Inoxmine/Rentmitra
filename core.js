@@ -194,7 +194,7 @@ export const distOf=l=>l.district||districtOfCity(l.city)||'';
 export const placeOf=l=>[l.area,l.city,distOf(l)!==l.city?distOf(l):''].filter(Boolean).join(', ');
 export function stateOf(l){if(l.status==='approved'&&expAt(l)<=now())return'expired';return l.status||'pending'}
 export const statusPill=l=>{const s=stateOf(l);const m={pending:['warn','Pending'],approved:['ok','Approved'],rejected:['bad','Rejected'],suspended:['bad','Suspended'],expired:['warn','Expired']}[s]||['','?'];return `<span class="pill ${m[0]}">${t(m[1])}</span>`};
-export function ph(l){const sv=l.kind==='service';const c1=sv?'#c2561a':'#12305a',c2=sv?'#f08a3c':'#2c5aa0';
+export function ph(l){const sv=l.kind==='service';const c1=sv?'#8A6530':'#1F4D3A',c2=sv?'#D2B07A':'#2F6A52';
  const s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="5" stroke-linejoin="round"><path d="M110 105l50-42 50 42v38h-100z"/><path d="M148 143v-24h24v24"/></g></svg>`;
  return 'data:image/svg+xml;utf8,'+encodeURIComponent(s)}
 // Only our own compressed images (data:image/...) or https links may be used as <img src>. Anything else is dropped.
@@ -230,8 +230,8 @@ export const markEnqSeen=()=>{try{localStorage.setItem(seenKey(),String(Date.now
 const unread=()=>S.user?db().notifs.filter(n=>n.date>(S.user.seen||0)).length:0;
 export function topbar(title,opt={}){return `<div class="top">${opt.back?'<button data-act="back" aria-label="Back">←</button>':''}<h2>${opt.html?title:esc(title)}</h2>${opt.bell!==false&&S.user?`<button data-act="go" data-r="notifs" aria-label="Notifications">${unread()?'● ':''}🔔</button>`:''}<button data-act="lang">${LANG==='en'?'मराठी':'EN'}</button></div>`}
 export function nav(){const u=S.user;if(!u||isStaff())return'';
- const items=[['home','home','Home'],['offers','tag','Offers'],['dash','chart','My Space'],['biz','store','Business Ads'],['profile','user','Profile']];
- return `<nav class="bn">${items.map(i=>i[0]==='biz'?`<button class="${S.route==='services'&&S.p.cat==='svc_biz'?'on':''}" data-act="svc" data-v="svc_biz">${ic('store')}<span>${t(i[2])}</span></button>`:`<button class="${S.route===i[0]?'on':''}" data-act="nav" data-r="${i[0]}">${ic(i[1])}<span>${t(i[2])}</span>${(i[0]==='dash'&&newEnq())?'<i class="dot"></i>':''}</button>`).join('')}</nav>`}
+ const items=[['home','home','Explore','शोधा'],['offers','tag','Offers','ऑफर्स'],['favs','heart','Saved','जतन'],['dash','chart','Activity','माझी जागा'],['profile','user','Profile','प्रोफाइल']];
+ return `<nav class="bn">${items.map(i=>`<button class="${S.route===i[0]?'on':''}" data-act="nav" data-r="${i[0]}">${ic(i[1])}<span>${LANG==='mr'?i[3]:i[2]}</span>${(i[0]==='dash'&&newEnq())?'<i class="dot"></i>':''}</button>`).join('')}</nav>`}
 export function card(l){const fav=me()?.saved?.includes(l.id);const svc=l.kind==='service';const feat=isFeat(l);
  const meta=svc?(l.cat==='svc_travel'&&l.tfrom?`${l.tfrom} → ${l.tto||''}`:(l.subs||[]).slice(0,2).map(x=>subName(l.cat,x)).join(' · ')):[l.bhk?l.bhk+' BHK':'',l.furn?esc(l.furn):''].filter(Boolean).join(' · ');
  return `<article class="card pc${feat?' is-feat':''}" data-act="open" data-id="${l.id}"><div class="im"><img src="${imgs(l)[0]}" alt="" loading="lazy"><span class="shade"></span>
@@ -267,7 +267,7 @@ V.splash=()=>`<div class="splash" data-act="skipsplash"><div class="logo"><svg w
 A.skipsplash=()=>{if(S.route==='splash')go(S.user?home():'welcome',{},false)};
 V.welcome=()=>`<div class="wtop"><div class="wlogo"><i></i><span class="brand">घरदार</span></div>
 <div class="wbanner"><div class="wbt"><h1>${t('Everything You Need, All in One Place.')}</h1><p>${t('Your city, every need, your trusted digital place.')}</p></div>
-<svg class="wart" viewBox="0 0 120 96" aria-hidden="true"><path d="M60 8 L108 46 H96 V88 H24 V46 H12 Z" fill="#fff" opacity=".95"/><rect x="50" y="60" width="20" height="28" rx="3" fill="#e8741a"/><rect x="34" y="52" width="12" height="12" rx="2" fill="#12305a"/><rect x="74" y="52" width="12" height="12" rx="2" fill="#12305a"/><circle cx="92" cy="18" r="5" fill="#f6b15c"/><path d="M84 30 l14 -14" stroke="#f6b15c" stroke-width="3" stroke-linecap="round"/></svg></div>
+<svg class="wart" viewBox="0 0 120 96" aria-hidden="true"><path d="M60 8 L108 46 H96 V88 H24 V46 H12 Z" fill="#fff" opacity=".95"/><rect x="50" y="60" width="20" height="28" rx="3" fill="#e8741a"/><rect x="34" y="52" width="12" height="12" rx="2" fill="#1F4D3A"/><rect x="74" y="52" width="12" height="12" rx="2" fill="#1F4D3A"/><circle cx="92" cy="18" r="5" fill="#f6b15c"/><path d="M84 30 l14 -14" stroke="#f6b15c" stroke-width="3" stroke-linecap="round"/></svg></div>
 <form id="wsearch" class="wsearch" autocomplete="off"><input id="wq" name="q" placeholder="${t('Search place, city or area')}" aria-label="${t('Search place, city or area')}"><button class="btn navy" type="submit">${t('Search')}</button></form>
 <div class="wquick"><button class="chip" data-act="go" data-r="map">📍 ${t('View on map')}</button><button class="chip" data-act="go" data-r="madat">💬 मदत</button><button class="chip" data-act="svc" data-v="svc_repair">🔧 ${t('Home repair and maintenance')}</button></div>
 </div>

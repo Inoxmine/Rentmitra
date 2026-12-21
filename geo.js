@@ -23,7 +23,7 @@ export function pickerInit(lat,lng){
   const has=isFinite(lat)&&isFinite(lng)&&lat&&lng;
   const m=L.map('pick',{scrollWheelZoom:false}).setView(has?[lat,lng]:START,has?15:START_Z);
   tiles(L).addTo(m);let mk=null;
-  const put=(a,b)=>{if(mk)mk.setLatLng([a,b]);else mk=L.circleMarker([a,b],{radius:10,color:'#fff',weight:3,fillColor:'#e8741a',fillOpacity:1}).addTo(m);
+  const put=(a,b)=>{if(mk)mk.setLatLng([a,b]);else mk=L.circleMarker([a,b],{radius:10,color:'#fff',weight:3,fillColor:'#B08D57',fillOpacity:1}).addTo(m);
    document.getElementById('alat').value=a.toFixed(6);document.getElementById('alng').value=b.toFixed(6)};
   if(has)put(lat,lng);
   m.on('click',e=>put(e.latlng.lat,e.latlng.lng));
@@ -38,7 +38,7 @@ export function mapInit(l){
  loadLeaflet().then(L=>{
   if(!document.getElementById('dmap'))return;
   const m=L.map('dmap',{scrollWheelZoom:false,dragging:true}).setView([l.lat,l.lng],15);tiles(L).addTo(m);
-  L.circleMarker([l.lat,l.lng],{radius:10,color:'#fff',weight:3,fillColor:'#e8741a',fillOpacity:1}).addTo(m);
+  L.circleMarker([l.lat,l.lng],{radius:10,color:'#fff',weight:3,fillColor:'#B08D57',fillOpacity:1}).addTo(m);
   setTimeout(()=>m.invalidateSize(),200);
  }).catch(()=>{});
 }
@@ -52,7 +52,7 @@ export function bigMapInit(){
   if(!document.getElementById('bigmap'))return;
   const m=L.map('bigmap').setView(START,START_Z);tiles(L).addTo(m);
   const pts=[];
-  ls.forEach(l=>{const c=L.circleMarker([l.lat,l.lng],{radius:9,color:'#fff',weight:2,fillColor:l.kind==='service'?'#12305a':'#e8741a',fillOpacity:1}).addTo(m);
+  ls.forEach(l=>{const c=L.circleMarker([l.lat,l.lng],{radius:9,color:'#fff',weight:2,fillColor:l.kind==='service'?'#1F4D3A':'#B08D57',fillOpacity:1}).addTo(m);
    c.bindPopup(`<b>${esc(l.title)}</b><br>${esc(l.kind==='service'?t('From')+' ':'')}${inr(l.rent)}<br><button class="btn sm" data-act="mapopen" data-id="${l.id}">${t('View')}</button>`);pts.push([l.lat,l.lng])});
   if(pts.length>1)m.fitBounds(pts,{padding:[30,30]});
   setTimeout(()=>m.invalidateSize(),200);
