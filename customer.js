@@ -144,7 +144,12 @@ V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCitie
  <div class="two"><label>${t('Parking')}${selectHtml('fpark',[['1','Yes']],f.park,t('All'))}</label><label>Availability${selectHtml('favail',[['1','Available only']],f.avail,'Show all')}</label></div>
  <label>${t('Sort by')}${selectHtml('fsort',[['near',t('Nearest first')],['low',t('Rent: low to high')],['high',t('Rent: high to low')]],f.sort||'',t('Newest first'))}</label>
  <button class="btn ghost sm" data-act="resetf">Clear filters</button></div></details><div class="chips" style="margin:6px 0">${AMEN.map(a=>`<button class="${(S.f.amen||[]).includes(a[0])?'on':''}" data-act="amen" data-v="${a[0]}">${t(a[1])}</button>`).join('')}</div><div id="res">${V.searchResults()}</div></main>`+nav()};
-V.favs=()=>{const u=me();needIds(u.saved||[]);const ft=S.p.ft==='providers'?'providers':'homes';const all=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));const ls=all.filter(l=>ft==='providers'?l.kind==='service':l.kind!=='service');const tabs=`<div class="dseg fv" role="tablist">${[['homes','Saved homes'],['providers','Saved providers']].map(([k,lb])=>`<button type="button" class="${ft===k?'on':''}" data-act="favTab" data-v="${k}">${t(lb)}</button>`).join('')}</div>`;return topbar(t('Favourites'))+`<main>${tabs}${ft==='homes'&&S.cmp.length>=2?`<button class="btn navy full" data-act="cmpview">${t('Compare')} (${S.cmp.length})</button>`:''}${ls.length?list(ls):`<div class="empty">${t(ft==='providers'?'No saved providers yet':'No saved homes yet')}</div>`}</main>`+nav()};
+V.favs=()=>{const u=me();needIds(u.saved||[]);const ft=['providers','activity'].includes(S.p.ft)?S.p.ft:'homes';
+ const tabs=`<div class="dseg fv" role="tablist">${[['homes','Saved homes'],['providers','Saved providers'],['activity',null]].map(([k,lb])=>`<button type="button" class="${ft===k?'on':''}" data-act="favTab" data-v="${k}">${lb?t(lb):(isMr()?'हालचाल':'Activity')}</button>`).join('')}</div>`;
+ if(ft==='activity')return V.enquiries().replace('<main>','<main>'+tabs);
+ const all=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));
+ const ls=all.filter(l=>ft==='providers'?l.kind==='service':l.kind!=='service');
+ return topbar(t('Favourites'))+`<main>${tabs}${ft==='homes'&&S.cmp.length>=2?`<button class="btn navy full" data-act="cmpview">${t('Compare')} (${S.cmp.length})</button>`:''}${ls.length?list(ls):`<div class="empty">${t(ft==='providers'?'No saved providers yet':'No saved homes yet')}</div>`}</main>`+nav()};
 A.favTab=b=>{S.p={...S.p,ft:b.dataset.v};render()};
 V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sort((a,b)=>b.date-a.date);needIds(es.map(e=>e.listingId));
  return topbar(t('Enquiries'))+`<main>${es.length?`<div class="elist">${es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId);const unread=threadUnread(e.id);return `<div class="ecard" ${l?`data-act="open" data-id="${l.id}" role="button" tabindex="0"`:''}><div class="eh"><b class="et">${esc(l?l.title:(e.listingTitle||'Listing'))}</b><span class="muted">${dt(e.date)}</span></div><div class="em">${esc(e.msg)}</div><div class="erow"><button class="btn sm" data-act="chat" data-id="${e.id}">${t('Chat')}${unread?' ('+unread+')':''}</button></div></div>`}).join('')}</div>`:`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
@@ -321,9 +326,13 @@ const CITY_GUIDE={
  ]}
 };
 function cityGuideHtml(){const c=(S.p&&S.p.city)||'Jaysingpur';const g=CITY_GUIDE[c]||{famous:'',places:[]};
- return `<div class="chips" style="margin:10px 0">${CITY_ORDER.map(x=>`<button class="${x===c?'btn sm':'btn ghost sm'}" data-act="guidecity" data-v="${x}">${CITY_MR[x]}</button>`).join('')}</div>
+ const kinds=[...new Set(g.places.map(p=>p.k))];const gk=S.p&&S.p.gk&&kinds.includes(S.p.gk)?S.p.gk:'';
+ const shown=gk?g.places.filter(p=>p.k===gk):g.places;
+ return `<div class="chips" style="margin:10px 0">${CITY_ORDER.map(x=>`<button class="${x===c?'on':''}" data-act="guidecity" data-v="${x}">${CITY_MR[x]}</button>`).join('')}</div>
  <section class="card pad"><b>${CITY_MR[c]}</b><div class="muted" style="margin-top:4px">${t('Famous for')}: ${g.famous}</div></section>
- ${g.places.map(p=>`<section class="card pad" style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center"><b>${p.n}</b><span class="pill">${p.k}</span></div><div class="muted" style="margin-top:4px">📍 ${p.w}</div><div style="margin-top:6px;line-height:1.6">${p.i}</div>${p.m?`<a class="btn ghost sm" style="margin-top:10px" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.m+' '+c)}">${t('Show on map')}</a>`:''}</section>`).join('')}`;}
+ <div class="chips gchips" style="margin:14px 0 10px"><button class="${gk?'':'on'}" data-act="guidekind" data-v="">${t('All')}</button>${kinds.map(k=>`<button class="${gk===k?'on':''}" data-act="guidekind" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+ <div class="card glist">${shown.map(p=>`<details><summary><span class="gname"><b>${p.n}</b><span class="muted">${p.k}</span></span><span class="muted">›</span></summary><div class="gbody"><div class="muted">📍 ${p.w}</div><div style="margin-top:6px">${p.i}</div>${p.m?`<a class="btn ghost sm" style="margin-top:10px" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.m+' '+c)}">${t('Show on map')}</a>`:''}</div></details>`).join('')}</div>`;}
+A.guidekind=b=>{S.p={...S.p,gk:b.dataset.v};render()};
 A.guidecity=b=>go('guide',{city:b.dataset.v},false);
 V.guide=()=>topbar(t('City guide'),{back:1})+`<main>
 <div class="note">${t('This information is from public sources. Check timings and addresses before you visit.')}</div>${cityGuideHtml()}
