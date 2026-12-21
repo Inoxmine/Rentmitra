@@ -565,3 +565,27 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .dbar .btn.navy{flex:1}
 .dbar .btn:not(.navy){background:var(--bg);color:var(--navy);border:1px solid var(--navy)}
 .dbar{border-top:1px solid var(--line);background:var(--bg)}
+
+/* ===== Design layer 2: profile, offers, buttons and inputs ===== */
+.pro-card{background:var(--bg);border:1px solid var(--line)}
+.pro-av{font-family:var(--f-display);font-weight:600}
+.pro-row .pro-ic{background:var(--chip);color:var(--navy)}
+.ocard .ob{background:var(--chip);color:var(--navy);font-family:var(--f-display);font-weight:600}
+.ocard .ttl{font-family:var(--f-display);font-weight:600;font-size:16px}
+.btn{border-radius:12px}
+input,select,textarea{border-radius:12px}
+.chips button.on{background:var(--navy);border-color:var(--navy)}
+
+/* ===== Design layer 3: screen headers and remaining screens (GharDar Design canvas) ===== */
+.top{background:var(--bg);color:var(--fg);border-bottom:1px solid var(--line);box-shadow:none}
+.top h2{color:var(--fg);font-family:var(--f-display);font-weight:600;font-size:19px}
+.top button{background:var(--surface);color:var(--navy)}
+.note{background:var(--chip);color:var(--fg);border-radius:12px;padding:12px 14px}
+.card.pad,section.card{border-radius:16px}
+.pk-h{font-family:var(--f-display);font-weight:500}
+.pk-ic{background:var(--chip);color:var(--navy)}
+.pk-opt{border-radius:16px;background:var(--bg)}
+.lostcard,#lostlist .card{border-radius:16px}
+.dash-h,.stats .stat b{font-family:var(--f-display)}
+.bub.me{border-radius:16px 16px 4px 16px}
+.bub.ot{border-radius:16px 16px 16px 4px}
