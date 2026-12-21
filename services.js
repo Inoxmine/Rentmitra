@@ -1,6 +1,6 @@
 // GharDar services: Home Repair, Cleaning, Event Management, Home Shifting, Furniture on Rent.
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
-import {feedAuto,feedBtn,qnaFor,qnaSave,qnaAnswer,picsFor,picSave,shrinkImg,recommendL} from './core.js';
+import {feedAuto,feedBtn,qnaFor,qnaSave,qnaAnswer,picsFor,picSave,shrinkImg,recommendL,revsFor} from './core.js';
 import {S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile,SVC,notify} from './core.js';
 
 // All services page: the full list of services with a search box and a "Post request" banner.
@@ -81,10 +81,11 @@ const itemsList=l=>{const mode=l.mode?`<div class="row sp"><b>${t('Service mode'
  const list=(l.items&&l.items.length)?l.items.map(i=>`<div class="row sp"><span>${esc(i.name)}</span><span>${inr(i.price)} ${esc(t(i.unit||''))}</span></div>`).join(''):'';
  return (mode||list)?`<div class="card pad"><b>${t('Price list')}</b>${mode}${list}</div>`:''};
 const provHead=(l,o)=>`<div class="provhead"><span class="provav">${esc((o.name||'P').trim().charAt(0).toUpperCase())}</span><div class="provtx"><b>${esc(o.name||t('Provider'))}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):t('Not verified yet')}</div></div></div><div class="provstats"><div><b>${(l.recs||[]).length}</b><span>${t('Recommended')}</span></div><div><b>${(l.since>1900&&l.since<=new Date().getFullYear())?new Date().getFullYear()-l.since:'-'}</b><span>${t('Years')}</span></div><div><b>${l.avail?t('Available'):t('Not available')}</b><span>${t('Status')}</span></div></div>`;
-V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;
+V.sdetail=l=>{setTimeout(()=>loadProvRev(l),60);const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
  ${provHead(l,o)}
  <div class="pdet"><div><b>${t('Specialties')}</b><div class="pchips2">${(l.subs||[]).length?(l.subs||[]).map(x=>`<span>${esc(subName(l.cat,x))}</span>`).join(''):`<span class="muted">${t('Not added yet')}</span>`}</div></div><div><b>${t('Service area')}</b><div class="muted">${esc(placeOf(l)||'')}</div></div>${l.hopen&&l.hclose?`<div><b>${t('Working hours')}</b><div class="muted">${esc(l.hopen)} – ${esc(l.hclose)}</div></div>`:''}</div>
+ <div id="pvrev" class="prev"></div>
  <div class="row sp">${l.cat==='svc_biz'&&!l.rent?'':`<span class="price" style="font-size:22px">${l.cat==='svc_sell'?'':t('From')+' '}${inr(l.rent)}<span class="muted"> ${esc(t(l.unit||''))}</span></span>`}${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Not available')}</span></div>
  ${(l.subs||[]).length?`<div class="row">${l.subs.map(x=>`<span class="pill">${esc(subName(l.cat,x))}</span>`).join('')}</div>`:''}<div class="muted">${esc(placeOf(l))}</div>
@@ -125,3 +126,10 @@ const openNow=l=>{if(!l.hopen||!l.hclose)return null;const n=new Date();const wd
 const openTag=l=>{if(l.hopen==='00:00'&&(l.hclose==='23:59'||l.hclose==='00:00'))return `<span class="ptag ok">${t('Open 24 hours')}</span>`;const o=openNow(l);return o===null?'':`<span class="ptag ${o?'ok':'no'}">${o?t('Open now'):t('Closed now')}</span>`};
 
 const todayStr=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+
+/* Provider reviews: average rating, count and the latest three reviews */
+async function loadProvRev(l){const el=document.getElementById('pvrev');if(!el)return;
+ try{const rs=await revsFor(l.id);if(!rs.length){el.innerHTML=`<div class="prev-h"><b>${t('Reviews')}</b></div><div class="muted">${t('No reviews yet')}</div>`;return}
+  const avg=(rs.reduce((a,r)=>a+(+r.rating||0),0)/rs.length).toFixed(1);
+  el.innerHTML=`<div class="prev-h"><b>★ ${avg}</b><span class="muted">${rs.length} ${t('reviews')}</span></div>${rs.slice(0,3).map(r=>`<div class="prev-i"><div class="muted">${'★'.repeat(+r.rating||0)} · ${esc(r.customerName||'')} · ${dt(r.date)}</div><div>${esc(r.text||'')}</div></div>`).join('')}`}
+ catch(e){el.innerHTML=`<div class="muted">${t('Reviews are not available right now')}</div>`}}

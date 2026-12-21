@@ -257,7 +257,7 @@ V.post=()=>{const card=(act,r,ic,ttl,sub)=>`<button class="mcard" data-act="${ac
 
 /* amenities */
 A.amen=b=>{const v=b.dataset.v;const a=S.f.amen||[];S.f.amen=a.includes(v)?a.filter(x=>x!==v):[...a,v];render()};
-const amenHtml=l=>{const xs=(l.amen||[]).map(k=>{const x=AMEN.find(a=>a[0]===k);return x?`<span class="chip on">${t(x[1])}</span>`:''}).join('');return xs?`<div class="chips" style="margin:10px 0">${xs}</div>`:''};
+const amenHtml=l=>{const xs=(l.amen||[]).map(k=>{const x=AMEN.find(a=>a[0]===k);return x?`<span>✓ ${t(x[1])}</span>`:''}).join('');return xs?`<h3 class="fsec">${t('Amenities')}</h3><div class="amgrid">${xs}</div>`:''};
 
 /* reviews: one per customer per listing, only after an enquiry */
 const revPlace=l=>{setTimeout(()=>loadRevs(l.id),0);return '<section class="card pad" id="revs" style="margin:10px 0"><b>'+t('Reviews')+'</b></section>'};
@@ -333,7 +333,7 @@ A.guidekind=b=>{S.p={...S.p,gk:b.dataset.v};render()};
 A.guidecity=b=>go('guide',{city:b.dataset.v},false);
 V.guide=()=>topbar(t('City guide'),{back:1})+`<main>
 <div class="note">${t('This information is from public sources. Check timings and addresses before you visit.')}</div>${cityGuideHtml()}
-<section class="card pad" style="margin-top:10px"><b>${t('Emergency numbers')}</b><div style="margin-top:8px">${t('Police, fire, ambulance')}: <b>112</b></div><div class="muted">${t('Fire')}: 101 · ${t('Ambulance')}: 108</div></section>
+<section class="card pad" style="margin-top:10px"><b>${t('Helpful numbers')}</b><div style="margin-top:8px">${t('Police, fire, ambulance')}: <b>112</b></div><div class="muted">${t('Fire')}: 101 · ${t('Ambulance')}: 108</div></section>
 <section class="card pad" style="margin-top:10px"><b>${t('Move-in checklist')}</b><ol style="padding-left:20px;line-height:1.7">
 <li>भाडे करार लिहा आणि दोघांच्या सह्या घ्या. मुद्रांक शुल्क (stamp duty) नियम वकिलाकडून तपासा.</li>
 <li>घरमालकाकडून रहिवासी पत्त्याचा पुरावा आणि डिपॉझिटची पावती घ्या.</li>
@@ -356,17 +356,17 @@ V.request=()=>{const u=me();if(!u)return V.welcome();
  <h3 class="fsec">${t('Where and when')}</h3><div class="two"><label>${t('District')}${selectHtml('rqdist',DISTRICT_NAMES,'',t('Select'))}</label><label>${t('City')}<input id="rqcity" placeholder="${t('Town or village')}"></label></div>
  <label>${t('Area (optional)')}<input id="rqarea"></label>
  <label>${t('Budget (optional)')}<input id="rqbud" inputmode="numeric" placeholder="₹"></label>
- <label>${t('Photo (optional)')}<input id="rqphoto" type="file" accept="image/*"></label><label>${t('When needed')}<select id="rqwhen"><option value="आज">${t('Today')}</option><option value="उद्या">${t('Tomorrow')}</option><option value="या आठवड्यात">${t('This week')}</option><option value="लवकरात लवकर">${t('As soon as possible')}</option></select></label><label>${t('Address (optional)')}<input id="rqaddr" maxlength="120"></label><h3 class="fsec">${t('Your contact')}</h3><label>${t('Mobile number')}<input id="rqmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}" required></label>
+ <label>${t('Photo (optional)')}<input id="rqphoto" type="file" accept="image/*"></label><label>${t('When needed')}<select id="rqwhen"><option value="आज">${t('Today')}</option><option value="उद्या">${t('Tomorrow')}</option><option value="या आठवड्यात">${t('This week')}</option><option value="लवकरात लवकर">${t('As soon as possible')}</option></select></label><label>${t('Time')}<select id="rqtime"><option value="सकाळी">${t('Morning')}</option><option value="दुपारी">${t('Afternoon')}</option><option value="संध्याकाळी">${t('Evening')}</option></select></label><label>${t('Address (optional)')}<input id="rqaddr" maxlength="120"></label><h3 class="fsec">${t('Your contact')}</h3><label>${t('Mobile number')}<input id="rqmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}" required></label>
  <button class="btn full">${t('Send request')}</button></form></main>`+nav()};
 F.fReq=async()=>{const u=me();if(!u){go('login');return}
  const g=id=>(document.getElementById(id)?.value||'').trim();
  const svc=g('rqsvc'),what=g('rqwhat'),dist=g('rqdist'),city=g('rqcity'),area=g('rqarea'),bud=g('rqbud').replace(/\D/g,''),mob=g('rqmob').replace(/\D/g,'').slice(-10);
  if(!svc){toast(t('Select service'));return}
  if(mob.length!==10){toast(t('Enter a valid 10-digit mobile number'));return}
- const id=uid();
+ const slot=g('rqtime');const id=uid();
  const pf=document.getElementById('rqphoto')?.files?.[0];let photoData='';if(pf){try{photoData=await shrinkImg(pf)}catch(e){photoData=''}}
  const when=g('rqwhen'),addr=g('rqaddr');const full=(what+(when?'\nकधी: '+when:'')+(addr?'\nपत्ता: '+addr:'')).slice(0,300);
- const r={id,by:u.id,byName:u.name||'',mobile:mob,svc,what:full,...(photoData?{photo:photoData}:{}),district:dist,city,area,budget:bud?+bud:'',status:'open',date:now()};
+ const r={id,by:u.id,byName:u.name||'',mobile:mob,svc,what:full+(slot?'\nवेळ: '+slot:''),...(photoData?{photo:photoData}:{}),district:dist,city,area,budget:bud?+bud:'',status:'open',date:now()};
  try{await setDoc(doc(fdb,'requests',id),r);notify('admin',`New service request: ${catName(svc)} in ${city||dist||STATE}.`);[...new Set(db().listings.filter(l=>isLive(l)&&l.cat===svc&&isVer(l)&&l.ownerId!==u.id).map(l=>l.ownerId))].slice(0,30).forEach(o=>notify(o,`नवीन सेवा विनंती: ${catName(svc)}, ${city||dist||STATE}. अ‍ॅपमध्ये पहा.`));toast(t('Request sent. We will contact you soon.'));go('home',{},false)}catch(e){onErr(e)}};
 
 /* My service requests: the customer's own requests and their status. */

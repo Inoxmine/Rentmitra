@@ -648,3 +648,9 @@ input,select,textarea{border-radius:12px}
 .ocw{display:grid;gap:6px;margin-bottom:10px}
 .oacts{display:flex;gap:8px}
 .oacts a{flex:1;text-align:center}
+
+/* ---- out63: amenities grid, provider reviews ---- */
+.amgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:14px;margin:8px 0}
+.prev{display:grid;gap:8px;margin:12px 0}
+.prev-h{display:flex;gap:10px;align-items:baseline}
+.prev-i{background:var(--surface);border-radius:12px;padding:10px;font-size:14px;display:grid;gap:4px}
