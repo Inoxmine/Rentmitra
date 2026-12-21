@@ -104,10 +104,10 @@ A.pktype=b=>{PK.ptype=b.dataset.v;PK.done=true;render()};
 A.pkmore=()=>{PK.more=!PK.more;render()};
 A.pkback=()=>{PK.step=(PK.step==='type'&&PK.purpose!=='pg')?'kind':'purpose';render()};
 A.ptchange=()=>{PK.done=false;PK.more=false;PK.step=PK.purpose==='pg'?'purpose':'purpose';render()};
-function reqsFor(pk){const r=PREQ.map(x=>x.slice());r[0]=r[0].filter(([id])=>id!=='acat'&&id!=='ptype');if(pk&&pk.purpose==='sell')r[4]=r[4].filter(([id])=>id!=='adep');return r}
+function reqsFor(pk){const r=PREQ.map(x=>x.slice());r[0]=r[0].filter(([id])=>id!=='acat'&&id!=='ptype');if(pk&&pk.purpose==='sell')r[2]=r[2].filter(([id])=>id!=='adep');return r}
 
-/* ---- Add property: 6 steps ---- */
-const PSTEP=['Basic','Property details','Other details','Furnishing & amenities','Pricing & possession','Photos & submit'];
+/* ---- Add property: 4 steps (matches the design: Basic, Property details, Furnishing & pricing, Photos & submit) ---- */
+const PSTEP=['Basic','Property details','Furnishing & pricing','Photos & submit'];
 const PTYPE=[['house','Independent House'],['flat','Apartment/Flat'],['floor','Independent Floor'],['duplex','Duplex'],['villa','Villa'],['penthouse','Penthouse'],['rk','1RK/Studio'],['farm','Farm House'],['other','Other']];
 const PBHK=[['1','1 BHK'],['2','2 BHK'],['3','3 BHK'],['4','4 BHK'],['0','Other']];
 const PNUM=[['1','1'],['2','2'],['3','3'],['4','4']];
@@ -127,13 +127,15 @@ const PNEAR=[['railway','Nearby railway station'],['metro','Nearby metro station
 const PAMEN=[['power','Power backup'],['water','Water supply'],['balcony','Balcony'],['pool','Swimming pool'],['gym','Gym'],['lift','Lift'],['intercom','Intercom'],['garden','Garden / Park'],['sports','Sports'],['kids','Kids area'],['cctv','CCTV'],['gated','Gated community'],['club','Club house'],['hall','Community hall'],['water247','24/7 water supply'],['visitor','Visitor parking'],['vastu','Vastu friendly'],['security','Security']];
 const FURN=[['fans','Fans'],['ac','AC'],['tv','TV'],['beds','Beds'],['wardrobe','Wardrobe'],['geyser','Geyser'],['curtains','Curtains'],['exhaust','Exhaust fan'],['dining','Dining table'],['washing','Washing machine'],['sofa','Sofa'],['microwave','Microwave'],['stove','Stove'],['fridge','Fridge'],['purifier','Water purifier'],['chimney','Chimney'],['modular','Modular kitchen']];
 // Required fields per step: [id or radio/checkbox group name, label]
-const PREQ=[
+const PREQ6=[
  [['atitle','Title'],['acat','Property category'],['ptype','Property type'],['adist','District'],['acity','City']],
  [['aarea','Locality'],['acarpet','Carpet area'],['afloors','Total floors'],['aflat','Flat / House no.'],['aaddr','Full address']],
  [['afacing','Property facing'],['apref','Preferred tenant type']],
  [['afurn','Furnish type']],
  [['arent','Rent'],['adep','Security deposit']],
  [['adecl','Owner declaration']]];
+// Required fields per displayed step (six sections merged into four)
+const PREQ=[PREQ6[0],[...PREQ6[1],...PREQ6[2]],[...PREQ6[3],...PREQ6[4]],PREQ6[5]];
 V.add=()=>{setW('fAdd',PSTEP,PREQ);const l=S.p.id?db().listings.find(x=>x.id===S.p.id):{};const pk=pkInit(l);if(!pk.done)return pkHtml(pk);setW('fAdd',PSTEP,reqsFor(pk));setTimeout(()=>pickerInit(+l.lat,+l.lng),60);
  const v=(k,d='')=>esc(l[k]??d);const dist=l.district||'Kolhapur';const city=l.city||(DISTRICTS[dist]||[])[0];
  const park=l.parkType??(l.parking?'car':'');
@@ -163,7 +165,7 @@ V.add=()=>{setW('fAdd',PSTEP,PREQ);const l=S.p.id?db().listings.find(x=>x.id===S
   ${fl('Photos (up to 4)',`<input id="aphotos" type="file" accept="image/*" multiple>`+(l.photos&&l.photos.length?`<div class="muted">${l.photos.length} photo(s) saved. Choose new photos only if you want to replace them.</div>`:''))}
   <label class="chk"><input type="checkbox" id="adecl" ${l.declared?'checked':''}> मी या मालमत्तेचा मालक किंवा अधिकृत प्रतिनिधी आहे, आणि माहिती खरी आहे.</label>
   <div class="note">New and edited listings are reviewed by the GharDar team before they appear.</div>`;
- return topbar(l.id?t('Edit'):t('Add Property'),{back:1})+`<main><form id="fAdd" class="pform" data-id="${l.id||''}">${wizHead()}${sec(1,s1)}${sec(2,s2)}${sec(3,s3)}${sec(4,s4)}${sec(5,s5)}${sec(6,s6)}${wizNav()}</form></main>`};
+ return topbar(l.id?t('Edit'):t('Add Property'),{back:1})+`<main><form id="fAdd" class="pform" data-id="${l.id||''}">${wizHead()}${sec(1,s1)}${sec(2,s2+s3)}${sec(3,s4+s5)}${sec(4,s6)}${wizNav()}</form></main>`};
 A.pnext=()=>{const cur=document.querySelector(`#${W.form} .pst:not([hidden])`);if(!cur)return;const n=+cur.dataset.step;const b=pFirstBad(n);if(b){toast(t('Please fill')+': '+t(b[1]));document.getElementById(b[0])?.focus?.();return}const m=W.check&&W.check(n);if(m){toast(m);return}pShow(n+1)};
 A.pprev=()=>{const cur=document.querySelector(`#${W.form} .pst:not([hidden])`);if(cur)pShow(+cur.dataset.step-1)};
 A.pstep=b=>{const el=document.getElementById(b.dataset.id);if(el)el.value=Math.max(0,Math.min(20,(+el.value||0)+ +b.dataset.d))};
@@ -389,6 +391,7 @@ A.printrec=()=>window.print();
 /* ===== Local offers: an approved business ad can have offers with a valid-until date ===== */
 A.addoffer=b=>{const l=db().listings.find(x=>x.id===b.dataset.id);if(!l||l.ownerId!==S.user.id){toast('Not allowed');return}go('addoffer',{id:l.id})};
 V.addoffer=()=>{const l=db().listings.find(x=>x.id===S.p.id)||{};return topbar(t('Add offer'),{back:1})+`<main><form id="fOffer" class="grid" data-id="${esc(l.id||'')}"><div class="note">${esc(l.title||'')}</div>
+ <label>${t('Category')}<select id="ocat">${[['food','Food'],['medical','Medical'],['shop','Shops'],['other','Other']].map(([v,l])=>`<option value="${v}">${t(l)}</option>`).join('')}</select></label>
  <label>${t('Offer title')}<input id="otitle" required maxlength="80" placeholder="e.g. 10% off on first visit"></label>
  <label>${t('Discount (optional)')}<input id="odisc" maxlength="30" placeholder="e.g. 10% OFF"></label>
  <label>${t('Offer details (optional)')}<textarea id="odesc" maxlength="300"></textarea></label>
@@ -397,7 +400,7 @@ V.addoffer=()=>{const l=db().listings.find(x=>x.id===S.p.id)||{};return topbar(t
 F.fOffer=async form=>{const lid=form.dataset.id;const l=db().listings.find(x=>x.id===lid);if(!l||l.ownerId!==S.user.id){toast('Not allowed');return}
  const g=i=>document.getElementById(i).value.trim();const title=g('otitle'),end=new Date(g('oend')+'T23:59:59').getTime();
  if(!title||!(end>now())){toast(t('Choose a future date'));return}
- const id='o'+uid();const o={id,listingId:lid,ownerId:S.user.id,title,discount:g('odisc'),desc:g('odesc'),expiresAt:end,created:now()};
+ const id='o'+uid();const o={id,listingId:lid,ownerId:S.user.id,title,cat:g('ocat')||'other',discount:g('odisc'),desc:g('odesc'),expiresAt:end,created:now()};
  try{await setDoc(doc(fdb,'offers',id),o);DB.mem.offers=[o,...(DB.mem.offers||[])];toast(t('Offer saved'));S.hist=[];go('detail',{id:lid},false)}catch(e){onErr(e)}};
 A.stopoffer=async b=>{const o=(DB.mem.offers||[]).find(x=>x.id===b.dataset.id);if(!o||o.ownerId!==S.user.id)return;
  const s={...o,expiresAt:now()-1};try{await setDoc(doc(fdb,'offers',o.id),s);DB.mem.offers=DB.mem.offers.map(x=>x.id===o.id?s:x);toast(t('Offer stopped'));render()}catch(e){onErr(e)}};

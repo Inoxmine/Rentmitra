@@ -626,3 +626,7 @@ input,select,textarea{border-radius:12px}
 .gname b{font-weight:600;overflow-wrap:anywhere}
 .gname .muted{font-size:12px}
 .gbody{padding:0 14px 14px;line-height:1.6}
+
+/* ---- out61: photo counter on details ---- */
+.gwrap{position:relative}
+.gcount{position:absolute;right:12px;bottom:12px;background:rgba(250,247,240,.92);color:#222;border-radius:999px;padding:4px 10px;font-size:12px;pointer-events:none}

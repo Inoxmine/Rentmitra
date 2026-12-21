@@ -144,12 +144,7 @@ V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCitie
  <div class="two"><label>${t('Parking')}${selectHtml('fpark',[['1','Yes']],f.park,t('All'))}</label><label>Availability${selectHtml('favail',[['1','Available only']],f.avail,'Show all')}</label></div>
  <label>${t('Sort by')}${selectHtml('fsort',[['near',t('Nearest first')],['low',t('Rent: low to high')],['high',t('Rent: high to low')]],f.sort||'',t('Newest first'))}</label>
  <button class="btn ghost sm" data-act="resetf">Clear filters</button></div></details><div class="chips" style="margin:6px 0">${AMEN.map(a=>`<button class="${(S.f.amen||[]).includes(a[0])?'on':''}" data-act="amen" data-v="${a[0]}">${t(a[1])}</button>`).join('')}</div><div id="res">${V.searchResults()}</div></main>`+nav()};
-V.favs=()=>{const u=me();needIds(u.saved||[]);const ft=['providers','activity'].includes(S.p.ft)?S.p.ft:'homes';
- const tabs=`<div class="dseg fv" role="tablist">${[['homes','Saved homes'],['providers','Saved providers'],['activity',null]].map(([k,lb])=>`<button type="button" class="${ft===k?'on':''}" data-act="favTab" data-v="${k}">${lb?t(lb):(isMr()?'हालचाल':'Activity')}</button>`).join('')}</div>`;
- if(ft==='activity')return V.enquiries().replace('<main>','<main>'+tabs);
- const all=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));
- const ls=all.filter(l=>ft==='providers'?l.kind==='service':l.kind!=='service');
- return topbar(t('Favourites'))+`<main>${tabs}${ft==='homes'&&S.cmp.length>=2?`<button class="btn navy full" data-act="cmpview">${t('Compare')} (${S.cmp.length})</button>`:''}${ls.length?list(ls):`<div class="empty">${t(ft==='providers'?'No saved providers yet':'No saved homes yet')}</div>`}</main>`+nav()};
+V.favs=()=>{const u=me();if(!u)return V.welcome();needIds(u.saved||[]);const ft=['enq','req','mine'].includes(S.p.ft)?S.p.ft:'saved';const tabs=`<div class="dseg fv" role="tablist">${[['saved','Saved'],['enq','Enquiries'],['req','Requests'],['mine','My listings']].map(([k,lb])=>`<button type="button" class="${ft===k?'on':''}" data-act="favTab" data-v="${k}">${t(lb)}</button>`).join('')}</div>`;if(ft==='enq')return V.enquiries().replace('<main>','<main>'+tabs);if(ft==='req')return V.myreq().replace('<main>','<main>'+tabs);if(ft==='mine')return V.listings().replace('<main>','<main>'+tabs);const all=db().listings.filter(l=>(u.saved||[]).includes(l.id)&&isLive(l));const homes=all.filter(l=>l.kind!=='service'),provs=all.filter(l=>l.kind==='service');return topbar(t('Saved & Activity'))+`<main>${tabs}${S.cmp.length>=2?`<button class="btn navy full" data-act="cmpview">${t('Compare')} (${S.cmp.length})</button>`:''}${homes.length?list(homes):`<div class="empty">${t('No saved homes yet')}</div>`}<h3 class="fsec">${t('Saved providers')}</h3>${provs.length?list(provs):`<div class="note">${t('No providers saved yet. Save a plumber or painter you like and they will appear here.')}</div><button class="btn full" data-act="go" data-r="allsvc">${t('Browse services')} →</button>`}</main>`+nav()};
 A.favTab=b=>{S.p={...S.p,ft:b.dataset.v};render()};
 V.enquiries=()=>{const es=db().enquiries.filter(e=>e.customerId===S.user.id).sort((a,b)=>b.date-a.date);needIds(es.map(e=>e.listingId));
  return topbar(t('Enquiries'))+`<main>${es.length?`<div class="elist">${es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId);const unread=threadUnread(e.id);return `<div class="ecard" ${l?`data-act="open" data-id="${l.id}" role="button" tabindex="0"`:''}><div class="eh"><b class="et">${esc(l?l.title:(e.listingTitle||'Listing'))}</b><span class="muted">${dt(e.date)}</span></div><div class="em">${esc(e.msg)}</div><div class="erow"><button class="btn sm" data-act="chat" data-id="${e.id}">${t('Chat')}${unread?' ('+unread+')':''}</button></div></div>`}).join('')}</div>`:`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
@@ -171,7 +166,7 @@ const factsBox=l=>{const r=[];const add=(k,v)=>{if(v!==undefined&&v!==null&&v!==
  return r.length?`<div class="kv">${r.join('')}</div>`+(l.nearby&&l.nearby.length?`<div class="muted">${esc(l.nearby.map(capw).join(' · '))}</div>`:''):''};
 V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l){const hs=hydState(S.p.id);if(!hs)needIds([S.p.id]);return topbar('',{back:1})+(hs==='done'?'<main class="empty">Not found</main>':'<main class="empty"><span class="spin"></span> लोड होत आहे…</main>')}if(l.kind==='service')return V.sdetail(l);setTimeout(()=>mapInit(l),60);const o=db().users.find(u=>u.id===l.ownerId)||{};const u=me();
  const canCall=o.showPhone!==false&&o.mobile&&u;const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;
- return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
+ return topbar(l.title,{back:1})+`<main><div class="gwrap"><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>${imgs(l).length>1?`<span class="gcount">1 / ${imgs(l).length}</span>`:''}</div>
  <div class="row sp"><span class="price" style="font-size:24px">${inr(l.rent)}<span class="muted"> /mo</span></span>${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}<button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share on WhatsApp')}</button></div>
  <h2 class="dtitle">${esc(l.title)}</h2>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}${statusPill(l)}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Rented out')}</span></div>
@@ -347,7 +342,8 @@ V.guide=()=>topbar(t('City guide'),{back:1})+`<main>
 <li>स्थानिक पोलीस ठाण्याचा नंबर फोनमध्ये सेव्ह करा.</li>
 </ol></section>
 </main>`+nav();
-V.offers=()=>{const os=liveOffers();return topbar(t('Local offers'))+`<main><p class="muted" style="margin:4px 0 0">${t('Shops and services near you')}</p><div class="olist">${os.length?os.map(offerCard).join(''):`<div class="empty">${t('No active offers')}</div>`}</div></main>`+nav()};
+V.offers=()=>{const oc=S.p&&S.p.oc||'';const os=liveOffers().filter(o=>!oc||o.cat===oc);const cats=[['','All'],['food','Food'],['medical','Medical'],['shop','Shops']];return topbar(t('Local offers'))+`<main><p class="muted" style="margin:4px 0 0">${t('Shops and services near you')}</p><div class="chips" style="margin:12px 0 6px">${cats.map(([v,l])=>`<button class="${oc===v?'on':''}" data-act="offcat" data-v="${v}">${t(l)}</button>`).join('')}</div><div class="olist">${os.length?os.map(offerCard).join(''):`<div class="empty">${t('No active offers')}</div>`}</div></main>`+nav()};
+A.offcat=b=>{S.p={...S.p,oc:b.dataset.v};render()};
 
 /* Customer service request: a customer says what they need. Staff read it in the Firebase console (or the admin tools) and help find a provider. */
 V.request=()=>{const u=me();if(!u)return V.welcome();
@@ -427,3 +423,6 @@ A.lostdel=async b=>{try{await lostDel(b.dataset.id);toast(t('Remove'));loadLost(
 /* Latest notices for everyone (sent by admin to all) */
 function noticesHtml(){const ns=db().notifs.filter(n=>n.to==='all').slice(0,3);if(!ns.length)return '';
  return `<div class="jd-h"><span>${t('Latest notices')}</span></div><div class="howto">${ns.map(n=>`<div>📢 ${esc(n.text)}</div>`).join('')}</div>`}
+
+/* Photo counter on property details: updates as the gallery scrolls sideways */
+document.addEventListener('scroll',e=>{const g=e.target;if(!g||!g.classList||!g.classList.contains('gal'))return;const n=g.children.length;if(!n)return;const i=Math.min(n,Math.round(g.scrollLeft/Math.max(1,g.clientWidth))+1);const c=g.parentElement&&g.parentElement.querySelector('.gcount');if(c)c.textContent=i+' / '+n},true);
