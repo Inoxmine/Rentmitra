@@ -1,6 +1,6 @@
 // GharDar customer screens: home, search, favourites, enquiries, property details, reports.
 import {talukaOf,KOLHAPUR_TALUKAS} from './maharashtra.js';
-import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,subName,isUser,AMEN,revsFor,saveRev,needMobile} from './core.js';
+import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,subName,isUser,AMEN,revsFor,saveRev,needMobile,isMr} from './core.js';
 import './chat.js';
 import {feedAuto,feedBtn,needIds,hydState,ADMC} from './core.js';
 import {lostFor,lostSave,lostDel,shrinkImg} from './core.js';
@@ -114,7 +114,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
  return topbar('<span class="brand">'+t('GharDar')+'</span>',{html:1})+`<main class="jd-home">
   ${window.__ip?`<button class="btn navy full" data-act="install">${t('Install GharDar on this phone')}</button>`:''}
   ${savedBlock()}
-  <section class="dsec"><h1>${t('Find your next home')}</h1><p class="dsub">${t('Rent, buy or hire local services')}</p><div class="dseg" role="tablist"><button type="button" class="on" data-act="dealtab" data-v="rent">${t('Rent')}</button><button type="button" data-act="dealtab" data-v="sell">${LANG==='mr'?'खरेदी':'Buy'}</button></div></section>
+  <section class="dsec"><h1>${t('Find your next home')}</h1><p class="dsub">${t('Rent, buy or hire local services')}</p><div class="dseg" role="tablist"><button type="button" class="on" data-act="dealtab" data-v="rent">${t('Rent')}</button><button type="button" data-act="dealtab" data-v="sell">${isMr()?'खरेदी':'Buy'}</button></div></section>
   <div class="jd-search"><span class="jd-si">🔍</span><input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}">${hasVoice?'<button class="jd-mic" data-act="voice" aria-label="Voice search">🎤</button>':''}<button class="jd-go" data-act="hsearch">${t('Search')}</button></div>
   <div class="jd-row"><span class="jd-loc">📍 ${esc(S.f.district||t('Kolhapur district'))}</span>${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
   <div class="jd-cats">${quickHtml}</div>
