@@ -8,11 +8,11 @@ CH['input:asq']=el=>{const q=el.value.trim().toLowerCase();document.querySelecto
 const ALLG=[['Homes and rooms',[]],['Cleaning and maintenance',['svc_repair','svc_clean']],['Moving and storage',['svc_shift','svc_furn']],['Events and lifestyle',['svc_event','svc_beauty','svc_tiffin','svc_daily']],['Learning and jobs',['svc_edu','svc_jobs','svc_eseva']],['Shops and trade',['svc_biz','svc_used','svc_travel','svc_sell']]];
 const allTile=([ic,n,act,v])=>`<button class="ctile" data-n="${esc(n.toLowerCase())}" data-act="${act}" data-${act==='go'?'r':'v'}="${esc(v)}"><span class="ci">${ic}</span><span>${esc(n)}</span></button>`;
 function allGroups(items){const byId={};items.slice(1).forEach(x=>byId[x[3]]=x);const used=new Set();
- const secs=ALLG.map(([h,ids],gi)=>{const its=(gi===0?[items[0]]:ids.map(i=>byId[i])).filter(Boolean);its.forEach(x=>used.add(x[3]));return its.length?`<h3 class="gh">${t(h)}</h3><div class="cgrid g3">${its.map(allTile).join('')}</div>`:''});
+ const secs=ALLG.map(([h,ids],gi)=>{const its=(gi===0?[items[0]]:ids.map(i=>byId[i])).filter(Boolean);its.forEach(x=>used.add(x[3]));return its.length?`<h3 class="gh">${t(h)}</h3><p class="gsub muted">${its.map(x=>esc(x[1])).join(' · ')}</p><div class="cgrid g3">${its.map(allTile).join('')}</div>`:''});
  const rest=items.slice(1).filter(x=>!used.has(x[3]));if(rest.length)secs.push(`<h3 class="gh">${t('Other services')}</h3><div class="cgrid g3">${rest.map(allTile).join('')}</div>`);
  return secs.join('')}
 V.allsvc=()=>{const items=[['🏠',t('Home Rent'),'go','search']].concat(SVC.map(c=>['' + c[3],catName(c[0]),'svc',c[0]]));
- return topbar(t('Services'),{back:1})+`<main><input id="asq" class="asq" type="search" placeholder="${t('Search services')}" aria-label="${t('Search services')}" autocomplete="off">
+ return topbar(t('Services'),{back:1})+`<main><input id="asq" class="asq" type="search" placeholder="${t('Plumber, painting, pest control')}" aria-label="${t('Search services')}" autocomplete="off">
  <div id="asg">${allGroups(items)}</div>
  <div class="need"><div><b>${t("Can't find it?")}</b><p>${t('Tell us what you need.')}</p><button class="btn" data-act="postany">${t('Post Request')} →</button></div></div></main>`+nav()};
 
@@ -84,6 +84,7 @@ const provHead=(l,o)=>`<div class="provhead"><span class="provav">${esc((o.name|
 V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
  ${provHead(l,o)}
+ <div class="pdet"><div><b>${t('Specialties')}</b><div class="pchips2">${(l.subs||[]).length?(l.subs||[]).map(x=>`<span>${esc(subName(l.cat,x))}</span>`).join(''):`<span class="muted">${t('Not added yet')}</span>`}</div></div><div><b>${t('Service area')}</b><div class="muted">${esc(placeOf(l)||'')}</div></div>${l.hopen&&l.hclose?`<div><b>${t('Working hours')}</b><div class="muted">${esc(l.hopen)} – ${esc(l.hclose)}</div></div>`:''}</div>
  <div class="row sp">${l.cat==='svc_biz'&&!l.rent?'':`<span class="price" style="font-size:22px">${l.cat==='svc_sell'?'':t('From')+' '}${inr(l.rent)}<span class="muted"> ${esc(t(l.unit||''))}</span></span>`}${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Not available')}</span></div>
  ${(l.subs||[]).length?`<div class="row">${l.subs.map(x=>`<span class="pill">${esc(subName(l.cat,x))}</span>`).join('')}</div>`:''}<div class="muted">${esc(placeOf(l))}</div>

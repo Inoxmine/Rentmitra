@@ -630,3 +630,21 @@ input,select,textarea{border-radius:12px}
 /* ---- out61: photo counter on details ---- */
 .gwrap{position:relative}
 .gcount{position:absolute;right:12px;bottom:12px;background:rgba(250,247,240,.92);color:#222;border-radius:999px;padding:4px 10px;font-size:12px;pointer-events:none}
+
+/* ---- out62: featured homes, results chips, offer actions, provider details, service sub-lines ---- */
+.feat{display:grid;gap:8px;margin:14px 0 6px}
+.feat-h{display:flex;justify-content:space-between;align-items:baseline}
+.feat-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}
+.feat-card{flex:0 0 168px;min-width:0;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.feat-card img,.feat-im{display:block;width:100%;height:96px;object-fit:cover;background:var(--surface)}
+.feat-tx{display:grid;gap:2px;padding:10px;min-width:0}
+.feat-tx b{font-size:15px}
+.feat-tx small{font-size:12px;font-weight:400;color:var(--muted)}
+.rchips{margin:8px 0}
+.gsub{font-size:13px;margin:-4px 0 8px}
+.pdet{display:grid;gap:12px;margin:10px 0;font-size:14px}
+.pchips2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pchips2 span{background:var(--chip);border-radius:999px;padding:5px 11px;font-size:13px}
+.ocw{display:grid;gap:6px;margin-bottom:10px}
+.oacts{display:flex;gap:8px}
+.oacts a{flex:1;text-align:center}
