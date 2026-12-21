@@ -80,8 +80,10 @@ const MODES={delivery:'Home delivery',pickup:'Pickup from shop',both:'Delivery a
 const itemsList=l=>{const mode=l.mode?`<div class="row sp"><b>${t('Service mode')}</b><span>${esc(t(MODES[l.mode]||l.mode))}</span></div>`:'';
  const list=(l.items&&l.items.length)?l.items.map(i=>`<div class="row sp"><span>${esc(i.name)}</span><span>${inr(i.price)} ${esc(t(i.unit||''))}</span></div>`).join(''):'';
  return (mode||list)?`<div class="card pad"><b>${t('Price list')}</b>${mode}${list}</div>`:''};
+const provHead=(l,o)=>`<div class="provhead"><span class="provav">${esc((o.name||'P').trim().charAt(0).toUpperCase())}</span><div class="provtx"><b>${esc(o.name||t('Provider'))}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):t('Not verified yet')}</div></div></div><div class="provstats"><div><b>${(l.recs||[]).length}</b><span>${t('Recommended')}</span></div><div><b>${(l.since>1900&&l.since<=new Date().getFullYear())?new Date().getFullYear()-l.since:'-'}</b><span>${t('Years')}</span></div><div><b>${l.avail?t('Available'):t('Not available')}</b><span>${t('Status')}</span></div></div>`;
 V.sdetail=l=>{const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
+ ${provHead(l,o)}
  <div class="row sp">${l.cat==='svc_biz'&&!l.rent?'':`<span class="price" style="font-size:22px">${l.cat==='svc_sell'?'':t('From')+' '}${inr(l.rent)}<span class="muted"> ${esc(t(l.unit||''))}</span></span>`}${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}</div>
  <div class="row"><span class="pill">${esc(catName(l.cat))}</span>${isFeat(l)?`<span class="pill or">${t('Featured')}</span>`:''}<span class="pill ${l.avail?'ok':'bad'}">${l.avail?t('Available'):t('Not available')}</span></div>
  ${(l.subs||[]).length?`<div class="row">${l.subs.map(x=>`<span class="pill">${esc(subName(l.cat,x))}</span>`).join('')}</div>`:''}<div class="muted">${esc(placeOf(l))}</div>

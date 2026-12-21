@@ -96,7 +96,8 @@ function pkHtml(pk){
  else{const list=pkList(pk);const shown=pk.more?list:list.slice(0,6);
   body=`<h2 class="pk-h">${t('Select property type')}</h2><div class="pk-grid">${shown.map(([v,l,ic])=>`<button type="button" class="pk-tile${pk.ptype===v?' on':''}" data-act="pktype" data-v="${v}">${ico(ic)}<span>${t(l)}</span></button>`).join('')}</div>${list.length>6?`<button type="button" class="pk-more" data-act="pkmore">${t(pk.more?'Show less':'Show all types')}</button>`:''}`}
  const back=pk.step==='purpose'?'':`<button type="button" class="btn ghost pk-back" data-act="pkback">${t('Back')}</button>`;
- return topbar(t('Add Property'),{back:1})+`<main class="pk"><div class="pk-bar">${dots}</div>${body}${back}</main>`}
+ const stepNo=pk.step==='purpose'?1:pk.step==='kind'?2:3;
+ return topbar(t('Add Property'),{back:1})+`<main class="pk"><div class="pk-bar">${dots}</div><p class="pk-step muted">${t('Step')} ${stepNo} ${t('of')} 3</p>${body}${back}</main>`}
 A.pkpurp=b=>{PK.purpose=b.dataset.v;PK.more=false;if(PK.purpose==='pg'){PK.kind='res';PK.step='type'}else PK.step='kind';render()};
 A.pkkind=b=>{PK.kind=b.dataset.v;PK.more=false;PK.step='type';render()};
 A.pktype=b=>{PK.ptype=b.dataset.v;PK.done=true;render()};

@@ -600,3 +600,17 @@ input,select,textarea{border-radius:12px}
 /* Lost and found tabs (canvas) */
 .dseg.lt{align-self:stretch;display:flex}
 .dseg.lt button{flex:1}
+
+/* ---- out57: request form sections, provider header, wizard step label ---- */
+.fsec{font-family:var(--f-display);font-weight:600;font-size:17px;margin:18px 0 8px;color:var(--fg)}
+.fsec:first-child{margin-top:4px}
+.provhead{display:flex;align-items:center;gap:12px;margin:12px 0}
+.provav{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:var(--navy-fg);font-family:var(--f-display);font-size:20px;font-weight:600;flex:0 0 auto}
+.provtx{min-width:0}
+.provtx b{font-size:16px;display:block;overflow-wrap:anywhere}
+.provtx .muted{font-size:13px}
+.provstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.provstats div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;min-width:0}
+.provstats b{display:block;font-family:var(--f-display);font-size:18px;color:var(--navy);overflow-wrap:anywhere}
+.provstats span{font-size:12px;color:var(--muted)}
+.pk-step{font-size:13px;margin:-8px 0 12px}

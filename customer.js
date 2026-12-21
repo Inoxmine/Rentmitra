@@ -343,12 +343,12 @@ V.offers=()=>{const os=liveOffers();return topbar(t('Local offers'))+`<main><p c
 V.request=()=>{const u=me();if(!u)return V.welcome();
  const opts=SVC.map(c=>[c[0],catName(c[0])]).concat([['other',t('Other services')]]);
  return topbar(t('Request a service'),{back:1})+`<main><div class="note">${t('Tell us what you need. Our team will look at it and help you find a provider.')}</div>
- <form id="fReq" class="grid" style="margin-top:12px"><label>${t('What service do you need?')}${selectHtml('rqsvc',opts,'',t('Select service'))}</label>
+ <form id="fReq" class="grid" style="margin-top:12px"><h3 class="fsec">${t('What do you need?')}</h3><label>${t('What service do you need?')}${selectHtml('rqsvc',opts,'',t('Select service'))}</label>
  <label>${t('Describe what you need')}<textarea id="rqwhat" maxlength="300" required placeholder="${t('e.g. Kitchen tap leaking, need plumber this week')}"></textarea></label>
- <div class="two"><label>${t('District')}${selectHtml('rqdist',DISTRICT_NAMES,'',t('Select'))}</label><label>${t('City')}<input id="rqcity" placeholder="${t('Town or village')}"></label></div>
+ <h3 class="fsec">${t('Where and when')}</h3><div class="two"><label>${t('District')}${selectHtml('rqdist',DISTRICT_NAMES,'',t('Select'))}</label><label>${t('City')}<input id="rqcity" placeholder="${t('Town or village')}"></label></div>
  <label>${t('Area (optional)')}<input id="rqarea"></label>
  <label>${t('Budget (optional)')}<input id="rqbud" inputmode="numeric" placeholder="₹"></label>
- <label>${t('Photo (optional)')}<input id="rqphoto" type="file" accept="image/*"></label><label>${t('When needed')}<select id="rqwhen"><option value="आज">${t('Today')}</option><option value="उद्या">${t('Tomorrow')}</option><option value="या आठवड्यात">${t('This week')}</option><option value="लवकरात लवकर">${t('As soon as possible')}</option></select></label><label>${t('Address (optional)')}<input id="rqaddr" maxlength="120"></label><label>${t('Mobile number')}<input id="rqmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}" required></label>
+ <label>${t('Photo (optional)')}<input id="rqphoto" type="file" accept="image/*"></label><label>${t('When needed')}<select id="rqwhen"><option value="आज">${t('Today')}</option><option value="उद्या">${t('Tomorrow')}</option><option value="या आठवड्यात">${t('This week')}</option><option value="लवकरात लवकर">${t('As soon as possible')}</option></select></label><label>${t('Address (optional)')}<input id="rqaddr" maxlength="120"></label><h3 class="fsec">${t('Your contact')}</h3><label>${t('Mobile number')}<input id="rqmob" inputmode="numeric" maxlength="10" value="${esc(u.mobile||'')}" required></label>
  <button class="btn full">${t('Send request')}</button></form></main>`+nav()};
 F.fReq=async()=>{const u=me();if(!u){go('login');return}
  const g=id=>(document.getElementById(id)?.value||'').trim();
