@@ -168,7 +168,7 @@ button.stat:active{transform:scale(.98)}
 .top h2{font-family:var(--f-display);font-weight:700;letter-spacing:-.2px}
 nav.bn{box-shadow:0 -4px 14px rgba(18,48,90,.06)}
 nav.bn button.on{position:relative}
-nav.bn button.on:before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:28px;height:3px;border-radius:0 0 4px 4px;background:var(--orange)}
+nav.bn button.on:before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:28px;height:3px;border-radius:0 0 4px 4px;background:var(--brass)}
 h3{font-family:var(--f-display);font-weight:700;letter-spacing:-.2px}
 .card{border-radius:18px}
 .btn{border-radius:14px}
@@ -547,3 +547,21 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .dseg{display:inline-flex;align-self:flex-start;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--bg)}
 .dseg button{border:0;background:none;padding:9px 20px;font:inherit;font-size:14px;font-weight:500;color:var(--fg);cursor:pointer}
 .dseg button.on{background:var(--orange);color:var(--orange-fg);font-weight:600}
+
+/* ===== Design layer: result cards, property details, tabs, bottom nav (GharDar Design canvas) ===== */
+.pc{border-radius:16px;border:1px solid var(--line);box-shadow:none;overflow:hidden}
+.pc .im{aspect-ratio:16/10}
+.pc .kind{color:var(--brass)}
+.pc .ttl{font-family:var(--f-display);font-weight:600;font-size:17px}
+.pc .ptag{background:var(--bg);color:var(--navy);font-family:var(--f-display);font-weight:600;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.pc .ltag{background:var(--navy);border-radius:999px}
+.dtitle{font-family:var(--f-display);font-weight:500;font-size:26px;line-height:1.15}
+.price{font-family:var(--f-display);font-weight:600;color:var(--navy)}
+.specs div{border-radius:14px;background:var(--surface)}
+.kv div{border-radius:12px}
+.dtabs{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+.dtabs button{border-radius:999px;color:var(--fg);font-weight:600}
+.dtabs button.on{background:var(--navy);color:var(--navy-fg)}
+.dbar .btn.navy{flex:1}
+.dbar .btn:not(.navy){background:var(--bg);color:var(--navy);border:1px solid var(--navy)}
+.dbar{border-top:1px solid var(--line);background:var(--bg)}
