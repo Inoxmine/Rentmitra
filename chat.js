@@ -12,7 +12,7 @@ V.chatMsgs=()=>{const e=enqOf(S.p.id);if(!e)return '';const ms=msgsOf(e.id);mark
  const all=[{id:'first',from:e.customerId,kind:'text',text:e.msg,date:e.date},...ms];
  return all.map(m=>{const mine=m.from===S.user.id;let body='';
   if(m.kind==='visit'){const rep=ms.find(x=>x.kind==='visitreply'&&x.ref===m.id);
-   body=`<b>📅 ${t('Visit request')}</b><div>${when(m.when)}</div>`+(rep?`<div class="muted">${rep.ok?'✅ '+t('Visit accepted'):'❌ '+t('Visit declined')}</div>`:(mineOwner?`<div class="row"><button class="btn sm" data-act="vreply" data-id="${m.id}" data-ok="1">${t('Accept')}</button><button class="btn bad sm" data-act="vreply" data-id="${m.id}" data-ok="0">${t('Decline')}</button></div>`:''))}
+   body=`<div class="vcard"><b>📅 ${t('Visit request')}</b><div>${when(m.when)}</div>`+(rep?`<div class="muted">${rep.ok?'✅ '+t('Visit accepted'):'❌ '+t('Visit declined')}</div>`:(mineOwner?`<div class="row"><button class="btn sm" data-act="vreply" data-id="${m.id}" data-ok="1">${t('Accept')}</button><button class="btn bad sm" data-act="vreply" data-id="${m.id}" data-ok="0">${t('Decline')}</button></div>`:''))+'</div>'}
   else if(m.kind==='visitreply')body=m.ok?'✅ '+t('Visit accepted'):'❌ '+t('Visit declined');
   else body=esc(m.text);
   return `<div class="bub ${mine?'me':'ot'}">${body}<small>${when(m.date)}</small></div>`}).join('')};
