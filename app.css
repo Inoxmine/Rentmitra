@@ -593,3 +593,6 @@ input,select,textarea{border-radius:12px}
 /* Home: top 'List a property' button and lead photo (canvas) */
 .dlist{border:1px solid var(--navy);background:transparent;color:var(--navy);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
 .dhimg{display:block;width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:16px;margin:4px 0 14px}
+
+/* All services: grouped sections (canvas) */
+.gh{font-family:var(--f-display);font-weight:500;font-size:18px;margin:18px 0 10px;color:var(--fg)}

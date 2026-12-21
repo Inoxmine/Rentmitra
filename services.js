@@ -5,9 +5,15 @@ import {S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,na
 
 // All services page: the full list of services with a search box and a "Post request" banner.
 CH['input:asq']=el=>{const q=el.value.trim().toLowerCase();document.querySelectorAll('#asg .ctile').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q)})};
+const ALLG=[['Homes and rooms',[]],['Cleaning and maintenance',['svc_repair','svc_clean']],['Moving and storage',['svc_shift','svc_furn']],['Events and lifestyle',['svc_event','svc_beauty','svc_tiffin','svc_daily']],['Learning and jobs',['svc_edu','svc_jobs','svc_eseva']],['Shops and trade',['svc_biz','svc_used','svc_travel','svc_sell']]];
+const allTile=([ic,n,act,v])=>`<button class="ctile" data-n="${esc(n.toLowerCase())}" data-act="${act}" data-${act==='go'?'r':'v'}="${esc(v)}"><span class="ci">${ic}</span><span>${esc(n)}</span></button>`;
+function allGroups(items){const byId={};items.slice(1).forEach(x=>byId[x[3]]=x);const used=new Set();
+ const secs=ALLG.map(([h,ids],gi)=>{const its=(gi===0?[items[0]]:ids.map(i=>byId[i])).filter(Boolean);its.forEach(x=>used.add(x[3]));return its.length?`<h3 class="gh">${t(h)}</h3><div class="cgrid g3">${its.map(allTile).join('')}</div>`:''});
+ const rest=items.slice(1).filter(x=>!used.has(x[3]));if(rest.length)secs.push(`<h3 class="gh">${t('Other services')}</h3><div class="cgrid g3">${rest.map(allTile).join('')}</div>`);
+ return secs.join('')}
 V.allsvc=()=>{const items=[['🏠',t('Home Rent'),'go','search']].concat(SVC.map(c=>['' + c[3],catName(c[0]),'svc',c[0]]));
  return topbar(t('Services'),{back:1})+`<main><input id="asq" class="asq" type="search" placeholder="${t('Search services')}" aria-label="${t('Search services')}" autocomplete="off">
- <div class="cgrid g3" id="asg">${items.map(([ic,n,act,v])=>`<button class="ctile" data-n="${esc(n.toLowerCase())}" data-act="${act}" data-${act==='go'?'r':'v'}="${esc(v)}"><span class="ci">${ic}</span><span>${esc(n)}</span></button>`).join('')}</div>
+ <div id="asg">${allGroups(items)}</div>
  <div class="need"><div><b>${t("Can't find it?")}</b><p>${t('Tell us what you need.')}</p><button class="btn" data-act="postany">${t('Post Request')} →</button></div></div></main>`+nav()};
 
 A.svc=b=>go('services',{cat:b.dataset.v,dist:'',sub:''});
