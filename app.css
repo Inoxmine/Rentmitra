@@ -694,6 +694,9 @@ input,select,textarea{border-radius:12px}
 :root[data-theme="dark"] .hm{--hm-card:#1D2B25;--hm-soft:#22332C}
 :root[data-theme="dark"] .hm :is(.hm-brand,.hm-ic,.jd-ic,.feat-tx b){color:#7FD1BC}
 .hm .howto div{background:var(--hm-card);border-color:var(--line);color:var(--fg)}
+.howto>button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:#fff;border:1px solid #d5dce8;border-radius:12px;padding:10px 12px}
+.howto>button i{margin-left:auto;font-style:normal;font-size:20px;opacity:.6}
+.hm .howto>button{background:var(--hm-card);border-color:var(--line);color:var(--fg)}
 
 /* search results and property page, same look as home */
 :root:not(.x){--pro:#0F6657;--pro-soft:#E3F0EC;--pro-card:#fff;--pro-acc:#F2A444}

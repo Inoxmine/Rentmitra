@@ -247,6 +247,7 @@ F.wsearch=f=>{const q=(f.querySelector('input')||{}).value||'';resetF();S.f.q=q.
 
 A.hsearch=()=>{const el=document.getElementById('hq');S.f.q=el?el.value.trim():S.f.q;go('search')};
 
+A.howdone=()=>{if(!S.user){S.portal='customer';go('login');return}go('myreq')};
 A.postany=()=>{if(!S.user){S.portal='customer';go('login');return}go('request')};
 V.post=()=>{const card=(act,r,ic,ttl,sub)=>`<button class="mcard" data-act="${act}" ${r?`data-r="${r}"`:''}><span class="mi">${ic}</span><span class="mt"><b>${t(ttl)}</b><small>${t(sub)}</small></span><span class="ma">›</span></button>`;
  return topbar(t('Post your ad'),{back:1})+`<main class="wmenu">${verifyBadge()}
@@ -404,7 +405,7 @@ const todayStr=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMo
 function homeExtras(){const cnt={};db().listings.filter(isLive).forEach(l=>{if(l.kind==='service'&&l.cat)cnt[l.cat]=(cnt[l.cat]||0)+1});
  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,4);
  const chips=top.length?`<div class="jd-h"><span>${t('Providers in demand')}</span></div><div class="chips">${top.map(([c,n])=>`<button data-act="svc" data-v="${c}">${esc(catName(c))} · ${n}</button>`).join('')}</div>`:'';
- const steps=`<div class="jd-h"><span>${t('How it works')}</span></div><div class="howto"><div><b>1</b> ${t('Tell us what you need.')}</div><div><b>2</b> ${t('Choose a provider')}</div><div><b>3</b> ${t('Work gets done')}</div></div>`;
+ const steps=`<div class="jd-h"><span>${t('How it works')}</span></div><div class="howto"><button type="button" data-act="postany"><b>1</b> ${t('Tell us what you need.')}<i>›</i></button><button type="button" data-act="go" data-r="allsvc"><b>2</b> ${t('Choose a provider')}<i>›</i></button><button type="button" data-act="howdone"><b>3</b> ${t('Work gets done')}<i>›</i></button></div>`;
  return noticesHtml()+chips+steps}
 
 
