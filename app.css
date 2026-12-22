@@ -654,3 +654,4 @@ input,select,textarea{border-radius:12px}
 .prev{display:grid;gap:8px;margin:12px 0}
 .prev-h{display:flex;gap:10px;align-items:baseline}
 .prev-i{background:var(--surface);border-radius:12px;padding:10px;font-size:14px;display:grid;gap:4px}
+.gback{position:absolute;left:12px;top:12px;z-index:2;border:0;border-radius:999px;background:rgba(250,247,240,.92);color:#222;padding:8px 14px;font-size:14px;cursor:pointer}
