@@ -694,3 +694,20 @@ input,select,textarea{border-radius:12px}
 :root[data-theme="dark"] .hm{--hm-card:#1D2B25;--hm-soft:#22332C}
 :root[data-theme="dark"] .hm :is(.hm-brand,.hm-ic,.jd-ic,.feat-tx b){color:#7FD1BC}
 .hm .howto div{background:var(--hm-card);border-color:var(--line);color:var(--fg)}
+
+/* search results and property page, same look as home */
+:root:not(.x){--pro:#0F6657;--pro-soft:#E3F0EC;--pro-card:#fff;--pro-acc:#F2A444}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pro-soft:#22332C;--pro-card:#1D2B25}}
+:root[data-theme="dark"]{--pro-soft:#22332C;--pro-card:#1D2B25}
+body:not(.adm) :is(.lrow,.pc){background:var(--pro-card);border-radius:18px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+body:not(.adm) :is(.lrow .pr,.price,.pc .ptag){color:var(--pro);font-family:var(--f-body)}
+body:not(.adm) .dtitle{font-family:var(--f-body);font-weight:700}
+body:not(.adm) .rchips button{background:var(--pro-card);border-radius:999px}
+body:not(.adm) .dtabs button.on{background:var(--pro);color:#fff;border-color:var(--pro)}
+body:not(.adm) .specs>div{background:var(--pro-soft);border:0;border-radius:14px}
+body:not(.adm) .own-card{background:var(--pro-card)}
+body:not(.adm) .dbar .btn{border-radius:14px;background:var(--pro);color:#fff}
+body:not(.adm) .dbar .btn.navy{background:var(--pro-acc);color:#222}
+body:not(.adm) #fEnq .btn{background:var(--pro);color:#fff;border-radius:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body:not(.adm) :is(.lrow .pr,.price){color:#7FD1BC}}
+:root[data-theme="dark"] body:not(.adm) :is(.lrow .pr,.price){color:#7FD1BC}
