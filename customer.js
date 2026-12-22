@@ -116,7 +116,7 @@ const featHtml=featL.length?`<section class="feat"><div class="feat-h"><b>${t('F
 return topbar('<span class="brand">'+t('GharDar')+'</span>',{html:1,extra:`<button class="dlist" data-act="postbiz">${t('List a property')}</button>`})+`<main class="jd-home">
   ${window.__ip?`<button class="btn navy full" data-act="install">${t('Install GharDar on this phone')}</button>`:''}
   ${savedBlock()}
-  <section class="dsec"><h1>${t('Find a place to call home')}</h1><p class="dsub">${t('Rent, buy or hire local services')}</p><div class="dseg" role="tablist"><button type="button" class="on" data-act="dealtab" data-v="rent">${t('Rent')}</button><button type="button" data-act="dealtab" data-v="sell">${isMr()?'खरेदी':'Buy'}</button></div></section>
+  <section class="dsec"><h1>${t('Find a place to call home')}</h1><p class="dsub">${t('Rent, buy or hire local services')}</p><div class="dseg" role="tablist"><button type="button" class="on" data-act="dealtab" data-v="rent">${t('Rent')}</button><button type="button" data-act="dealtab" data-v="sell">${isMr()?'खरेदी':'Buy'}</button></div><div class="chips" style="margin-top:10px">${[1,2,3].map(n=>`<button type="button" data-act="hbhk" data-v="${n}">${n}+ BHK</button>`).join('')}</div></section>
   <div class="jd-search"><span class="jd-si">🔍</span><input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}">${hasVoice?'<button class="jd-mic" data-act="voice" aria-label="Voice search">🎤</button>':''}<button class="jd-go" data-act="hsearch">${t('Search')}</button></div>
   <div class="jd-row"><span class="jd-loc">📍 ${esc(S.f.district||t('Kolhapur district'))}</span>${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
   ${lead?`<img class="dhimg" src="${imgs(lead)[0]}" alt="">`:''}
@@ -187,12 +187,13 @@ V.detail=()=>{const l=db().listings.find(x=>x.id===S.p.id);if(!l){const hs=hydSt
  ${!u?`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`:u.role==='customer'?`${canCall?`<div class="muted">+91 ${esc(o.mobile)}</div>`:`<div class="note">The owner keeps the phone number private. Send an enquiry below.</div>`}
  ${needMobile(u)}<form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required>Hello, is this property still available?</textarea></label><button class="btn full">${t('Send enquiry')}</button></form><div class="note warn"><b>भेटीआधी सावधान:</b> भेटीआधी कोणालाही advance किंवा token पैसे देऊ नका. मालमत्ता प्रत्यक्ष पाहा, मालकाची ओळख आणि कागदपत्रे तपासा, आणि लेखी करार करा.</div>${amenHtml(l)}${revPlace(l)}<button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`
  :mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}
- ${u&&u.role==='customer'&&canCall?`<div class="dbar"><a class="btn navy" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.mobile)}?text=${encodeURIComponent('Hi, I want to schedule a viewing of "'+l.title+'" on GharDar.')}">${t('Schedule a viewing')}</a><a class="btn" href="tel:+91${esc(o.mobile)}">${t('Contact agent')}</a></div>`:''}</main>`};
+ ${u&&u.role==='customer'&&canCall?`<div class="dbar"><a class="btn navy" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.mobile)}?text=${encodeURIComponent('Hi, I want to schedule a viewing of "'+l.title+'" on GharDar.')}">${t('WhatsApp')}</a><a class="btn" href="tel:+91${esc(o.mobile)}">${t('Call')}</a></div>`:''}</main>`};
 
 A.track=b=>{const u=me();if(!u||!['customer','owner'].includes(u.role))return;const l=db().listings.find(x=>x.id===b.dataset.id);if(!l)return;const id='c'+uid();setDoc(doc(fdb,'clicks',id),{id,listingId:l.id,ownerId:l.ownerId,type:b.dataset.type,by:u.id,at:now()}).catch(()=>{})};
 A.open=b=>{const id=b.dataset.id;const l=db().listings.find(x=>x.id===id);
  if(l&&S.user&&isUser()&&isLive(l)&&typeof l.views==='number'){l.views++;DB.last['listings/'+id]=JSON.stringify(l);updateDoc(doc(fdb,'listings',id),{views:increment(1)}).catch(()=>{})}go('detail',{id})};
 A.fav=b=>{if(!S.user){go('login');return}const u=me(),id=b.dataset.id;u.saved=(u.saved||[]).includes(id)?u.saved.filter(x=>x!==id):[...(u.saved||[]),id];updateDoc(doc(fdb,'users',u.id),{saved:u.saved}).catch(onErr);render()};
+A.hbhk=b=>{resetF();S.f.deal='rent';S.f.bhk=b.dataset.v;go('search')};
 A.hcat=b=>{resetF();S.f.cat=b.dataset.v;go('search')};
 A.dealtab=b=>{S.f.deal=b.dataset.v;go('search',{},false)};
 A.ftype=b=>{const d=b.dataset.v;if(d==='biz'){go('services',{cat:'svc_biz',dist:'',sub:''});return}resetF();S.f.deal=d;go('search')};

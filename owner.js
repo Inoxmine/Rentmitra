@@ -18,6 +18,7 @@ V.dash=()=>{const ls=mine(),es=db().enquiries.filter(e=>e.ownerId===S.user.id),o
  <div class="muted">${set.maxFree>0?'Free plan: up to '+set.maxFree+' listings':t('Free launch period: no listing limit')}${brokerActive()?'. Broker plan active until '+dt(o.brokerUntil)+'.':'.'}</div></main>`+nav()};
 
 const TABS=[['all','All'],['pending','Pending'],['approved','Approved'],['rejected','Rejected'],['suspended','Suspended'],['expired','Expired']];
+V.submitted=()=>topbar(t('My Listings'))+`<main class="grid"><div class="card pad grid" style="text-align:center"><div style="font-size:48px">✅</div><h2>${t('Sent for review')}</h2><p>${t('Our team will check your listing. It will be visible to everyone after approval.')}</p><button class="btn full" data-act="stat" data-v="pending">${t('View my listings')}</button><button class="btn ghost full" data-act="go" data-r="home">${t('Go to Home')}</button></div></main>`+nav();
 V.listings=()=>{const tab=S.tab&&TABS.some(x=>x[0]===S.tab)?S.tab:'all';const ls=mine().filter(l=>tab==='all'||stateOf(l)===tab);
  const all=mine();const liveN=all.filter(l=>stateOf(l)==='approved').length,pendN=all.filter(l=>l.status==='pending').length,rentN=all.filter(l=>l.kind!=='service'&&l.avail).length;return topbar(t('My Listings'))+`<main><div class="stats lstats"><div class="stat s-ok"><b>${liveN}</b>${t('Live')}</div><div class="stat s-warn"><b>${pendN}</b>${t('Pending review')}</div><div class="stat s-or"><b>${rentN}</b>${t('Rented or sold')}</div></div><div class="tabs">${TABS.map(x=>`<button class="${tab===x[0]?'on':''}" data-act="otab" data-v="${x[0]}">${t(x[1])}</button>`).join('')}</div>
  ${ls.length?ls.map(l=>`<div class="card pad grid" style="gap:8px"><div class="row sp"><b class="grow">${esc(l.title)}</b>${statusPill(l)}</div>
@@ -194,7 +195,7 @@ F.fAdd=async form=>{setW('fAdd',PSTEP,reqsFor(PK));const id=form.dataset.id,own=
   lat:parseFloat(g('alat'))||0,lng:parseFloat(g('alng'))||0,video:/^https:\/\//.test(g('avideo'))?g('avideo'):'',desc:g('adesc'),status:'pending',updated:now(),declared:true};
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
- DB.save();notify('admin','A listing is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
+ DB.save();notify('admin','A listing is waiting for review: '+title);S.hist=[];go('submitted',{},false)};
 
 const subBoxes=(cat,cur)=>pChips('ssub',(SUBS[cat]||[]).map(x=>[x[0],subName(cat,x[0])]),cur,true);
 const DECL_CATS=['svc_eseva','svc_jobs','svc_tiffin','svc_sell'];
@@ -352,7 +353,7 @@ F.fSvc=async form=>{setW('fSvc',SSTEP,SREQ,svcStepCheck);const id=form.dataset.i
  Object.assign(data,bz,tv,rx,dc);
  if(id){const l=db().listings.find(x=>x.id===id);Object.assign(l,data);if(photos.length)l.photos=photos}
  else db().listings.unshift({id:'l'+uid(),ownerId:own,avail:true,featuredUntil:0,expiresAt:0,views:0,photos,created:now(),...data});
- DB.save();notify('admin','A service is waiting for review: '+title);toast('Saved. Sent for review.');S.hist=[];S.tab='pending';go('listings',{},false)};
+ DB.save();notify('admin','A service is waiting for review: '+title);S.hist=[];go('submitted',{},false)};
 
 V.oenq=()=>{markEnqSeen();const es=db().enquiries.filter(e=>e.ownerId===S.user.id).sort((a,b)=>b.date-a.date);
  return topbar(t('Enquiries'))+`<main>${es.length?`<div class="elist">${es.map(e=>{const l=db().listings.find(x=>x.id===e.listingId)||{title:e.listingTitle};const nm=e.customerName||'Customer';const unread=threadUnread(e.id);return `<div class="ecard"><div class="eh"><b class="et">${esc(l.title)}</b><span class="muted">${dt(e.date)}</span></div><div class="epp"><span class="oav sm">${esc(nm.trim().charAt(0).toUpperCase())}</span><div style="min-width:0"><b>${esc(nm)}</b>${e.customerMobile?`<div class="muted">+91 ${esc(e.customerMobile)}</div>`:''}</div></div><div class="em">${esc(e.msg)}</div><div class="erow"><button class="btn sm" data-act="chat" data-id="${e.id}">${t('Chat')}${unread?' ('+unread+')':''}</button>${e.customerMobile?`<a class="btn navy sm" href="tel:+91${esc(e.customerMobile)}">${t('Call')}</a><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(e.customerMobile)}">${t('WhatsApp')}</a>`:''}</div></div>`}).join('')}</div>`:`<div class="empty">${t('No enquiries yet')}</div>`}</main>`+nav()};
