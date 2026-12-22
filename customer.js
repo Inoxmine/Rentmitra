@@ -1,6 +1,6 @@
 // GharDar customer screens: home, search, favourites, enquiries, property details, reports.
 import {talukaOf,KOLHAPUR_TALUKAS} from './maharashtra.js';
-import {liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,subName,isUser,AMEN,revsFor,saveRev,needMobile,isMr,userById} from './core.js';
+import {unread,liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,subName,isUser,AMEN,revsFor,saveRev,needMobile,isMr,userById} from './core.js';
 import './chat.js';
 import {feedAuto,feedBtn,needIds,hydState,ADMC} from './core.js';
 import {lostFor,lostSave,lostDel,shrinkImg} from './core.js';
@@ -100,30 +100,29 @@ const svcOf=c=>svcAll().filter(l=>l.cat===c).slice(0,10);
 const otherSvc=()=>svcAll().filter(l=>l.cat!=='svc_travel'&&l.cat!=='svc_biz'&&l.cat!=='svc_sell').slice(0,10);
 const hsec=(title,ls,seeAll)=>ls.length?`<div class="row sp" style="margin:18px 0 8px"><h3 style="margin:0">${title}</h3>${seeAll}</div><div class="hslide">${ls.map(l=>`<div>${card(l)}</div>`).join('')}</div>`:'';
 const bannerHtml=()=>{const b=db().settings.banner;return b&&b.on&&b.title?`<div class="fbanner"><b>${esc(b.title)}</b>${b.text?`<span>${esc(b.text)}</span>`:''}</div>`:''};
+const hic=k=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{home:'<path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5"/>',tool:'<path d="M14 6a4 4 0 0 0 5 5l-9 9a2.8 2.8 0 0 1-4-4l9-9"/>',bag:'<path d="M4 9h16l-2 11H6zM8 9l4-6 4 6"/>',truck:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',party:'<path d="M4 20l5-13 8 8zM14 4v2M19 9h2M17 6l2-2"/>',job:'<path d="M3 8h18v12H3zM8 8V4h8v4M3 13h18"/>',shop:'<path d="M4 4h16l1 5H3zM5 9v11h14V9M10 20v-6h4v6"/>',grid:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',pin:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',find:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'}[k]}</svg>`;
 V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcAll().length,20);const mo=new Date().getMonth();
  const season=(mo>=5&&mo<=8)?{t:t('Monsoon: leaks, waterproofing and repairs'),c:'svc_repair',i:'🌧️'}:(mo>=9&&mo<=10)?{t:t('Diwali: home cleaning and painting'),c:'svc_repair',i:'🪔'}:(mo===11||mo<=1)?{t:t('Wedding season: mandap, catering and photography'),c:'svc_event',i:'💐'}:{t:t('Summer: AC and fridge service'),c:'svc_repair',i:'❄️'};
  const liveN=ADMC.live,verN=db().users.filter(u=>u.verified).length;
  const live=db().listings.filter(isLive);
  const lead=ap[0]||live[0];
- const quick=[
-  ['dealtab','rent','🔑',t('Rent')],['dealtab','sell','🏷️',t('Buy / Sell')],['dealtab','pg','🛏️',t('PG and hostel')],['ftype','biz','🏪',t('Shops')],
-  ['svc','svc_repair','🔧',t('Home Repair')],['svc','svc_clean','🧹',t('Cleaning')],['svc','svc_shift','🚚',t('Home Shifting')],['svc','svc_event','🎉',t('Events')],
-  ['svc','svc_jobs','💼',t('Jobs')],['svc','svc_travel','🚐',t('Travel')],['svc','svc_beauty','💄',t('Beauty')],['svc','svc_edu','🎓',t('Education')],['go','allsvc','⋯',t('All services')]];
- const quickHtml=quick.map(([a,v,i,l])=>a==='go'?`<button class="jd-cat" data-act="go" data-r="${v}"><span class="jd-ic">${i}</span><span>${esc(l)}</span></button>`:`<button class="jd-cat" data-act="${a}" data-v="${v}"><span class="jd-ic">${i}</span><span>${esc(l)}</span></button>`).join('');
  const svcTiles=[`<button class="jd-cat" data-act="go" data-r="search"><span class="jd-ic">🏠</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="jd-cat" data-act="svc" data-v="${c[0]}"><span class="jd-ic">${c[3]}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
  const featL=(ap.length?ap:live).filter(l=>l.kind!=='service').slice(0,6);
 const featHtml=featL.length?`<section class="feat"><div class="feat-h"><b>${t('Featured homes')}</b><button class="link" data-act="go" data-r="search">${t('See all')}</button></div><div class="feat-row">${featL.map(l=>`<button class="feat-card" data-act="open" data-id="${l.id}">${imgs(l)[0]?`<img src="${imgs(l)[0]}" alt="">`:'<span class="feat-im"></span>'}<span class="feat-tx"><b>${l.rent?inr(l.rent)+'<small> '+t('/ month')+'</small>':esc(t('Price on request'))}</b><span class="muted">${esc(l.title||'')}</span></span></button>`).join('')}</div></section>`:'';
-return topbar('<span class="brand">'+t('GharDar')+'</span>',{html:1,extra:`<button class="dlist" data-act="postbiz">${t('List a property')}</button>`})+`<main class="jd-home">
+const cats=[['go','search','home',t('Property')],['svc','svc_repair','tool',t('Home services')],['svc','svc_daily','bag',t('Daily Needs')],['svc','svc_travel','truck',t('Transport')],['svc','svc_event','party',t('Events')],['svc','svc_jobs','job',t('Jobs')],['ftype','biz','shop',t('Local Business')],['go','allsvc','grid',t('View All')]];
+ const catHtml=cats.map(([a,v,i,l])=>`<button class="hm-cat" data-act="${a}" ${a==='go'?'data-r':'data-v'}="${v}"><span class="hm-ic">${hic(i)}</span><span>${esc(l)}</span></button>`).join('');
+return `<main class="jd-home hm">
+  <header class="hm-head"><div><div class="hm-brand">${t('GharDar')}</div><label class="hm-loc">${hic('pin')}${selectHtml('hdist',DISTRICT_NAMES,S.f.district,t('Kolhapur district'))}</label></div>
+  <div class="hm-actions">${S.user?`<button class="hm-round" data-act="go" data-r="notifs" aria-label="Notifications">${hic('bell')}${unread()?'<i></i>':''}</button>`:''}<button class="hm-round" data-act="lang">${isMr()?'EN':'म'}</button></div></header>
+  <div class="hm-search">${hic('find')}<input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}">${hasVoice?'<button class="jd-mic" data-act="voice" aria-label="Voice search">🎤</button>':''}<button class="hm-go" data-act="hsearch">${t('Search')}</button></div>
   ${window.__ip?`<button class="btn navy full" data-act="install">${t('Install GharDar on this phone')}</button>`:''}
+  <section class="hm-hero"><h1>${t('Everything You Need, All in One Place.')}</h1><p>${t('Rent, buy or hire local services')}</p><div><button class="hm-cta" data-act="go" data-r="search">${t('Explore Now')}</button><button class="hm-cta2" data-act="postbiz">${t('List a property')}</button></div></section>
   ${savedBlock()}
-  <section class="dsec"><h1>${t('Find a place to call home')}</h1><p class="dsub">${t('Rent, buy or hire local services')}</p><div class="dseg" role="tablist"><button type="button" class="on" data-act="dealtab" data-v="rent">${t('Rent')}</button><button type="button" data-act="dealtab" data-v="sell">${isMr()?'खरेदी':'Buy'}</button></div><div class="chips" style="margin-top:10px">${[1,2,3].map(n=>`<button type="button" data-act="hbhk" data-v="${n}">${n}+ BHK</button>`).join('')}</div></section>
-  <div class="jd-search"><span class="jd-si">🔍</span><input id="hq" placeholder="${t('Search services, homes, jobs...')}" value="${esc(S.f.q)}">${hasVoice?'<button class="jd-mic" data-act="voice" aria-label="Voice search">🎤</button>':''}<button class="jd-go" data-act="hsearch">${t('Search')}</button></div>
-  <div class="jd-row"><span class="jd-loc">📍 ${esc(S.f.district||t('Kolhapur district'))}</span>${selectHtml('hdist',DISTRICT_NAMES,S.f.district,STATE+' – '+t('All'))}</div>
-  ${lead?`<img class="dhimg" src="${imgs(lead)[0]}" alt="">`:''}
-  ${featHtml}<div class="jd-cats">${quickHtml}</div>
+  <div class="jd-h"><span>${t('Explore Categories')}</span></div><div class="hm-cats">${catHtml}</div>
+  <div class="hm-deals">${[['rent',t('Rent')],['sell',isMr()?'खरेदी':'Buy'],['pg',t('PG and hostel')]].map(([v,l])=>`<button type="button" data-act="dealtab" data-v="${v}">${l}</button>`).join('')}${[1,2,3].map(n=>`<button type="button" data-act="hbhk" data-v="${n}">${n}+ BHK</button>`).join('')}</div>
+  ${featHtml}
   <button class="jd-post" data-act="postbiz"><span><b>${t('List your business free')}</b><small>${t('Reach local customers in Kolhapur district')}</small></span><span class="jd-btn">${t('Start now')}</span></button>
   ${bannerHtml()}
-  ${lead?`<div class="jd-h"><span>${t('Featured listing')}</span></div>${card(lead)}`:''}
   <button class="season" data-act="svc" data-v="${season.c}"><span>${season.i}</span><b>${esc(season.t)}</b><span>›</span></button>
   ${homeExtras()}<div class="jd-h"><span>${t('Home services')}</span><button class="jd-link" data-act="go" data-r="allsvc">${t('See all')}</button></div>
   <div class="jd-svc">${svcTiles}</div>
