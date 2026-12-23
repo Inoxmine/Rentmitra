@@ -237,7 +237,7 @@ export function card(l){const fav=me()?.saved?.includes(l.id);const svc=l.kind==
  const meta=svc?(l.cat==='svc_travel'&&l.tfrom?`${l.tfrom} → ${l.tto||''}`:(l.subs||[]).slice(0,2).map(x=>subName(l.cat,x)).join(' · ')):[l.bhk?l.bhk+' BHK':'',l.furn?esc(l.furn):'',l.carpet?l.carpet+' sq ft':''].filter(Boolean).join(' · ');
  return `<article class="card pc${feat?' is-feat':''}" data-act="open" data-id="${l.id}"><div class="im"><img src="${imgs(l)[0]}" alt="" loading="lazy"><span class="shade"></span>
  ${l.cat==='svc_biz'&&!l.rent?'':`<span class="ptag">${svc&&l.cat!=='svc_sell'?t('From')+' ':''}${inr(l.rent)}<small>${svc?esc(t(l.unit||'')):(l.purpose==='sell'?'':'/'+t('mo'))}</small></span>`}
- ${feat?`<span class="pill or fe">★ ${t('Featured')}</span>`:''}${isUser()?`<button class="heart" data-act="fav" data-id="${l.id}" aria-label="Favourite">${ic('heart',fav)}</button>`:''}${svc?'':`<span class="ltag">${l.purpose==='sell'?t('For sale'):l.purpose==='pg'?t('PG'):t('For rent')}</span>`}</div>
+ ${feat?`<span class="pill or fe">★ ${t('Featured')}</span>`:''}${isUser()?`<button class="heart" data-act="fav" data-id="${l.id}" aria-label="Favourite">${ic('heart',fav)}</button>`:''}${svc?'':`<span class="ltag">${l.avail===false&&l.purpose!=='sell'?t('Rented out'):l.purpose==='sell'?t('For sale'):l.purpose==='pg'?t('PG'):t('For rent')}</span>`}</div>
  <div class="pad"><div class="kind">${esc(catName(l.cat))}</div><div class="ttl">${esc(l.title)}</div>
  <div class="loc">📍 ${esc(placeOf(l))}${userById(l.ownerId)?.verified?' <span class="vtag">✔ '+t('Verified')+'</span>':''}</div>
  <div class="foot">${meta?`<span>${esc(meta)}</span>`:'<span></span>'}${svc?'':`<span class="dep">${t('Deposit')} ${inr(l.deposit)}</span>`}</div></div></article>`}
