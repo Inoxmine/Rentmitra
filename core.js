@@ -19,7 +19,7 @@ export function toast(m){const d=document.createElement('div');d.className='toas
 export const V={},A={},F={},CH={};
 
 /* ===== Language (Marathi / English). Keys are the English text. ===== */
-const MR={'Home':'मुख्यपृष्ठ','Search':'शोधा','Favourites':'आवडते','Enquiries':'चौकशी','Profile':'प्रोफाइल','Dashboard':'डॅशबोर्ड','My Listings':'माझ्या जाहिराती','Add Property':'जाहिरात टाका',
+const MR={'All listings shown':'सर्व listings दाखवून झाल्या','Home':'मुख्यपृष्ठ','Search':'शोधा','Favourites':'आवडते','Enquiries':'चौकशी','Profile':'प्रोफाइल','Dashboard':'डॅशबोर्ड','My Listings':'माझ्या जाहिराती','Add Property':'जाहिरात टाका',
 'My Space':'माझी जागा','Member':'सभासद','List your home or service':'तुमचं घर किंवा सेवा टाका','Enquiries on my listings':'माझ्या जाहिरातींवरील चौकशी','Namaskar! What do you need?':'नमस्कार! तुम्हाला काय हवं आहे?','Find Your Space. Rent With Confidence.':'भाड्याचं घर आणि विश्वासू सेवा, एकाच ठिकाणी','Log in':'लॉगिन','Register':'नोंदणी','Log out':'बाहेर पडा','Full name':'नाव','Mobile number':'मोबाइल नंबर','Email':'ईमेल','Password':'पासवर्ड',
 'Customer login':'ग्राहक लॉगिन','Owner login':'मालक लॉगिन','Founder / Admin login':'संस्थापक / ॲडमिन लॉगिन','District':'जिल्हा','City':'शहर','Location / area':'भाग / परिसर','Property type':'प्रकार','Min rent':'किमान भाडे','Max rent':'कमाल भाडे',
 'Max deposit':'कमाल डिपॉझिट','All':'सर्व','Rent / month':'भाडे/महिना','Deposit':'डिपॉझिट','Call':'कॉल करा','WhatsApp':'WhatsApp','Send enquiry':'चौकशी पाठवा','Save':'जतन करा','Edit':'बदला','Delete':'काढून टाका',
@@ -156,9 +156,9 @@ export function feedReset(key){const f=feedState(key);f.gen++;f.rows=[];f.last=n
 export function feedAuto(key,have,need){const f=feedState(key);if(f.done||f.busy||have>=need||f.auto>=AUTO_MAX)return;f.auto++;feedMore(key)}
 export async function feedAwait(key,have,need){for(let i=0;i<=AUTO_MAX;i++){const f=feedState(key);if(f.done||have()>=need)return;await feedMore(key)}}
 export function feedBtn(key){const f=feedState(key);
- if(!f.loaded||f.busy)return '<div class="feed-load"><span class="spin"></span>लोड होत आहे…</div>';
- if(f.done)return f.rows.length?'<div class="feed-end">सर्व listings दाखवून झाल्या</div>':'';
- return `<button class="btn ghost full feed-more" data-act="feedmore" data-v="${key}">आणखी ${PAGE} listings दाखवा</button>`}
+ if(!f.loaded||f.busy)return '<div class="feed-load"><span class="spin"></span>'+t('Loading…')+'</div>';
+ if(f.done)return f.rows.length?`<div class="feed-end">${t('All listings shown')}</div>`:'';
+ return `<button class="btn ghost full feed-more" data-act="feedmore" data-v="${key}">${LANG==='mr'?`आणखी ${PAGE} listings दाखवा`:`Show ${PAGE} more listings`}</button>`}
 export function admCounts(){return getCountFromServer(query(collection(fdb,'listings'),where('status','==','pending'))).then(a=>{ADMC.pending=a.data().count;refresh()}).catch(e=>console.error('[REDACTED]',(e&&e.code)||'error'))}
 function counts(admin){
  getCountFromServer(query(collection(fdb,'listings'),where('status','==','approved'),where('expiresAt','>',now()))).then(a=>{ADMC.live=a.data().count;refresh()}).catch(e=>console.error('[REDACTED]',(e&&e.code)||'error'));
