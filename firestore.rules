@@ -26,8 +26,9 @@ service cloud.firestore {
             && request.resource.data.role in ['customer', 'owner', 'admin']
             && changed().hasOnly(['role', 'perms']))
       );
-      // A customer or owner can delete their own account record.
-      allow delete: if signed() && request.auth.uid == id && resource.data.role in ['customer', 'owner'];
+      // A customer or owner can delete their own account record. A blocked user cannot (stops delete-and-recreate).
+      allow delete: if signed() && request.auth.uid == id && resource.data.role in ['customer', 'owner']
+        && resource.data.get('blocked', false) == false;
     }
 
     // Public owner details shown on listings.
@@ -65,9 +66,16 @@ service cloud.firestore {
             && request.resource.data.ownerId == request.auth.uid
             && !changed().hasAny(['expiresAt', 'featuredUntil', 'views', 'rejectReason'])
             && request.resource.data.get('photos', []).size() <= 4
-            && (request.resource.data.status == resource.data.status
-                || (request.resource.data.status == 'pending' && resource.data.status in ['pending', 'approved', 'rejected'])))
+            && request.resource.data.title is string && request.resource.data.title.size() <= 150
+            && request.resource.data.get('desc', '') is string && request.resource.data.get('desc', '').size() <= 2000
+            // Without going back for review, an owner can change only availability and products.
+            && ((request.resource.data.status == 'pending' && resource.data.status in ['pending', 'approved', 'rejected'])
+                || (request.resource.data.status == resource.data.status && changed().hasOnly(['avail', 'todayOn', 'products']))))
         || (changed().hasOnly(['views']) && request.resource.data.views == resource.data.views + 1)
+        || (changed().hasOnly(['recs']) && notBlocked()
+            && request.resource.data.recs.size() == resource.data.get('recs', []).size() + 1
+            && !(request.auth.uid in resource.data.get('recs', []))
+            && request.auth.uid in request.resource.data.recs)
       );
       allow delete: if signed() && (perm('listings') || resource.data.ownerId == request.auth.uid);
     }
@@ -108,18 +116,33 @@ service cloud.firestore {
       allow read, delete: if perm('reports');
     }
 
+    // Customer service requests ("tell us what you need"). The customer who sent it can read or delete it; staff with the reports permission can read, delete, and change only the status.
+    match /requests/{id} {
+      allow create: if notBlocked() && request.resource.data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['id', 'by', 'byName', 'mobile', 'svc', 'what', 'district', 'city', 'area', 'budget', 'status', 'date', 'photo'])
+        && request.resource.data.status == 'open'
+        && request.resource.data.what is string && request.resource.data.what.size() >= 5 && request.resource.data.what.size() <= 300
+        && request.resource.data.mobile is string && request.resource.data.mobile.size() == 10
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 400000));
+      allow read, delete: if signed() && (resource.data.by == request.auth.uid || perm('reports'));
+      allow update: if perm('reports') && changed().hasOnly(['status', 'note']) && request.resource.data.status in ['open', 'done']
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 300));
+    }
+
     match /notifs/{id} {
       allow read: if signed() && (resource.data.to in ['all', request.auth.uid, me().role]
         || (resource.data.to == 'admin' && staff()));
       allow create: if notBlocked()
         && request.resource.data.from == request.auth.uid
+        && request.resource.data.keys().hasOnly(['id', 'to', 'text', 'from', 'date'])
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 280
         && (perm('notify')
             || request.resource.data.to == 'admin'
             || (request.resource.data.to is string && request.resource.data.to != 'all'
                 && exists(/databases/$(db)/documents/users/$(request.resource.data.to))
-                && get(/databases/$(db)/documents/users/$(request.resource.data.to)).data.role in ['owner', 'customer']));
+                && get(/databases/$(db)/documents/users/$(request.resource.data.to)).data.role in ['owner', 'customer']
+                && !(request.auth.uid in get(/databases/$(db)/documents/users/$(request.resource.data.to)).data.get('blockedUsers', []))));
       allow delete: if perm('notify') || resource.data.to == request.auth.uid;
     }
 
@@ -181,6 +204,44 @@ service cloud.firestore {
         && request.resource.data.type in ['call', 'whatsapp', 'directions']
         && request.resource.data.keys().hasOnly(['id', 'listingId', 'ownerId', 'type', 'by', 'at']);
     }
+    // Lost and found posts: anyone signed in can read; the poster or staff can delete.
+    match /lost/{id} {
+      allow read: if signed();
+      allow create: if notBlocked() && request.resource.data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['id', 'by', 'byName', 'kind', 'title', 'text', 'mobile', 'district', 'date'])
+        && request.resource.data.kind in ['lost', 'found']
+        && request.resource.data.title is string && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 100
+        && request.resource.data.get('text', '') is string && request.resource.data.get('text', '').size() <= 400
+        && request.resource.data.mobile is string && request.resource.data.mobile.size() == 10;
+      allow delete: if signed() && (resource.data.by == request.auth.uid || perm('reports'));
+    }
+
+    // Ask Anything: a customer asks about a listing; only that listing's owner can answer.
+    match /qna/{id} {
+      allow read: if true;
+      allow create: if notBlocked() && request.resource.data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['id', 'listingId', 'ownerId', 'by', 'byName', 'q', 'a', 'date', 'answeredAt'])
+        && request.resource.data.q is string && request.resource.data.q.size() >= 5 && request.resource.data.q.size() <= 300
+        && request.resource.data.a == '' && request.resource.data.answeredAt == 0
+        && request.resource.data.ownerId != request.auth.uid
+        && get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.ownerId == request.resource.data.ownerId;
+      allow update: if signed() && resource.data.ownerId == request.auth.uid
+        && changed().hasOnly(['a', 'answeredAt'])
+        && request.resource.data.a is string && request.resource.data.a.size() >= 1 && request.resource.data.a.size() <= 300;
+      allow delete: if perm('reports') || resource.data.by == request.auth.uid;
+    }
+
+    // Customer photo suggestions. Public only after staff approve them.
+    match /pics/{id} {
+      allow read: if resource.data.status == 'approved' || (signed() && (resource.data.by == request.auth.uid || perm('listings')));
+      allow create: if notBlocked() && request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['id', 'listingId', 'ownerId', 'by', 'byName', 'img', 'status', 'date'])
+        && request.resource.data.img is string && request.resource.data.img.size() <= 400000
+        && get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.status == 'approved';
+      allow update: if perm('listings') && changed().hasOnly(['status']) && request.resource.data.status in ['approved', 'rejected'];
+      allow delete: if perm('listings') || resource.data.by == request.auth.uid;
+    }
+
     match /settings/{id} {
       allow read: if true;
       allow write: if founder();
