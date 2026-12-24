@@ -79,7 +79,7 @@ const bizDetails=l=>{const bi=l.bi||{};
    else if(type==='num')vs=inr(v);
    else vs=String(v);
    return `<div class="row sp"><span class="muted">${t(label)}</span><span>${esc(vs)}</span></div>`}).join('');
-  return `<div class="card pad"><b>${t(subName('svc_biz',sub))}</b>${lines}</div>`}).join('')};
+  return `<div class="card pad"><b>${esc(t(subName('svc_biz',sub)))}</b>${lines}</div>`}).join('')};
 const MODES={delivery:'Home delivery',pickup:'Pickup from shop',both:'Delivery and pickup'};
 const itemsList=l=>{const mode=l.mode?`<div class="row sp"><b>${t('Service mode')}</b><span>${esc(t(MODES[l.mode]||l.mode))}</span></div>`:'';
  const list=(l.items&&l.items.length)?l.items.map(i=>`<div class="row sp"><span>${esc(i.name)}</span><span>${inr(i.price)} ${esc(t(i.unit||''))}</span></div>`).join(''):'';
