@@ -718,3 +718,15 @@ body:not(.adm) #fEnq .btn{background:var(--pro);color:#fff;border-radius:14px}
 .sublist button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .sublist button span{flex:1}
 .sublist button i{font-style:normal;font-size:20px;opacity:.6}
+
+/* small motion: press effect, loading boxes, active tab */
+.btn,.jd-cat,.sublist button,nav.bn button{transition:transform .12s}
+.btn:active:not(:disabled),.jd-cat:active,.sublist button:active,nav.bn button:active{transform:scale(.96)}
+.feed-load{flex-wrap:wrap}
+.feed-load::before{content:"";flex:0 0 100%;height:190px;border-radius:18px;background:linear-gradient(100deg,var(--surface) 30%,var(--line) 50%,var(--surface) 70%);background-size:200% 100%;animation:skel 1.2s linear infinite}
+@keyframes skel{from{background-position:100% 0}to{background-position:-100% 0}}
+nav.bn button.on::before{animation:tabline .25s ease-out}
+nav.bn button.on svg{animation:tabpop .25s ease-out}
+@keyframes tabline{from{width:0}}
+@keyframes tabpop{50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.feed-load::before,nav.bn button.on::before,nav.bn button.on svg{animation:none}.btn,.jd-cat,.sublist button,nav.bn button{transition:none}}
