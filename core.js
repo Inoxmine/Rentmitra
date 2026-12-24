@@ -20,7 +20,7 @@ export const V={},A={},F={},CH={};
 
 /* ===== Language (Marathi / English). Keys are the English text. ===== */
 const MR={'All listings shown':'सर्व listings दाखवून झाल्या','Home':'मुख्यपृष्ठ','Search':'शोधा','Favourites':'आवडते','Enquiries':'चौकशी','Profile':'प्रोफाइल','Dashboard':'डॅशबोर्ड','My Listings':'माझ्या जाहिराती','Add Property':'जाहिरात टाका',
-'My Space':'माझी जागा','Member':'सभासद','List your home or service':'तुमचं घर किंवा सेवा टाका','Enquiries on my listings':'माझ्या जाहिरातींवरील चौकशी','Namaskar! What do you need?':'नमस्कार! तुम्हाला काय हवं आहे?','Find Your Space. Rent With Confidence.':'भाड्याचं घर आणि विश्वासू सेवा, एकाच ठिकाणी','Log in':'लॉगिन','Register':'नोंदणी','Log out':'बाहेर पडा','Full name':'नाव','Mobile number':'मोबाइल नंबर','Email':'ईमेल','Password':'पासवर्ड',
+'My Space':'माझी जागा','Member':'सभासद','List your home or service':'तुमचं घर किंवा सेवा टाका','Enquiries on my listings':'माझ्या जाहिरातींवरील चौकशी','Namaskar! What do you need?':'नमस्कार! तुम्हाला काय हवं आहे?','Find Your Space. Rent With Confidence.':'भाड्याचं घर आणि विश्वासू सेवा, एकाच ठिकाणी','Log in':'लॉगिन','Register':'नोंदणी','Log out':'बाहेर पडा','Full name':'नाव','Mobile number':'मोबाइल नंबर','Enter the OTP sent by SMS':'SMS वर आलेला OTP लिहा','OTP sent. Type it and tap Register again':'OTP पाठवला. तो लिहा आणि पुन्हा नोंदणी दाबा','Wait 1 minute, then try again':'1 मिनिट थांबा, मग पुन्हा प्रयत्न करा','OTP limit reached for today':'आजची OTP मर्यादा संपली','Wrong OTP':'OTP चुकीचा आहे','OTP expired. Tap Register for a new one':'OTP ची मुदत संपली. नवीन OTP साठी नोंदणी दाबा','Too many wrong tries. Try after 5 minutes':'खूप वेळा चुकीचा OTP. 5 मिनिटांनी प्रयत्न करा','SMS could not be sent':'SMS पाठवता आला नाही','Could not verify. Try again':'पडताळणी झाली नाही. पुन्हा प्रयत्न करा','Email':'ईमेल','Password':'पासवर्ड',
 'Customer login':'ग्राहक लॉगिन','Owner login':'मालक लॉगिन','Founder / Admin login':'संस्थापक / ॲडमिन लॉगिन','District':'जिल्हा','City':'शहर','Location / area':'भाग / परिसर','Property type':'प्रकार','Min rent':'किमान भाडे','Max rent':'कमाल भाडे',
 'Max deposit':'कमाल डिपॉझिट','All':'सर्व','Rent / month':'भाडे/महिना','Deposit':'डिपॉझिट','Call':'कॉल करा','WhatsApp':'WhatsApp','Send enquiry':'चौकशी पाठवा','Save':'जतन करा','Edit':'बदला','Delete':'काढून टाका',
 'Featured':'फीचर्ड','Pending':'तपासणी बाकी','Approved':'मंजूर','Rejected':'नामंजूर','Suspended':'निलंबित','Expired':'मुदत संपली','Available':'उपलब्ध','Rented out':'भाड्याने गेले','No properties found':'काही सापडले नाही',
@@ -324,7 +324,24 @@ const loginTries=[],resetTries=[];
 const hit=(list,max,win)=>{const n=Date.now();while(list.length&&n-list[0]>win)list.shift();if(list.length>=max)return false;list.push(n);return true};
 A.forgot=()=>{if(!hit(resetTries,3,3600000)){toast('Too many reset requests. Try again after an hour.');return}const em=document.getElementById('lid')?.value.trim();if(!em){toast('Type your email first');return}sendPasswordResetEmail(auth,em).then(()=>toast('Reset link sent to your email')).catch(()=>toast('Could not send reset link'))};
 F.fLogin=async()=>{if(!hit(loginTries,5,60000)){toast('Too many attempts. Wait one minute and try again.');return}S.expect=S.portal==='admin'?'admin':null;try{await signInWithEmailAndPassword(auth,document.getElementById('lid').value.trim().toLowerCase(),document.getElementById('lpw').value)}catch(err){S.expect=null;aerr(err)}};
-F.fReg=async()=>{const g=id=>document.getElementById(id).value.trim();const m=g('rmob'),em=g('rmail').toLowerCase(),role='customer',name=g('rname');S.registering=true;
+const OTP_URL='https://muddy-bonus-a7b1rentmitra-otp.inoxmine.workers.dev';
+const otpCall=async(path,body)=>{try{const r=await fetch(OTP_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return await r.json()}catch(e){return{ok:false,msg:'network'}}};
+const OTP_ERR={'wait 1 minute':'Wait 1 minute, then try again','daily limit':'OTP limit reached for today','wrong otp':'Wrong OTP','otp expired':'OTP expired. Tap Register for a new one','too many tries':'Too many wrong tries. Try after 5 minutes','sms failed':'SMS could not be sent'};
+let otpOk='',otpBusy=false;
+const otpStep=async m=>{
+ if(otpOk===m)return true;
+ if(otpBusy)return false;otpBusy=true;
+ try{let box=document.getElementById('rotp');const code=box?box.value.trim():'';
+  if(box&&box.dataset.m===m&&code){const r=await otpCall('/verify',{mobile:m,otp:code});
+   if(r.ok){otpOk=m;return true}
+   if(r.msg==='otp expired')box.value='';
+   toast(t(OTP_ERR[r.msg]||'Could not verify. Try again'));return false}
+  const r=await otpCall('/send',{mobile:m});
+  if(!r.ok){toast(t(OTP_ERR[r.msg]||'Could not verify. Try again'));return false}
+  if(!box){const l=document.createElement('label');l.textContent=t('Enter the OTP sent by SMS');box=document.createElement('input');box.id='rotp';box.inputMode='numeric';box.maxLength=6;box.autocomplete='one-time-code';l.appendChild(box);document.querySelector('#fReg button.btn').before(l)}
+  box.dataset.m=m;box.value='';box.focus();toast(t('OTP sent. Type it and tap Register again'));return false
+ }finally{otpBusy=false}};
+F.fReg=async()=>{const g=id=>document.getElementById(id).value.trim();const m=g('rmob'),em=g('rmail').toLowerCase(),role='customer',name=g('rname');if(!await otpStep(m))return;S.registering=true;
  try{const c=await createUserWithEmailAndPassword(auth,em,document.getElementById('rpw').value);const id=c.user.uid;
   await setDoc(doc(fdb,'users',id),{name,mobile:m,email:em,role,blocked:false,saved:[],createdAt:now()});await setDoc(doc(fdb,'profiles',id),{name,verified:false});
   S.registering=false;toast('Registered');await startSession(id)}catch(err){S.registering=false;aerr(err)}};
