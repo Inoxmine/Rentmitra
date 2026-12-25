@@ -1,5 +1,6 @@
 // GharDar services: Home Repair, Cleaning, Event Management, Home Shifting, Furniture on Rent.
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
+import {apptPlace,canBook} from './appt.js';
 import {feedAuto,feedBtn,qnaFor,qnaSave,qnaAnswer,picsFor,picSave,shrinkImg,recommendL,revsFor} from './core.js';
 import {S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile,SVC,notify} from './core.js';
 
@@ -95,7 +96,7 @@ V.sdetail=l=>{setTimeout(()=>loadProvRev(l),60);const o=userById(l.ownerId)||{};
  ${(l.subs||[]).length?`<div class="row">${l.subs.map(x=>`<span class="pill">${esc(subName(l.cat,x))}</span>`).join('')}</div>`:''}<div class="muted">${esc(placeOf(l))}</div>
  <div class="row"><button class="btn ghost sm" data-act="share" data-id="${l.id}">${t('Share')}</button></div>
  ${yrs(l)}
- ${itemsList(l)}${sellFacts(l)}${l.cat==='svc_biz'?bizDetails(l)+bizInfo(l,u):''}${l.cat==='svc_travel'?travelInfo(l):''}${['svc_eseva','svc_jobs','svc_tiffin','svc_sell'].includes(l.cat)?`<div class="note">${t('GharDar only lists this provider. The service, payment and any guarantee are between you and the provider.')}</div>`:''}${l.regNo?`<div class="muted">${t('Registration or licence number')}: ${esc(l.regNo)}</div>`:''}
+ ${itemsList(l)}${sellFacts(l)}${l.cat==='svc_biz'?bizDetails(l)+apptPlace(l)+bizInfo(l,u):''}${l.cat==='svc_travel'?travelInfo(l):''}${['svc_eseva','svc_jobs','svc_tiffin','svc_sell'].includes(l.cat)?`<div class="note">${t('GharDar only lists this provider. The service, payment and any guarantee are between you and the provider.')}</div>`:''}${l.regNo?`<div class="muted">${t('Registration or licence number')}: ${esc(l.regNo)}</div>`:''}
  <p style="margin:0">${esc(l.desc)}</p>
  ${recBox(l,u)}${picsPlace(l)}${qaPlace(l)}
  <div class="card pad"><b>${esc(o.name||'Provider')}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):'Not verified yet'}</div><button class="btn ghost sm" data-act="provider" data-id="${l.ownerId}">${t('See all listings by this provider')}</button></div>

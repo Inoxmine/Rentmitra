@@ -73,7 +73,7 @@ service cloud.firestore {
             && request.resource.data.get('desc', '') is string && request.resource.data.get('desc', '').size() <= 2000
             // Without going back for review, an owner can change only availability and products.
             && ((request.resource.data.status == 'pending' && resource.data.status in ['pending', 'approved', 'rejected'])
-                || (request.resource.data.status == resource.data.status && changed().hasOnly(['avail', 'todayOn', 'products']))))
+                || (request.resource.data.status == resource.data.status && changed().hasOnly(['avail', 'todayOn', 'products', 'book']))))
         || (changed().hasOnly(['views']) && request.resource.data.views == resource.data.views + 1)
         || (changed().hasOnly(['recs']) && notBlocked()
             && request.resource.data.recs.size() == resource.data.get('recs', []).size() + 1
@@ -82,6 +82,53 @@ service cloud.firestore {
             && request.resource.data.recs.hasAll(resource.data.get('recs', [])))
       );
       allow delete: if signed() && (perm('listings') || resource.data.ownerId == request.auth.uid);
+    }
+
+    // Appointment and table bookings. The ID is business_date_slot_seat, so one token cannot be given twice.
+    // Name and mobile are visible only to the customer and the business owner.
+    match /appts/{id} {
+      allow read: if signed() && (resource.data.by == request.auth.uid || resource.data.ownerId == request.auth.uid);
+      allow create: if okId(id) && notBlocked() && me().role in ['customer', 'owner'] && validAppt(id, request.resource.data);
+      allow delete: if signed() && (resource.data.by == request.auth.uid || resource.data.ownerId == request.auth.uid);
+    }
+    function validAppt(id, a) {
+      let l = get(/databases/$(db)/documents/listings/$(a.listingId)).data;
+      let lock = /databases/$(db)/documents/apptlocks/$(a.listingId + '_' + a.date + '_' + a.by);
+      return a.keys().hasOnly(['listingId', 'ownerId', 'by', 'name', 'mobile', 'date', 'slot', 'seat', 'token', 'time', 'people', 'created'])
+        && a.by == request.auth.uid && a.ownerId == l.ownerId && a.ownerId != request.auth.uid
+        && l.status == 'approved' && l.book.on == true
+        && a.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && a.slot is int && a.slot >= 0 && a.slot < l.book.count
+        && a.seat is int && a.seat >= 1 && a.seat <= l.book.cap
+        && id == a.listingId + '_' + a.date + '_' + string(a.slot) + '_' + string(a.seat)
+        && a.token == a.slot * l.book.cap + a.seat
+        && a.name is string && a.name.size() >= 2 && a.name.size() <= 60
+        && a.mobile is string && a.mobile.matches('^[0-9]{10}$')
+        && a.time is string && a.time.size() == 5
+        && a.people is int && a.people >= 1 && a.people <= 20
+        && !exists(lock) && getAfter(lock).data.appt == id
+        && existsAfter(/databases/$(db)/documents/slots/$(id));
+    }
+    // Which slots are taken. No personal details here.
+    match /slots/{id} {
+      allow read: if true;
+      allow create: if signed() && !exists(/databases/$(db)/documents/appts/$(id))
+        && getAfter(/databases/$(db)/documents/appts/$(id)).data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['listingId', 'date'])
+        && request.resource.data.listingId == getAfter(/databases/$(db)/documents/appts/$(id)).data.listingId
+        && request.resource.data.date == getAfter(/databases/$(db)/documents/appts/$(id)).data.date;
+      allow delete: if signed() && (get(/databases/$(db)/documents/appts/$(id)).data.by == request.auth.uid
+        || get(/databases/$(db)/documents/appts/$(id)).data.ownerId == request.auth.uid);
+    }
+    // One booking per person per business per day.
+    match /apptlocks/{id} {
+      allow create: if signed() && request.resource.data.keys().hasOnly(['appt'])
+        && !exists(/databases/$(db)/documents/appts/$(request.resource.data.appt))
+        && getAfter(/databases/$(db)/documents/appts/$(request.resource.data.appt)).data.by == request.auth.uid
+        && id == getAfter(/databases/$(db)/documents/appts/$(request.resource.data.appt)).data.listingId + '_'
+          + getAfter(/databases/$(db)/documents/appts/$(request.resource.data.appt)).data.date + '_' + request.auth.uid;
+      allow delete: if signed() && (get(/databases/$(db)/documents/appts/$(resource.data.appt)).data.by == request.auth.uid
+        || get(/databases/$(db)/documents/appts/$(resource.data.appt)).data.ownerId == request.auth.uid);
     }
 
     match /enquiries/{id} {
