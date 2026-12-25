@@ -1,6 +1,6 @@
 // Appointment (clinic) and table booking (restaurant/hotel) with time slots and token numbers.
 // Each token has a fixed document ID, so two people can never get the same one.
-import {S,A,F,CH,t,esc,fdb,db,doc,updateDoc,toast,me,notify,isUser,render} from './core.js';
+import {S,A,F,CH,t,esc,fdb,db,doc,updateDoc,toast,me,notify,isUser,render,userById,placeOf,lic} from './core.js';
 import {collection,query,where,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const DAYS=7;
@@ -14,6 +14,38 @@ const times=b=>{const out=[];[[b.s1,b.e1],[b.s2,b.e2]].forEach(([s,e])=>{if(!s||
 const find=id=>db().listings.find(x=>x.id===id);
 const rows=async(c,...w)=>(await getDocs(query(collection(fdb,c),...w.map(([k,v])=>where(k,'==',v))))).docs.map(d=>({...d.data(),id:d.id}));
 
+const isClinic=l=>(l.subs||[]).includes('clinic');
+const G={m:'Male',f:'Female',o:'Other'},VT={new:'New patient',old:'Follow-up'};
+/* Number that receives WhatsApp booking messages: the business WhatsApp number, else the owner's if shown */
+const waNum=l=>{const o=userById(l.ownerId)||{};const n=String(l.whatsapp||(o.showPhone!==false&&o.mobile)||'').replace(/\D/g,'').slice(-10);return n.length===10?n:''};
+const info=a=>[a.age!=null?a.age+' '+t('yrs'):'',a.gender?t(G[a.gender]):'',a.village||'',a.visit?t(VT[a.visit]):''].filter(Boolean).join(' · ');
+const waText=(l,a)=>[`*${l.title}* - ${t('New booking')}`,`${t('Token')}: ${a.token}`,`${a.date} · ${a.time}`,`${t('Name')}: ${a.name}`,`${t('Mobile number')}: ${a.mobile}`,
+ a.age!=null?`${t('Age')}: ${a.age}`:'',a.gender?`${t('Gender')}: ${t(G[a.gender])}`:'',a.village?`${t('Village / town')}: ${a.village}`:'',a.visit?`${t('Visit type')}: ${t(VT[a.visit])}`:'',a.reason?`${t('Problem / reason')}: ${a.reason}`:'',a.people>1?`${t('Number of people')}: ${a.people}`:''].filter(Boolean).join('\n');
+const waBtn=(l,a)=>{const n=waNum(l);return n?`<a class="btn navy sm" target="_blank" rel="noopener" href="https://wa.me/91${n}?text=${encodeURIComponent(waText(l,a))}">${t('Send details on WhatsApp')}</a>`:''};
+const listed={},day={}; // owner's loaded bookings and chosen date
+const dayList=id=>(listed[id]||[]).filter(a=>a.date===day[id]);
+const ownerView=(l,list)=>{const id=l.id,today=ymd(new Date());listed[id]=list;
+ const dates=[...new Set([today,...list.map(a=>a.date)])].sort();
+ if(!dates.includes(day[id]))day[id]=list.some(a=>a.date===today)||!list.length?today:list[0].date;
+ const d=dayList(id);
+ return `<label>${t('Booking date')}<select data-ch="apday" data-id="${id}">${dates.map(x=>`<option value="${x}" ${x===day[id]?'selected':''}>${x} (${list.filter(a=>a.date===x).length})</option>`).join('')}</select></label>
+ <b>${t('Total bookings')}: ${d.length}</b>
+ ${d.length?`<div class="two"><button class="btn" data-act="approint" data-id="${id}">${t('Print / Save PDF')}</button><button class="btn ghost" data-act="apshare" data-id="${id}">${t('Share list')}</button></div>`:''}
+ ${d.map(a=>line(a,1)).join('')||`<div class="muted">${t('No bookings yet')}</div>`}`};
+CH.apday=el=>{day[el.dataset.id]=el.value;load(el.dataset.id)};
+A.approint=btn=>{const id=btn.dataset.id,l=find(id),d=dayList(id);if(!l||!d.length)return;
+ document.getElementById('printarea')?.remove();
+ const box=document.createElement('div');box.id='printarea';
+ box.innerHTML=`<h2>${esc(l.title)}</h2><p>${esc(placeOf(l)||'')}<br>${t('Booking date')}: ${esc(day[id])} · ${t('Total bookings')}: ${d.length}</p>
+ <table><thead><tr>${['Token','Time','Name','Mobile number','Age','Gender','Village / town','Visit type','Problem / reason'].map(h=>`<th>${t(h)}</th>`).join('')}</tr></thead>
+ <tbody>${d.map(a=>`<tr>${[a.token,a.time,a.name+(a.people>1?' ('+a.people+')':''),a.mobile,a.age??'',a.gender?t(G[a.gender]):'',a.village||'',a.visit?t(VT[a.visit]):'',a.reason||''].map(v=>`<td>${esc(String(v))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ document.body.appendChild(box);
+ // remove it afterwards so rent receipt printing is not affected
+ document.addEventListener('click',()=>box.remove(),{once:true,capture:true});window.print()};
+A.apshare=async btn=>{const id=btn.dataset.id,l=find(id),d=dayList(id);if(!l||!d.length)return;
+ const text=`${l.title} - ${day[id]} (${t('Total bookings')}: ${d.length})\n\n`+d.map(a=>`${a.token}) ${a.time} ${a.name}, ${a.mobile}${info(a)?', '+info(a):''}${a.reason?', '+a.reason:''}`).join('\n');
+ try{if(navigator.share)await navigator.share({text});else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')}catch(e){}};
+
 export const apptPlace=l=>{if(!canBook(l))return '';setTimeout(()=>load(l.id),0);return '<section class="card pad grid" id="appt" style="gap:8px"></section>'};
 
 const setupForm=(l,b)=>`<form id="fApptSet" class="grid" data-id="${l.id}" style="gap:8px">
@@ -23,8 +55,9 @@ const setupForm=(l,b)=>`<form id="fApptSet" class="grid" data-id="${l.id}" style
  <div class="two"><label>${t('Minutes per slot')}<input id="apmins" type="number" min="5" max="240" value="${b.mins||(isDine(l)?60:15)}" required></label><label>${isDine(l)?t('Tables per slot'):t('Patients per slot')}<input id="apcap" type="number" min="1" max="20" value="${b.cap||(isDine(l)?5:1)}" required></label></div>
  <button class="btn navy full">${t('Save booking timings')}</button></form>`;
 
-const line=(a,who)=>`<div class="card pad grid" style="gap:4px"><div class="row sp"><b>${t('Token')} ${a.token}</b><span>${esc(a.date)} · ${esc(a.time)}</span></div>
+const line=(a,who,l)=>`<div class="card pad grid" style="gap:4px"><div class="row sp"><b>${t('Token')} ${a.token}</b><span>${esc(a.date)} · ${esc(a.time)}</span></div>
  ${who?`<div>${esc(a.name)}${a.people>1?' · '+a.people+' '+t('people'):''} · <a href="tel:+91${esc(a.mobile)}">${esc(a.mobile)}</a></div>`:''}
+ ${info(a)?`<div class="muted">${esc(info(a))}</div>`:''}${a.reason?`<div>${esc(a.reason)}</div>`:''}${l?waBtn(l,a):''}
  <button class="btn bad sm" data-act="apcancel" data-id="${a.id}" data-l="${a.listingId}">${t('Cancel booking')}</button></div>`;
 
 async function load(id){const box=document.getElementById('appt');const l=find(id);if(!box||!l)return;
@@ -34,7 +67,7 @@ async function load(id){const box=document.getElementById('appt');const l=find(i
  if(!u){box.innerHTML=head+`<button class="btn full" data-act="portal" data-p="customer">${t('Log in')}</button>`;return}
  try{
   if(mine){const list=(await rows('appts',['ownerId',u.id],['listingId',id])).filter(a=>a.date>=today).sort((x,y)=>(x.date+x.time).localeCompare(y.date+y.time)||x.token-y.token);
-   box.innerHTML=head+`<details ${b.on?'':'open'}><summary>${t('Booking timings')}</summary>${setupForm(l,b)}</details><b>${t('Upcoming bookings')} (${list.length})</b>${list.map(a=>line(a,1)).join('')||`<div class="muted">${t('No bookings yet')}</div>`}`;return}
+   box.innerHTML=head+`<details ${b.on?'':'open'}><summary>${t('Booking timings')}</summary>${setupForm(l,b)}</details>${ownerView(l,list)}`;return}
   if(!isUser()){box.remove();return}
   const days=[...Array(DAYS)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return d})
    .filter(d=>d.toLocaleDateString('en-US',{weekday:'long'})!==l.woff);
@@ -44,12 +77,17 @@ async function load(id){const box=document.getElementById('appt');const l=find(i
   const opts=times(b).map((tm,i)=>{if(date===today&&mins(tm)<=cur)return '';let free=0;for(let k=1;k<=b.cap;k++)if(!used.has(`${id}_${date}_${i}_${k}`))free++;
    return free?`<option value="${i}">${tm}${b.cap>1?' ('+free+' '+t('left')+')':''}</option>`:''}).join('');
   const has=own.some(a=>a.date===date);
-  box.innerHTML=head+own.filter(a=>a.date>=today).map(a=>line(a)).join('')+
+  box.innerHTML=head+own.filter(a=>a.date>=today).map(a=>line(a,0,l)).join('')+
    `<label>${t('Booking date')}<select id="apdate" data-ch="apdate" data-id="${id}">${days.map(d=>`<option value="${ymd(d)}" ${ymd(d)===date?'selected':''}>${d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</option>`).join('')}</select></label>`+
    (has?`<div class="note">${t('You already have a booking on this day')}</div>`:!opts?`<div class="note">${t('No free slots on this day')}</div>`:
    `<form id="fAppt" class="grid" data-id="${id}" style="gap:8px"><label>${t('Time slot')}<select id="apslot">${opts}</select></label>
-   <label>${t('Your name')}<input id="apname" required minlength="2" maxlength="60" value="${esc(u.name||'')}"></label>
+   <label>${isClinic(l)?t('Patient name'):t('Your name')}<input id="apname" required minlength="2" maxlength="60" value="${esc(u.name||'')}"></label>
    <label>${t('Mobile number')}<input id="apmob" type="tel" inputmode="numeric" pattern="[0-9]{10}" required value="${esc(u.mobile||'')}"></label>
+   ${isClinic(l)?`<div class="two"><label>${t('Age')}<input id="apage" type="number" min="0" max="120" required></label><label>${t('Gender')}<select id="apgen" required><option value="">${t('Select')}</option>${Object.entries(G).map(([k,v])=>`<option value="${k}">${t(v)}</option>`).join('')}</select></label></div>
+   <label>${t('Village / town')}<input id="apvil" required minlength="2" maxlength="60"></label>
+   <label>${t('Visit type')}<select id="apvt">${Object.entries(VT).map(([k,v])=>`<option value="${k}">${t(v)}</option>`).join('')}</select></label>
+   <label>${t('Problem / reason')}<textarea id="apwhy" maxlength="200"></textarea></label>
+   <div class="note">${t('These details are shared only with this hospital or clinic')}</div>`:''}
    ${isDine(l)?`<label>${t('Number of people')}<input id="appeople" type="number" min="1" max="20" value="2" required></label>`:''}
    <button class="btn full">${t('Get token')}</button></form>`);
  }catch(e){console.error('appt',(e&&e.code)||'error');box.innerHTML=head+`<div class="muted">${t('Booking is not available right now')}</div>`}}
@@ -67,11 +105,15 @@ F.fAppt=async form=>{const id=form.dataset.id,l=find(id),u=me();if(!l||!u||!l.bo
  const v=i=>(document.getElementById(i)?.value||'').trim();
  const date=pick[id],slot=+v('apslot'),name=v('apname'),mobile=v('apmob'),time=times(l.book)[slot];
  if(!time||name.length<2||!/^[0-9]{10}$/.test(mobile)){toast(t('Please fill name and 10 digit mobile'));return}
+ let extra={};
+ if(isClinic(l)){const age=v('apage'),gender=v('apgen'),village=v('apvil');
+  if(age===''||!(+age>=0&&+age<=120)||!G[gender]||village.length<2){toast(t('Please fill age, gender and village'));return}
+  extra={age:Math.round(+age),gender,village,visit:v('apvt'),reason:v('apwhy').slice(0,200)}}
  busy.add(id);let done=null;
  // try each seat in the slot; a seat already taken is refused by the rules
  for(let k=1;k<=l.book.cap&&!done;k++){const key=`${id}_${date}_${slot}_${k}`;const token=slot*l.book.cap+k;
   const w=writeBatch(fdb);
-  w.set(doc(fdb,'appts',key),{listingId:id,ownerId:l.ownerId,by:u.id,name,mobile,date,slot,seat:k,token,time,people:+v('appeople')||1,created:Date.now()});
+  w.set(doc(fdb,'appts',key),{listingId:id,ownerId:l.ownerId,by:u.id,name,mobile,date,slot,seat:k,token,time,people:+v('appeople')||1,created:Date.now(),...extra});
   w.set(doc(fdb,'slots',key),{listingId:id,date});
   w.set(doc(fdb,'apptlocks',`${id}_${date}_${u.id}`),{appt:key});
   try{await w.commit();done={token,time}}catch(e){if(e.code!=='permission-denied')break}}

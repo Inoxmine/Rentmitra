@@ -94,7 +94,11 @@ service cloud.firestore {
     function validAppt(id, a) {
       let l = get(/databases/$(db)/documents/listings/$(a.listingId)).data;
       let lock = /databases/$(db)/documents/apptlocks/$(a.listingId + '_' + a.date + '_' + a.by);
-      return a.keys().hasOnly(['listingId', 'ownerId', 'by', 'name', 'mobile', 'date', 'slot', 'seat', 'token', 'time', 'people', 'created'])
+      return a.keys().hasOnly(['listingId', 'ownerId', 'by', 'name', 'mobile', 'date', 'slot', 'seat', 'token', 'time', 'people', 'created', 'age', 'gender', 'village', 'visit', 'reason'])
+        && a.get('age', 0) is int && a.get('age', 0) >= 0 && a.get('age', 0) <= 120
+        && a.get('gender', 'o') in ['m', 'f', 'o'] && a.get('visit', 'new') in ['new', 'old']
+        && a.get('village', '') is string && a.get('village', '').size() <= 60
+        && a.get('reason', '') is string && a.get('reason', '').size() <= 200
         && a.by == request.auth.uid && a.ownerId == l.ownerId && a.ownerId != request.auth.uid
         && l.status == 'approved' && l.book.on == true
         && a.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')

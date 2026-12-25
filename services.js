@@ -2,7 +2,7 @@
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
 import {apptPlace,canBook} from './appt.js';
 import {feedAuto,feedBtn,qnaFor,qnaSave,qnaAnswer,picsFor,picSave,shrinkImg,recommendL,revsFor} from './core.js';
-import {S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile,SVC,notify,lic} from './core.js';
+import {isMr,S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile,SVC,notify,lic} from './core.js';
 
 // All services page: the full list of services with a search box and a "Post request" banner.
 CH['input:asq']=el=>{const q=el.value.trim().toLowerCase();document.querySelectorAll('#asg .ctile').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q)})};
@@ -34,11 +34,11 @@ V.services=()=>{const cat=S.p.cat,dist=S.p.dist||'',sb=S.p.sub||'';
 
 const bizrow=l=>{const pic=safeSrc(l.logo)||imgs(l)[0];const kinds=(l.subs||[]).map(x=>subName('svc_biz',x)).join(', ');
  return `<article class="lrow" data-act="open" data-id="${l.id}" role="button" tabindex="0"><div class="lim">${pic?`<img src="${pic}" alt="" loading="lazy">`:'<span class="ph">🏪</span>'}</div><div class="lb2"><div class="tt">${esc(l.title)}</div>${openTag(l)}${l.kind==='service'&&l.todayOn===todayStr()?`<span class="ptag ok">${l.cat==='svc_jobs'?t('Free today'):t('Available today')}</span>`:''}${kinds?`<div class="lc2">${esc(kinds)}</div>`:''}<div class="lc2">📍 ${esc(placeOf(l))}</div>${l.hopen||l.hclose?`<div class="lc2">🕒 ${esc(l.hopen||'')} – ${esc(l.hclose||'')}</div>`:''}</div></article>`};
-const bizInfo=(l,u)=>{const mine=!!(u&&u.id===l.ownerId);const offs=(DB.mem.offers||[]).filter(o=>o.listingId===l.id&&o.expiresAt>now()).sort((a,b)=>(b.created||0)-(a.created||0));
+const bizInfo=(l,u,slim)=>{const mine=!!(u&&u.id===l.ownerId);const offs=(DB.mem.offers||[]).filter(o=>o.listingId===l.id&&o.expiresAt>now()).sort((a,b)=>(b.created||0)-(a.created||0));
  const q=encodeURIComponent([l.address,l.area,l.city,distOf(l),STATE].filter(Boolean).join(', '));
  const wd=l.woff==='None'?t('No weekly off'):(l.woff||'');
- return `${safeSrc(l.logo)?`<img src="${safeSrc(l.logo)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:12px">`:''}
- <div class="card pad grid" style="gap:6px">${l.hopen||l.hclose?`${openTag(l)}<div>🕒 ${esc(l.hopen||'')} – ${esc(l.hclose||'')}</div>`:''}${wd?`<div>📅 ${t('Weekly off')}: ${esc(wd)}</div>`:''}<a class="btn ghost sm" data-act="track" data-type="directions" data-id="${l.id}" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">📍 ${t('Get Directions')}</a></div>
+ return `${!slim&&safeSrc(l.logo)?`<img src="${safeSrc(l.logo)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:12px">`:''}
+ ${slim?'':`<div class="card pad grid" style="gap:6px">${l.hopen||l.hclose?`${openTag(l)}<div>🕒 ${esc(l.hopen||'')} – ${esc(l.hclose||'')}</div>`:''}${wd?`<div>📅 ${t('Weekly off')}: ${esc(wd)}</div>`:''}<a class="btn ghost sm" data-act="track" data-type="directions" data-id="${l.id}" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">📍 ${t('Get Directions')}</a></div>`}
  ${(l.products||[]).length?`<h3>${t('Products')}</h3>${(l.products||[]).map(p=>`<div class="card pad grid" style="gap:4px"><b>${esc(p.name)}</b>${p.price?`<span class="pill or">${esc(p.price)}</span>`:''}${p.desc?`<div>${esc(p.desc)}</div>`:''}</div>`).join('')}`:''}
  <h3>${t('Local offers')}</h3>${offs.length?offs.map(o=>`<div class="card pad grid" style="gap:4px"><b>${esc(o.title)}</b>${o.discount?`<span class="pill or">${esc(o.discount)}</span>`:''}${o.desc?`<div>${esc(o.desc)}</div>`:''}<div class="muted">${t('Valid till')}: ${dt(o.expiresAt)}</div>${mine?`<button class="btn bad sm" data-act="stopoffer" data-id="${o.id}">${t('Stop offer')}</button>`:''}</div>`).join(''):`<div class="muted">${t('No active offers')}</div>`}
  ${mine?`<button class="btn ghost full" data-act="products" data-id="${l.id}">${t('Manage products')}</button><button class="btn navy full" data-act="addoffer" data-id="${l.id}">+ ${t('Add offer')}</button>`:''}`};
@@ -86,7 +86,48 @@ const itemsList=l=>{const mode=l.mode?`<div class="row sp"><b>${t('Service mode'
  const list=(l.items&&l.items.length)?l.items.map(i=>`<div class="row sp"><span>${esc(i.name)}</span><span>${inr(i.price)} ${esc(t(i.unit||''))}</span></div>`).join(''):'';
  return (mode||list)?`<div class="card pad"><b>${t('Price list')}</b>${mode}${list}</div>`:''};
 const provHead=(l,o)=>`<div class="provhead"><span class="provav">${esc((o.name||'P').trim().charAt(0).toUpperCase())}</span><div class="provtx"><b>${esc(o.name||t('Provider'))}</b><div class="muted">${o.verified?'✔ '+t('Verified owner'):t('Not verified yet')}</div></div></div><div class="provstats"><div><b>${(l.recs||[]).length}</b><span>${t('Recommended')}</span></div><div><b>${(l.since>1900&&l.since<=new Date().getFullYear())?new Date().getFullYear()-l.since:'-'}</b><span>${t('Years')}</span></div><div><b>${l.avail?t('Available'):t('Not available')}</b><span>${t('Status')}</span></div></div>`;
+/* Business page: works like the business's own app, with its own bottom tabs. Used for every business listing. */
+const siteKind=l=>(l.subs||[]).includes('clinic')?'clinic':(l.subs||[]).includes('restaurant')?'food':'shop';
+const sitePage=(l,o,u,mine,fav,canCall)=>{const k=siteKind(l),bi=l.bi||{},c=bi.clinic||{};
+ const photos=(l.photos||[]).map(safeSrc).filter(Boolean),logo=safeSrc(l.logo),cover=photos[0];
+ const wa=String(l.whatsapp||o.mobile||'').replace(/\D/g,'').slice(-10);
+ const q=encodeURIComponent([l.address,l.area,l.city,distOf(l),STATE].filter(Boolean).join(', '));
+ const dir=`https://www.google.com/maps/search/?api=1&query=${q}`;
+ const tag=k==='clinic'?[c.doctor,c.spec].filter(Boolean).join(' · '):(l.subs||[]).map(x=>subName('svc_biz',x)).join(' · ');
+ const since=l.since>1900&&l.since<=new Date().getFullYear()?new Date().getFullYear()-l.since:0;
+ const facts=[[t('OPD timings'),c.opd],[t('Working hours'),l.hopen&&l.hclose?l.hopen+' – '+l.hclose:''],[t('Weekly off'),l.woff==='None'?t('No weekly off'):l.woff],[t('Consultation fee (₹)'),c.fee?inr(c.fee):''],[t('24 hour emergency'),c.emergency==null?'':c.emergency?t('Yes'):t('No')],[t('Experience'),since?since+' '+t('Years'):''],[t('Registration or licence number'),l.regNo]].filter(x=>x[1]);
+ const call=canCall?`<a data-act="track" data-type="call" data-id="${l.id}" href="tel:+91${esc(o.mobile)}">${lic('phone',22)}<span>${t('Call')}</span></a>`:!u?`<button data-act="portal" data-p="customer">${lic('phone',22)}<span>${t('Call')}</span></button>`:'';
+ const chat=canCall&&wa.length===10?`<a data-act="track" data-type="whatsapp" data-id="${l.id}" target="_blank" rel="noopener" href="https://wa.me/91${wa}">${lic('help',22)}<span>WhatsApp</span></a>`:'';
+ const book=canBook(l)?`<button class="main" data-act="sitego" data-v="s-book">${lic('list',22)}<span>${k==='clinic'?t('Appointment'):t('Book a table')}</span></button>`:'';
+ const tabs=[['home','home',t('Home')],canBook(l)?['book','list',k==='clinic'?t('Appointment'):t('Book a table')]:0,['photos','photo',t('Photos')],['reviews','star',t('Reviews')],['contact','pin',t('Contact')]].filter(Boolean);
+ const cur=tabs.some(x=>x[0]===siteTab[l.id])?siteTab[l.id]:'home';
+ const scr=(v,html)=>`<section class="st-screen" data-s="${v}"${v===cur?'':' hidden'}>${html}</section>`;
+ const acts=[call,chat,`<a data-act="track" data-type="directions" data-id="${l.id}" target="_blank" rel="noopener" href="${dir}">${lic('pin',22)}<span>${t('Directions')}</span></a>`,canBook(l)?`<button class="main" data-act="sitetab" data-id="${l.id}" data-v="book">${lic('list',22)}<span>${k==='clinic'?t('Appointment'):t('Book a table')}</span></button>`:''].join('');
+ return `<div class="site site-${k}">
+ <header class="st-head"><button data-act="back" aria-label="${t('Back')}">←</button>${logo?`<img src="${logo}" alt="">`:`<i>${lic(k==='clinic'?'clinic':'svc_biz',20)}</i>`}<b>${esc(l.title)}</b><button data-act="lang">${isMr()?'EN':'म'}</button></header>
+ <main>
+ ${scr('home',`<div class="st-hero${cover?' pic':''}">${cover?`<img src="${cover}" alt="${esc(l.title)}" data-act="zoom" data-i="0">`:''}<div><h1>${esc(l.title)}</h1>${tag?`<p>${esc(tag)}</p>`:''}<div class="row">${openTag(l)}${o.verified?`<span class="ptag ok">${t('Verified')}</span>`:''}</div></div></div>
+  <div class="st-acts">${acts}</div>
+  ${l.desc?`<div><h2>${t('About us')}</h2><p>${esc(l.desc)}</p></div>`:''}
+  ${facts.length?`<div class="card pad st-facts">${facts.map(([a,b])=>`<div><span class="muted">${a}</span><span>${esc(String(b))}</span></div>`).join('')}</div>`:''}
+  ${k==='clinic'?'':bizDetails(l)}${itemsList(l)}${bizInfo(l,u,true)}`)}
+ ${canBook(l)?scr('book',apptPlace(l)):''}
+ ${scr('photos',`<h2>${t('Photos')}</h2>${photos.length?`<div class="st-grid">${photos.map((p,i)=>`<img src="${p}" alt="${esc(l.title)}" data-act="zoom" data-i="${i}">`).join('')}</div>`:''}${picsPlace(l)}`)}
+ ${scr('reviews',`<h2>${t('Reviews')}</h2><div id="pvrev" class="prev"></div>${recBox(l,u)}${qaPlace(l)}`)}
+ ${scr('contact',`<h2>${t('Contact')}</h2><div class="card pad grid" style="gap:8px"><div>${esc([l.address,l.area,l.city].filter(Boolean).join(', ')||placeOf(l))}</div>${canCall?`<div>+91 ${esc(o.mobile)}</div>`:!u?`<button class="btn" data-act="portal" data-p="customer">${t('Log in to call')}</button>`:''}<a class="btn ghost" data-act="track" data-type="directions" data-id="${l.id}" target="_blank" rel="noopener" href="${dir}">${t('Get Directions')}</a></div>
+  <div class="row">${isUser()?`<button class="btn ghost sm" data-act="fav" data-id="${l.id}">${fav?'♥ Saved':'♡ Save'}</button>`:''}<button class="btn ghost sm" data-act="share" data-id="${l.id}">${mine?t('Share my page'):t('Share')}</button></div>
+  ${u&&u.role==='customer'&&!mine?`${needMobile(u)}<form id="fEnq" class="grid" data-id="${l.id}"><label>${t('Your message')}<textarea id="emsg" required></textarea></label><button class="btn full">${t('Send enquiry')}</button></form><button class="btn bad sm" data-act="report" data-id="${l.id}">${t('Report listing')}</button><div id="repBox"></div>`:''}
+  ${mine?`<button class="btn ghost full" data-act="edit" data-id="${l.id}">${t('Edit')}</button>`:''}
+  <button class="st-by" data-act="nav" data-r="home">Powered by GharDar</button>`)}
+ </main>
+ <nav class="st-bar">${tabs.map(([v,i,n])=>`<button class="${v===cur?'on':''}" data-act="sitetab" data-id="${l.id}" data-v="${v}">${lic(i,22)}<span>${n}</span></button>`).join('')}</nav>
+ </div>`};
+const siteTab={};
+A.sitetab=b=>{const v=b.dataset.v;siteTab[b.dataset.id]=v;
+ document.querySelectorAll('.st-screen').forEach(x=>x.hidden=x.dataset.s!==v);
+ document.querySelectorAll('.st-bar button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));window.scrollTo(0,0)};
 V.sdetail=l=>{setTimeout(()=>loadProvRev(l),60);const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;
+ if(l.cat==='svc_biz')return sitePage(l,o,u,mine,fav,canCall);
  return topbar(l.title,{back:1})+`<main><div class="gal">${imgs(l).map((s,i)=>`<img src="${s}" alt="" data-act="zoom" data-i="${i}">`).join('')}</div>
  ${provHead(l,o)}
  <div class="pdet"><div><b>${t('Specialties')}</b><div class="pchips2">${(l.subs||[]).length?(l.subs||[]).map(x=>`<span>${esc(subName(l.cat,x))}</span>`).join(''):`<span class="muted">${t('Not added yet')}</span>`}</div></div><div><b>${t('Service area')}</b><div class="muted">${esc(placeOf(l)||'')}</div></div>${l.hopen&&l.hclose?`<div><b>${t('Working hours')}</b><div class="muted">${esc(l.hopen)} – ${esc(l.hclose)}</div></div>`:''}</div>
