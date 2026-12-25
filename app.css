@@ -1,6 +1,6 @@
 /* RentMitra styles. Layout: one phone-width column centred on larger screens. */
-:root{--bg:#FAF7F0;--surface:#F2EEE4;--fg:#222222;--muted:#7A7468;--line:#E4DED2;--navy:#1F4D3A;--navy-fg:#FAF7F0;--orange:#1F4D3A;--orange-fg:#FAF7F0;--brass:#B08D57;--ok:#1F4D3A;--warn:#9A7434;--bad:#9B3D2E;--chip:#EEF3EE;
---f-display:'Fraunces','Noto Sans Devanagari',Georgia,serif;--f-body:'Inter','Noto Sans Devanagari',system-ui,sans-serif;color-scheme:light}
+:root{--bg:#FAF7F0;--surface:#F2EEE4;--fg:#222222;--muted:#7A7468;--line:#E4DED2;--navy:#0F6657;--navy-fg:#FAF7F0;--orange:#0F6657;--orange-fg:#FAF7F0;--brass:#B08D57;--ok:#0F6657;--warn:#9A7434;--bad:#9B3D2E;--chip:#EEF3EE;
+--f-display:'Inter','Noto Sans Devanagari',system-ui,sans-serif;--f-body:'Inter','Noto Sans Devanagari',system-ui,sans-serif;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15201B;--surface:#1D2B25;--fg:#F2EEE4;--muted:#A9B3AB;--line:#2E3D35;--navy:#2F6A52;--navy-fg:#FAF7F0;--orange:#3E7D62;--brass:#D2B07A;--chip:#22332C;--ok:#6FBF95;--warn:#D2B07A;--bad:#E08A7A;color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -74,8 +74,8 @@ textarea{min-height:84px;resize:vertical}
 @keyframes stIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.st{animation:none;opacity:1}}
 .logo{width:76px;height:76px;border-radius:20px;background:var(--orange);display:grid;place-items:center}
-/* Marathi brand name: yellow-to-orange gradient with a dark orange 3D edge */
-.brand{font-family:'Yatra One','Noto Sans Devanagari',sans-serif;font-weight:400;line-height:1.5;display:inline-block;padding:0 .08em .06em;background:linear-gradient(180deg,#EAD7AE 0%,#CDAA6E 45%,#A8803F 80%,#8A6530 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5C4420) drop-shadow(0 4px 0 #3A2A12) drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+/* Brand name: flat, same as the home page */
+.brand{font-family:var(--f-body);font-weight:700;line-height:1.3;display:inline-block;color:inherit}
 .brand-xl{font-size:56px;margin:0}
 .wlogo .brand{font-size:34px}
 .top h2 .brand{font-size:26px}
@@ -132,7 +132,7 @@ a{color:var(--orange)}
 .pc .foot{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px;font-weight:600;color:var(--navy-fg-soft,var(--fg));min-width:0}
 .pc .foot span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .pc .dep{color:var(--muted);font-weight:500;white-space:nowrap}
-.dhero{background:linear-gradient(135deg,var(--navy) 0%,#2F6A52 100%);color:#fff;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden}
+.dhero{background:linear-gradient(135deg,var(--navy) 0%,#17806D 100%);color:#fff;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden}
 .dhero::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:rgba(176,141,87,.35)}
 .dhero h2{font-size:22px;position:relative}
 .dhero .muted2{font-size:13px;opacity:.8;position:relative}
@@ -145,7 +145,7 @@ a{color:var(--orange)}
 .stats .stat:first-child{grid-column:1/-1}
 .tiles .tile{border-radius:18px;box-shadow:0 4px 12px rgba(18,48,90,.06);background:var(--bg)}
 .tiles .tile span{width:52px;height:52px;border-radius:16px;background:var(--chip);display:grid;place-items:center;font-size:26px}
-.hero{background:linear-gradient(135deg,var(--navy) 0%,#2F6A52 100%);border-radius:20px;padding:22px 18px}
+.hero{background:linear-gradient(135deg,var(--navy) 0%,#17806D 100%);border-radius:20px;padding:22px 18px}
 .hero h1{font-size:26px}
 .hero input,.hero select{border-radius:12px;padding:12px}
 .empty{background:var(--surface);border-radius:16px;padding:36px 16px}
@@ -164,7 +164,7 @@ button.stat{border:0;border-left:4px solid var(--line);text-align:left;font:inhe
 button.stat:active{transform:scale(.98)}
 
 /* ---- D1 Navy classic: final polish ---- */
-.top{background:linear-gradient(135deg,var(--navy) 0%,#2F6A52 100%);box-shadow:0 2px 12px rgba(31,77,58,.18)}
+.top{background:linear-gradient(135deg,var(--navy) 0%,#17806D 100%);box-shadow:0 2px 12px rgba(31,77,58,.18)}
 .top h2{font-family:var(--f-display);font-weight:700;letter-spacing:-.2px}
 nav.bn{box-shadow:0 -4px 14px rgba(18,48,90,.06)}
 nav.bn button.on{position:relative}
@@ -181,7 +181,7 @@ input,select,textarea{border-radius:12px}
 .hero h1{font-size:24px;line-height:1.3}
 
 /* welcome menu */
-.wtop{background:linear-gradient(135deg,var(--navy) 0%,#2F6A52 100%);color:#fff;padding:18px 18px 26px;border-radius:0 0 26px 26px}
+.wtop{background:linear-gradient(135deg,var(--navy) 0%,#17806D 100%);color:#fff;padding:18px 18px 26px;border-radius:0 0 26px 26px}
 .wlogo{display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-weight:700;font-size:17px;margin-bottom:14px}
 .wlogo i{width:28px;height:28px;border-radius:9px;background:#fff;position:relative;display:inline-block}
 .wlogo i:after{content:"";position:absolute;left:8px;top:8px;width:12px;height:12px;border-radius:3px;background:var(--orange)}
@@ -200,7 +200,7 @@ input,select,textarea{border-radius:12px}
 .wfoot{text-align:center;font-size:12px;margin:10px 0 0}
 
 /* welcome banner + search */
-.wbanner{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(120deg,#1F4D3A 0%,#2F6A52 60%,#B08D57 100%);color:#fff;border-radius:20px;padding:16px 16px 16px 18px;margin-bottom:14px;box-shadow:0 8px 20px rgba(31,77,58,.25)}
+.wbanner{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(120deg,#0F6657 0%,#17806D 60%,#B08D57 100%);color:#fff;border-radius:20px;padding:16px 16px 16px 18px;margin-bottom:14px;box-shadow:0 8px 20px rgba(31,77,58,.25)}
 .wbt{min-width:0;flex:1}
 .wbt h1{font-size:21px;line-height:1.2;margin:0 0 4px}
 .wbt p{margin:0;font-size:13px;opacity:.95}
@@ -480,7 +480,7 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .qa{border-top:1px solid var(--line);padding:8px 0;display:grid;gap:4px}
 .qa .row{gap:6px}
 .postbanner{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid #cfe0f5;border-radius:14px;padding:12px 14px;margin:0 0 12px;color:#14213d;text-align:left}
-.postbanner span{background:#1d6fd6;color:#fff;border-radius:10px;padding:8px 12px;font-weight:600;white-space:nowrap}
+.postbanner span{background:var(--navy);color:#fff;border-radius:10px;padding:8px 12px;font-weight:600;white-space:nowrap}
 
 /* News-portal home (same features, newspaper layout) */
 .np-home{padding-bottom:16px}
@@ -538,7 +538,7 @@ body.adm .adm-subt{font-family:var(--f-display);font-size:20px;letter-spacing:.0
 .ptag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;margin:4px 0}
 .ptag.ok{background:#dcfce7;color:#166534}
 .ptag.no{background:#fee2e2;color:#991b1b}
-.howto{display:grid;gap:8px;margin:0 0 12px}.howto div{background:#fff;border:1px solid #d5dce8;border-radius:12px;padding:10px 12px}.howto b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#1d6fd6;color:#fff;font-size:13px;margin-right:6px}
+.howto{display:grid;gap:8px;margin:0 0 12px}.howto div{background:#fff;border:1px solid #d5dce8;border-radius:12px;padding:10px 12px}.howto b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;margin-right:6px}
 
 /* Design layout (from GharDar Design canvas): home hero and Rent/Buy switch */
 .dsec{display:flex;flex-direction:column;gap:10px;padding:10px 0 4px}
@@ -730,3 +730,9 @@ nav.bn button.on svg{animation:tabpop .25s ease-out}
 @keyframes tabline{from{width:0}}
 @keyframes tabpop{50%{transform:translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){.feed-load::before,nav.bn button.on::before,nav.bn button.on svg{animation:none}.btn,.jd-cat,.sublist button,nav.bn button{transition:none}}
+
+.mi{color:var(--navy)}
+.jd-ic{color:var(--navy)}
+.wquick .chip{display:inline-flex;align-items:center;gap:6px}
+:root[data-theme="dark"] :is(.mi,.jd-ic){color:#7FD1BC}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.mi,.jd-ic){color:#7FD1BC}}

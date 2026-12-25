@@ -2,7 +2,7 @@
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
 import {apptPlace,canBook} from './appt.js';
 import {feedAuto,feedBtn,qnaFor,qnaSave,qnaAnswer,picsFor,picSave,shrinkImg,recommendL,revsFor} from './core.js';
-import {S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile,SVC,notify} from './core.js';
+import {S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile,SVC,notify,lic} from './core.js';
 
 // All services page: the full list of services with a search box and a "Post request" banner.
 CH['input:asq']=el=>{const q=el.value.trim().toLowerCase();document.querySelectorAll('#asg .ctile').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q)})};
@@ -12,7 +12,7 @@ function allGroups(items){const byId={};items.slice(1).forEach(x=>byId[x[3]]=x);
  const secs=ALLG.map(([h,ids],gi)=>{const its=(gi===0?[items[0]]:ids.map(i=>byId[i])).filter(Boolean);its.forEach(x=>used.add(x[3]));return its.length?`<h3 class="gh">${t(h)}</h3><p class="gsub muted">${its.map(x=>esc(x[1])).join(' · ')}</p><div class="cgrid g3">${its.map(allTile).join('')}</div>`:''});
  const rest=items.slice(1).filter(x=>!used.has(x[3]));if(rest.length)secs.push(`<h3 class="gh">${t('Other services')}</h3><div class="cgrid g3">${rest.map(allTile).join('')}</div>`);
  return secs.join('')}
-V.allsvc=()=>{const items=[['🏠',t('Home Rent'),'go','search']].concat(SVC.map(c=>['' + c[3],catName(c[0]),'svc',c[0]]));
+V.allsvc=()=>{const items=[[lic('home'),t('Home Rent'),'go','search']].concat(SVC.map(c=>[lic(c[0]),catName(c[0]),'svc',c[0]]));
  return topbar(t('Services'),{back:1})+`<main><input id="asq" class="asq" type="search" placeholder="${t('Plumber, painting, pest control')}" aria-label="${t('Search services')}" autocomplete="off">
  <div id="asg">${allGroups(items)}</div>
  <div class="need"><div><b>${t("Can't find it?")}</b><p>${t('Tell us what you need.')}</p><button class="btn" data-act="postany">${t('Post Request')} →</button></div></div></main>`+nav()};

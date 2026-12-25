@@ -1,6 +1,6 @@
 // GharDar customer screens: home, search, favourites, enquiries, property details, reports.
 import {talukaOf,KOLHAPUR_TALUKAS} from './maharashtra.js';
-import {unread,liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,subName,isUser,AMEN,revsFor,saveRev,needMobile,isMr,userById} from './core.js';
+import {unread,liveOffers,verifyBadge,S,V,A,F,CH,t,esc,inr,dt,db,me,DB,go,render,topbar,nav,card,list,imgs,catName,CATS,visCats,DISTRICTS,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,statusPill,selectHtml,toast,uid,now,fdb,doc,setDoc,updateDoc,onErr,notify,resetF,isStaff,expAt,threadUnread,SVC,subName,isUser,AMEN,revsFor,saveRev,needMobile,isMr,userById,lic} from './core.js';
 import './chat.js';
 import {feedAuto,feedBtn,needIds,hydState,ADMC} from './core.js';
 import {lostFor,lostSave,lostDel,shrinkImg} from './core.js';
@@ -106,7 +106,7 @@ V.home=()=>{const ap=filtered();feedAuto('pub',ap.length,10);feedAuto('svc',svcA
  const liveN=ADMC.live,verN=db().users.filter(u=>u.verified).length;
  const live=db().listings.filter(isLive);
  const lead=ap[0]||live[0];
- const svcTiles=[`<button class="jd-cat" data-act="go" data-r="search"><span class="jd-ic">🏠</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="jd-cat" data-act="svc" data-v="${c[0]}"><span class="jd-ic">${c[3]}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
+ const svcTiles=[`<button class="jd-cat" data-act="go" data-r="search"><span class="jd-ic">${lic('home')}</span><span>${t('Home Rent')}</span></button>`].concat(SVC.map(c=>`<button class="jd-cat" data-act="svc" data-v="${c[0]}"><span class="jd-ic">${lic(c[0])}</span><span>${esc(catName(c[0]))}</span></button>`)).join('');
  const featL=(ap.length?ap:live).filter(l=>l.kind!=='service').slice(0,6);
 const featHtml=featL.length?`<section class="feat"><div class="feat-h"><b>${t('Featured homes')}</b><button class="link" data-act="go" data-r="search">${t('See all')}</button></div><div class="feat-row">${featL.map(l=>`<button class="feat-card" data-act="open" data-id="${l.id}">${imgs(l)[0]?`<img src="${imgs(l)[0]}" alt="">`:'<span class="feat-im"></span>'}<span class="feat-tx"><b>${l.rent?inr(l.rent)+'<small> '+t('/ month')+'</small>':esc(t('Price on request'))}</b><span class="muted">${esc(l.title||'')}</span></span></button>`).join('')}</div></section>`:'';
 const cats=[['go','search','home',t('Property')],['svc','svc_repair','tool',t('Home services')],['svc','svc_daily','bag',t('Daily Needs')],['svc','svc_travel','truck',t('Transport')],['svc','svc_event','party',t('Events')],['svc','svc_jobs','job',t('Jobs')],['ftype','biz','shop',t('Local Business')],['go','allsvc','grid',t('View All')]];
@@ -132,7 +132,7 @@ return `<main class="jd-home hm">
   <div class="trust"><span>✔ ${verN} ${t('Verified')}</span>${liveN?`<span>${liveN} ${t('Live')}</span>`:''}</div>
   ${liveOffers().length?`<h3>${t('Local offers')}</h3><div class="grid">${liveOffers().slice(0,6).map(offerCard).join('')}</div>`:''}${hsec(t('Property for Sale'),db().listings.filter(l=>isLive(l)&&l.purpose==='sell').slice(0,10),'')}${hsec(t('Home Rent'),ap.slice(0,10),`<button class="btn ghost sm" data-act="go" data-r="search">${t('See all')}</button>`)}${hsec('🚐 '+t('Travel and Vehicles'),svcOf('svc_travel'),`<button class="btn ghost sm" data-act="svc" data-v="svc_travel">${t('See all')}</button>`)}${hsec('🏡 '+t('Property for Sale'),svcOf('svc_sell'),`<button class="btn ghost sm" data-act="svc" data-v="svc_sell">${t('See all')}</button>`)}${hsec('🏪 '+t('Shop and Business Ads'),svcOf('svc_biz'),`<button class="btn ghost sm" data-act="svc" data-v="svc_biz">${t('See all')}</button>`)}${hsec(t('Other services'),otherSvc(),'')}</main>`+nav()};
 V.search=()=>{const f=S.f;const cities=f.district?DISTRICTS[f.district]:allCities();
- return topbar(t('Search'))+`<main><input id="sq" class="asq" type="search" value="${esc(f.q||'')}" placeholder="${t('Search services, homes, jobs...')}" aria-label="${t('Search services, homes, jobs...')}" autocomplete="off"><div class="rhead"><h2>${esc(f.city||f.district||t('Kolhapur district'))}</h2><span class="muted">${t('Rent and PG')}</span></div><div class="chips rchips"><button type="button" data-act="openfilt">${t('Price')} ▾</button><button type="button" data-act="openfilt">${t('BHK')} ▾</button><button type="button" data-act="openfilt">${t('Type')} ▾</button></div><div class="grid"><div class="note">${STATE}</div>
+ return topbar(t('Search'))+`<main><input id="sq" class="asq" type="search" value="${esc(f.q||'')}" placeholder="${t('Search services, homes, jobs...')}" aria-label="${t('Search services, homes, jobs...')}" autocomplete="off"><div class="rhead"><h2>${esc(f.city||f.district||t('Kolhapur district'))}</h2><span class="muted">${t('Rent and PG')}</span></div><div class="chips rchips"><button type="button" data-act="openfilt">${t('Price')} ▾</button><button type="button" data-act="openfilt">${t('BHK')} ▾</button><button type="button" data-act="openfilt">${t('Type')} ▾</button></div><div class="grid">
  <div class="dtabs" role="tablist" aria-label="${t('Deal type')}">${[['','Rent & PG'],['rent','Rent'],['pg','PG'],['sell','Sale']].map(([v,l])=>`<button type="button" role="tab" class="${(f.deal||'')===v?'on':''}" data-act="dealtab" data-v="${v}">${t(l)}</button>`).join('')}</div>
  <label hidden>${t('Deal type')}${selectHtml('fdeal',[['rent','For rent (homes)'],['pg','PG / hostel'],['sell','For sale']],f.deal,t('Rent and PG'))}</label>
  <details class="fdet"><summary>${t('Filters')}</summary><div class="two"><label>${t('District')}${selectHtml('fdist',DISTRICT_NAMES,f.district,t('All'))}</label><label>${t('City')}${selectHtml('fcity',cities,f.city,t('All'))}</label></div>
@@ -251,10 +251,10 @@ A.howdone=()=>{if(!S.user){S.portal='customer';go('login');return}go('myreq')};
 A.postany=()=>{if(!S.user){S.portal='customer';go('login');return}go('request')};
 V.post=()=>{const card=(act,r,ic,ttl,sub)=>`<button class="mcard" data-act="${act}" ${r?`data-r="${r}"`:''}><span class="mi">${ic}</span><span class="mt"><b>${t(ttl)}</b><small>${t(sub)}</small></span><span class="ma">›</span></button>`;
  return topbar(t('Post your ad'),{back:1})+`<main class="wmenu">${verifyBadge()}
- ${card('go','add','🏠','Rent out a home or room','Flat, room, PG, hostel')}
- ${card('postbiz','','🏪','Shop and Business Ads','Shops, hotels, clinics and offices')}
- ${card('go','addsvc','🔧','Service ad','Repair, cleaning, shifting, events')}
- ${card('go','dash','📋','Your ads and enquiries','My Space')}
+ ${card('go','add',lic('home'),'Rent out a home or room','Flat, room, PG, hostel')}
+ ${card('postbiz','',lic('svc_biz'),'Shop and Business Ads','Shops, hotels, clinics and offices')}
+ ${card('go','addsvc',lic('svc_repair'),'Service ad','Repair, cleaning, shifting, events')}
+ ${card('go','dash',lic('list'),'Your ads and enquiries','My Space')}
 </main>`+nav()};
 
 /* amenities */
