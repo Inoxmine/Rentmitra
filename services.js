@@ -1,6 +1,7 @@
 // GharDar services: Home Repair, Cleaning, Event Management, Home Shifting, Furniture on Rent.
 // Services are stored as listings with kind:'service', so approval, expiry, photos, enquiries and chat all work the same way.
 import {apptPlace,canBook} from './appt.js';
+import {gymPlace,isGym} from './gym.js';
 import {feedAuto,feedBtn,qnaFor,qnaSave,qnaAnswer,picsFor,picSave,shrinkImg,recommendL,revsFor} from './core.js';
 import {isMr,S,V,A,CH,F,t,esc,inr,db,DB,dt,now,epapers,safeSrc,me,go,render,topbar,nav,card,imgs,userById,catName,SUBS,subName,DISTRICT_NAMES,STATE,isLive,isFeat,distOf,placeOf,selectHtml,toast,isUser,needMobile,SVC,notify,lic} from './core.js';
 
@@ -99,10 +100,10 @@ const sitePage=(l,o,u,mine,fav,canCall)=>{const k=siteKind(l),bi=l.bi||{},c=bi.c
  const call=canCall?`<a data-act="track" data-type="call" data-id="${l.id}" href="tel:+91${esc(o.mobile)}">${lic('phone',22)}<span>${t('Call')}</span></a>`:!u?`<button data-act="portal" data-p="customer">${lic('phone',22)}<span>${t('Call')}</span></button>`:'';
  const chat=canCall&&wa.length===10?`<a data-act="track" data-type="whatsapp" data-id="${l.id}" target="_blank" rel="noopener" href="https://wa.me/91${wa}">${lic('help',22)}<span>WhatsApp</span></a>`:'';
  const book=canBook(l)?`<button class="main" data-act="sitego" data-v="s-book">${lic('list',22)}<span>${k==='clinic'?t('Appointment'):t('Book a table')}</span></button>`:'';
- const tabs=[['home','home',t('Home')],canBook(l)?['book','list',k==='clinic'?t('Appointment'):t('Book a table')]:0,['photos','photo',t('Photos')],['reviews','star',t('Reviews')],['contact','pin',t('Contact')]].filter(Boolean);
+ const tabs=[['home','home',t('Home')],canBook(l)?['book','list',k==='clinic'?t('Appointment'):t('Book a table')]:0,isGym(l)?['gym','svc_biz',mine?t('Members'):t('Membership')]:0,['photos','photo',t('Photos')],['reviews','star',t('Reviews')],['contact','pin',t('Contact')]].filter(Boolean);
  const cur=tabs.some(x=>x[0]===S.site[l.id])?S.site[l.id]:'home';
  const scr=(v,html)=>`<section class="st-screen" data-s="${v}"${v===cur?'':' hidden'}>${html}</section>`;
- const acts=[call,chat,`<a data-act="track" data-type="directions" data-id="${l.id}" target="_blank" rel="noopener" href="${dir}">${lic('pin',22)}<span>${t('Directions')}</span></a>`,canBook(l)?`<button class="main" data-act="sitetab" data-id="${l.id}" data-v="book">${lic('list',22)}<span>${k==='clinic'?t('Appointment'):t('Book a table')}</span></button>`:''].join('');
+ const acts=[call,chat,`<a data-act="track" data-type="directions" data-id="${l.id}" target="_blank" rel="noopener" href="${dir}">${lic('pin',22)}<span>${t('Directions')}</span></a>`,canBook(l)?`<button class="main" data-act="sitetab" data-id="${l.id}" data-v="book">${lic('list',22)}<span>${k==='clinic'?t('Appointment'):t('Book a table')}</span></button>`:'',isGym(l)?`<button class="main" data-act="sitetab" data-id="${l.id}" data-v="gym">${lic('list',22)}<span>${mine?t('Members'):t('Membership')}</span></button>`:''].join('');
  return `<div class="site site-${k}">
  <header class="st-head"><button data-act="back" aria-label="${t('Back')}">←</button>${logo?`<img src="${logo}" alt="">`:`<i>${lic(k==='clinic'?'clinic':'svc_biz',20)}</i>`}<b>${esc(l.title)}</b><button data-act="lang">${isMr()?'EN':'म'}</button></header>
  <main>
@@ -112,6 +113,7 @@ const sitePage=(l,o,u,mine,fav,canCall)=>{const k=siteKind(l),bi=l.bi||{},c=bi.c
   ${facts.length?`<div class="card pad st-facts">${facts.map(([a,b])=>`<div><span class="muted">${a}</span><span>${esc(String(b))}</span></div>`).join('')}</div>`:''}
   ${k==='clinic'?'':bizDetails(l)}${itemsList(l)}${bizInfo(l,u,true)}`)}
  ${canBook(l)?scr('book',apptPlace(l)):''}
+ ${isGym(l)?scr('gym',gymPlace(l)):''}
  ${scr('photos',`<h2>${t('Photos')}</h2>${photos.length?`<div class="st-grid">${photos.map((p,i)=>`<img src="${p}" alt="${esc(l.title)}" data-act="zoom" data-i="${i}">`).join('')}</div>`:''}${picsPlace(l)}`)}
  ${scr('reviews',`<h2>${t('Reviews')}</h2><div id="pvrev" class="prev"></div>${recBox(l,u)}${qaPlace(l)}`)}
  ${scr('contact',`<h2>${t('Contact')}</h2><div class="card pad grid" style="gap:8px"><div>${esc([l.address,l.area,l.city].filter(Boolean).join(', ')||placeOf(l))}</div>${canCall?`<div>+91 ${esc(o.mobile)}</div>`:!u?`<button class="btn" data-act="portal" data-p="customer">${t('Log in to call')}</button>`:''}<a class="btn ghost" data-act="track" data-type="directions" data-id="${l.id}" target="_blank" rel="noopener" href="${dir}">${t('Get Directions')}</a></div>

@@ -135,6 +135,48 @@ service cloud.firestore {
         || get(/databases/$(db)/documents/appts/$(resource.data.appt)).data.ownerId == request.auth.uid);
     }
 
+    // Gym memberships. The ID is long and random: only the gym and the person it sends the link to know it.
+    match /gymMembers/{id} {
+      function okMember(m) {
+        return m.keys().hasOnly(['listingId', 'ownerId', 'uid', 'gym', 'name', 'mobile', 'plan', 'months', 'price', 'start', 'end', 'due', 'created'])
+          && m.gym is string && m.gym.size() <= 150
+          && m.name is string && m.name.size() >= 2 && m.name.size() <= 60
+          && m.mobile is string && m.mobile.matches('^[0-9]{10}$')
+          && m.plan is string && m.plan.size() >= 1 && m.plan.size() <= 60
+          && m.months is int && m.months >= 1 && m.months <= 36
+          && m.price is int && m.price >= 0 && m.price <= 1000000
+          && m.due is int && m.due >= 0 && m.due <= 10000000
+          && m.start.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && m.end.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+      }
+      allow read: if signed() && (resource.data.ownerId == request.auth.uid || resource.data.uid == request.auth.uid);
+      allow create: if id.matches('^[A-Za-z0-9]{24}$') && notBlocked() && okMember(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid && request.resource.data.uid == ''
+        && get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.ownerId == request.auth.uid
+        && 'gym' in get(/databases/$(db)/documents/listings/$(request.resource.data.listingId)).data.subs;
+      allow update: if signed() && (
+        // the gym: can edit the record or disconnect the app, never connect someone itself
+        (resource.data.ownerId == request.auth.uid && notBlocked() && okMember(request.resource.data)
+          && !changed().hasAny(['ownerId', 'listingId'])
+          && (request.resource.data.uid == resource.data.uid || request.resource.data.uid == ''))
+        // the member: connects a free record to their own account, or disconnects it
+        || (changed().hasOnly(['uid']) && resource.data.uid == '' && request.resource.data.uid == request.auth.uid
+          && resource.data.ownerId != request.auth.uid && notBlocked())
+        || (changed().hasOnly(['uid']) && resource.data.uid == request.auth.uid && request.resource.data.uid == '')
+      );
+      allow delete: if signed() && resource.data.ownerId == request.auth.uid;
+    }
+    // The gym's UPI ID for fees. Only signed-in people can see it.
+    match /gyms/{id} {
+      allow read: if signed();
+      allow create, update: if notBlocked()
+        && request.resource.data.keys().hasOnly(['ownerId', 'upi'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.upi is string && request.resource.data.upi.size() <= 81
+        && get(/databases/$(db)/documents/listings/$(id)).data.ownerId == request.auth.uid;
+      allow delete: if signed() && resource.data.ownerId == request.auth.uid;
+    }
+
     match /enquiries/{id} {
       allow read: if signed() && (resource.data.customerId == request.auth.uid || resource.data.ownerId == request.auth.uid);
       // Account deletion: the customer can only replace their own name and number with placeholders.
