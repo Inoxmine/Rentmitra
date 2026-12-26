@@ -100,7 +100,7 @@ const sitePage=(l,o,u,mine,fav,canCall)=>{const k=siteKind(l),bi=l.bi||{},c=bi.c
  const chat=canCall&&wa.length===10?`<a data-act="track" data-type="whatsapp" data-id="${l.id}" target="_blank" rel="noopener" href="https://wa.me/91${wa}">${lic('help',22)}<span>WhatsApp</span></a>`:'';
  const book=canBook(l)?`<button class="main" data-act="sitego" data-v="s-book">${lic('list',22)}<span>${k==='clinic'?t('Appointment'):t('Book a table')}</span></button>`:'';
  const tabs=[['home','home',t('Home')],canBook(l)?['book','list',k==='clinic'?t('Appointment'):t('Book a table')]:0,['photos','photo',t('Photos')],['reviews','star',t('Reviews')],['contact','pin',t('Contact')]].filter(Boolean);
- const cur=tabs.some(x=>x[0]===siteTab[l.id])?siteTab[l.id]:'home';
+ const cur=tabs.some(x=>x[0]===S.site[l.id])?S.site[l.id]:'home';
  const scr=(v,html)=>`<section class="st-screen" data-s="${v}"${v===cur?'':' hidden'}>${html}</section>`;
  const acts=[call,chat,`<a data-act="track" data-type="directions" data-id="${l.id}" target="_blank" rel="noopener" href="${dir}">${lic('pin',22)}<span>${t('Directions')}</span></a>`,canBook(l)?`<button class="main" data-act="sitetab" data-id="${l.id}" data-v="book">${lic('list',22)}<span>${k==='clinic'?t('Appointment'):t('Book a table')}</span></button>`:''].join('');
  return `<div class="site site-${k}">
@@ -122,8 +122,7 @@ const sitePage=(l,o,u,mine,fav,canCall)=>{const k=siteKind(l),bi=l.bi||{},c=bi.c
  </main>
  <nav class="st-bar">${tabs.map(([v,i,n])=>`<button class="${v===cur?'on':''}" data-act="sitetab" data-id="${l.id}" data-v="${v}">${lic(i,22)}<span>${n}</span></button>`).join('')}</nav>
  </div>`};
-const siteTab={};
-A.sitetab=b=>{const v=b.dataset.v;siteTab[b.dataset.id]=v;
+A.sitetab=b=>{const v=b.dataset.v;S.site[b.dataset.id]=v;
  document.querySelectorAll('.st-screen').forEach(x=>x.hidden=x.dataset.s!==v);
  document.querySelectorAll('.st-bar button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));window.scrollTo(0,0)};
 V.sdetail=l=>{setTimeout(()=>loadProvRev(l),60);const o=userById(l.ownerId)||{};const u=me();const fav=u?.saved?.includes(l.id);const mine=u&&u.id===l.ownerId;const canCall=o.showPhone!==false&&o.mobile&&u;

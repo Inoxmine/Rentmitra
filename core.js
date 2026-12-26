@@ -68,11 +68,20 @@ export const catName=id=>{const c=CATS.find(c=>c[0]===id)||SVC.find(c=>c[0]===id
 
 /* ===== State and navigation ===== */
 const freshF=()=>({deal:'',district:'',city:'',area:'',cat:'',min:'',max:'',dmax:'',bhk:'',furn:'',pref:'',park:'',avail:'1',q:'',amen:[]});
-export const S={user:null,route:'splash',p:{},f:freshF(),tab:'',hist:[],portal:'customer',registering:false,expect:null};
+export const S={user:null,route:'splash',p:{},f:freshF(),tab:'',hist:[],portal:'customer',registering:false,expect:null,site:{}};
 export const resetF=()=>{S.f=freshF()};
 export const home=()=>!S.user?'welcome':(S.user.role==='admin'||S.user.role==='founder')?'admin':'home';
-export function go(r,p={},push=true){if(push&&S.route!=='splash')S.hist.push([S.route,S.p]);S.route=r;S.p=p;render();scrollTo(0,0)}
-export function back(){const h=S.hist.pop();if(h){S.route=h[0];S.p=h[1];render()}else go(home(),{},false)}
+/* Back returns to the exact screen, tab and scroll position the person came from. */
+const snap=()=>({route:S.route,p:{...S.p},f:{...S.f},tab:S.tab,ltab:S.ltab,utab:S.utab,ptab:S.ptab,site:{...S.site},y:window.scrollY});
+const viewKey=v=>JSON.stringify([v.route,v.p,v.tab,v.ltab,v.utab,v.ptab,v.site[v.p.id],v.route==='search'?v.f.deal:'']);
+const remember=v=>{if(v.route==='splash')return;S.hist.push(v);if(S.hist.length>40)S.hist.shift()};
+export function go(r,p={},push=true){if(push)remember(snap());S.route=r;S.p=p;render();scrollTo(0,0)}
+export function back(){const h=S.hist.pop();if(!h){go(home(),{},false);return}const{y,...v}=h;Object.assign(S,v);render();scrollTo(0,y)}
+/* Runs one tap and records the screen as it was before the tap, if the tap changed what is shown. */
+function tap(name,fn){if(name==='back'){fn();return}const before=snap(),n=S.hist.length;fn();
+ if(name==='nav'&&S.route===home()){S.hist=[];return}
+ if(viewKey(before)===viewKey(snap())){if(S.hist.length>n)S.hist.pop();return}
+ if(S.hist.length>n)S.hist[S.hist.length-1]=before;else remember(before)}
 let _lp={lang:null,map:null,re:null};
 function locPrep(){if(_lp.lang===LANG)return _lp;const pr=Object.entries(MR).filter(([k,v])=>v&&v!==k).map(([k,v])=>LANG==='en'?[v,k]:[k,v]).sort((a,b)=>b[0].length-a[0].length);const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const DV='\\u0900-\\u097F';
  const re=pr.length?new RegExp('(?<![A-Za-z'+DV+'])('+pr.map(p=>esc(p[0])).join('|')+')(?!['+DV+'A-Za-z])','g'):null;_lp={lang:LANG,map:new Map(pr),re};return _lp}
@@ -316,7 +325,7 @@ A.postad=()=>{if(S.user)go('dash');else{S.portal='customer';go('login')}};
 A.guest=()=>go('home');
 A.install=async()=>{const e=window.__ip;if(!e)return;e.prompt();try{await e.userChoice}catch(x){}window.__ip=null;render()};
 A.go=b=>go(b.dataset.r);
-A.nav=b=>{S.hist=[];go(b.dataset.r,{},false)};
+A.nav=b=>go(b.dataset.r);
 A.back=()=>back();
 A.lang=()=>toggleLang();
 A.setlang=b=>{if(LANG!==b.dataset.v)toggleLang()};
@@ -423,23 +432,26 @@ V.contact=()=>topbar(t('Contact us'),{back:1,bell:false})+`<main class="grid">
 export function boot(){
  if(window.__ADMIN){S.portal='admin';V.welcome=()=>V.login()}
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e;if(S.route==='welcome')render()});
- document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(A[a]){if(a==='fav')e.stopPropagation();A[a](b,e)}});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(A[a]){if(a==='fav')e.stopPropagation();tap(a,()=>A[a](b,e));arm()}});
  document.addEventListener('submit',e=>{e.preventDefault();const f=F[e.target.id];if(f)f(e.target,e)});
  document.addEventListener('change',e=>{const f=CH[e.target.id];if(f)f(e.target,e)});
  document.addEventListener('input',e=>{const f=CH['input:'+e.target.id];if(f)f(e.target,e)});
- let lastBack=0,armed=false;
- const arm=()=>{if(armed)return;armed=true;history.pushState({rm:1},'')};
- document.addEventListener('pointerdown',arm,{once:true,capture:true});
- document.addEventListener('touchstart',arm,{once:true,capture:true,passive:true});
+ /* One browser history entry per app screen, so the phone's Back button walks back one screen at a time. */
+ if('scrollRestoration' in history)history.scrollRestoration='manual';
+ let lastBack=0,depth=(history.state&&history.state.rm)||0;
+ const push=()=>history.pushState({rm:++depth},'');
+ function arm(){while(depth<S.hist.length+1)push()}
+ document.addEventListener('pointerdown',arm,{capture:true,passive:true});
  window.addEventListener('popstate',()=>{
-  if(!armed)return;
-  if(needsTerms()&&S.route==='terms'){history.pushState({rm:1},'');return}
-  const zm=document.querySelector('.zoom');if(zm){zm.remove();history.pushState({rm:1},'');return}
-  if(S.hist.length){back();history.pushState({rm:1},'');return}
-  if(S.route!==home()&&S.route!=='welcome'&&S.route!=='splash'){go(home(),{},false);history.pushState({rm:1},'');return}
+  depth=(history.state&&history.state.rm)||0;
+  const stay=()=>{if(depth<1)push()};
+  if(needsTerms()&&S.route==='terms'){push();return}
+  const zm=document.querySelector('.zoom');if(zm){zm.remove();stay();return}
+  if(S.hist.length){back();stay();return}
+  if(S.route!==home()&&S.route!=='welcome'&&S.route!=='splash'){go(home(),{},false);stay();return}
   const n=Date.now();
-  if(n-lastBack<2000){history.back();return}
-  lastBack=n;history.pushState({rm:1},'');toast(t('Press back again to exit'))});
+  if(n-lastBack<2000){history.go(-(depth+1));return}
+  lastBack=n;push();toast(t('Press back again to exit'))});
  render();listen(null,null,{});
  setTimeout(()=>{if(S.route==='splash')go(S.user?home():'welcome',{},false)},2600);
  onAuthStateChanged(auth,async u=>{if(S.registering)return;
