@@ -776,3 +776,7 @@ nav.bn button.on svg{animation:tabpop .25s ease-out}
 :root[data-theme="dark"] .site{--st-soft:#1D2B25}
 :root[data-theme="dark"] :is(.st-acts>*:not(.main),.st-bar button.on){color:#cfe8df}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .site{--st-soft:#1D2B25}:root:not([data-theme="light"]) :is(.st-acts>*:not(.main),.st-bar button.on){color:#cfe8df}}
+
+.apq{display:grid;gap:6px;padding:12px;border-radius:14px;background:var(--st-soft,var(--surface))}
+.apq:empty{display:none}
+.apq-no{font-size:34px;font-weight:700;line-height:1}
